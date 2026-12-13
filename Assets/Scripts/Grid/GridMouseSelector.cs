@@ -14,7 +14,7 @@ public class GridMouseSelector : MonoBehaviour
     {
         worldPosition = default;
 
-        if (mainCamera != null || gridSystem == null || Mouse.current == null)
+        if (mainCamera == null || gridSystem == null || Mouse.current == null)
             return false;
 
         Vector2 mousePosition = Mouse.current.position.ReadValue();
@@ -45,5 +45,19 @@ public class GridMouseSelector : MonoBehaviour
         gridPosition = gridSystem.GetGridPosition(worldPosition);
 
         return true;
+    }
+    public bool TryGetMouseBuilding(out BuildingInstance building)
+    {
+        building = null;
+        if (mainCamera == null || gridSystem == null || Mouse.current == null) return false;
+        Ray ray = mainCamera.ScreenPointToRay(Mouse.current.position.ReadValue());
+        if (Physics.Raycast(ray, out RaycastHit hit, maxRayDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            building = hit.collider.GetComponentInParent<BuildingInstance>();
+            if (building != null && building.IsInitialized) return true;
+        }
+        if (TryGetMouseGridPosition(out GridPosition cell) && gridSystem.TryGetBuildingAt(cell, out GameObject target))
+            building = target != null ? target.GetComponent<BuildingInstance>() : null;
+        return building != null && building.IsInitialized;
     }
 }

@@ -1,0 +1,275 @@
+// Unity Pipeline 플레이 모드용. 에셋은 복제본만 편집하며 임시 건물은 실행 후 제거한다.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using UnityEditor;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+public static class BuildingDefinitionVerification
+{
+    private static int checks;
+    private static GameObject root;
+    private static GridSystem grid;
+    private static BuildingDetailsUI details;
+    private static BuildingPlacementManager manager;
+    private static readonly List<Object> copies = new();
+    private static ProcessingBuildingDefinition belt;
+    private static ItemDefinition ore, ingot;
+
+    public static object Run()
+    {
+        if (!Application.isPlaying) throw new InvalidOperationException("플레이 모드가 필요합니다.");
+        checks = 0;
+        details = Object.FindFirstObjectByType<BuildingDetailsUI>();
+        try
+        {
+            root = new GameObject("건물 정의 테스트");
+            root.transform.position = new Vector3(3000, 0, 3000);
+            grid = root.AddComponent<GridSystem>();
+            manager = root.AddComponent<BuildingPlacementManager>();
+            manager.enabled = false;
+            Set(manager, "gridSystem", grid);
+            Set(manager, "mouseSelector", Object.FindFirstObjectByType<GridMouseSelector>());
+            belt = Asset<ProcessingBuildingDefinition>("Buildings/BD_Conveyor");
+            ore = Asset<ItemDefinition>("Items/ID_IronOre");
+            ingot = Asset<ItemDefinition>("Items/ID_IronIngot");
+            CheckAssets();
+            CheckRotation();
+            CheckWarehouse();
+            CheckMachines();
+            return new { passed = true, checks };
+        }
+        finally
+        {
+            details.ClearSelection();
+            if (manager != null) manager.ExitCurrentMode();
+            Object.DestroyImmediate(root);
+            foreach (Object copy in copies) Object.DestroyImmediate(copy);
+            copies.Clear();
+        }
+    }
+
+    private static void CheckAssets()
+    {
+        Check(typeof(BuildingDefinition).IsAbstract && !typeof(BuildingDefinition).IsDefined(typeof(CreateAssetMenuAttribute)), "추상 부모");
+        var menus = new Dictionary<Type, string> {
+            {typeof(ProductionBuildingDefinition), "Production Building"},
+            {typeof(ProcessingBuildingDefinition), "Processing Building"},
+            {typeof(StorageBuildingDefinition), "Storage Building"},
+            {typeof(StructureBuildingDefinition), "Structure Building"}
+        };
+        foreach (var entry in menus)
+        {
+            Check(entry.Key.GetCustomAttribute<CreateAssetMenuAttribute>().menuName == "EARTH MUST FREEZE/Buildings/" + entry.Value, "생성 메뉴");
+            var definition = (BuildingDefinition)ScriptableObject.CreateInstance(entry.Key);
+            copies.Add(definition);
+            var fields = new SerializedObject(definition);
+            Check((fields.FindProperty("inputPorts") != null) == (definition is InputOutputBuildingDefinition), "입력 직렬화 필드");
+            Check((fields.FindProperty("outputPorts") != null) == (definition is not StructureBuildingDefinition), "출력 직렬화 필드");
+            Check((fields.FindProperty("requiredResource") != null) == (definition is ProductionBuildingDefinition), "자원 조건");
+            Check((fields.FindProperty("capacity") != null) == (definition is StorageBuildingDefinition), "저장 용량");
+            Check(definition.TryValidatePorts(out _), "초기 포트 유효성");
+        }
+        var catalog = Asset<BuildingCatalog>("UI/BuildingCatalog");
+        var bar = Object.FindFirstObjectByType<HotbarUI>();
+        for (int i = 0; i < 4; i++)
+        {
+            var d = catalog.Entries[i].building;
+            Check(d != null && d == bar.Slots[i].Building && d.BuildingPrefab != null && d.PreviewPrefab != null, "카탈로그 및 핫바 참조");
+        }
+
+        var structure = copies.OfType<StructureBuildingDefinition>().Single();
+        var model = new GameObject("바닥", typeof(BuildingInstance));
+        model.transform.SetParent(root.transform);
+        Set(structure, "buildingPrefab", model);
+        Set(structure, "size", new Vector2Int(2, 1));
+        manager.EnterBuildMode(structure);
+        Check(manager.IsBuildMode && manager.SelectedBuilding == structure, "구조물 선택");
+        var args = new object[] { new GridPosition(1, 1), new Vector2Int(1, 2), 1, null };
+        Check((bool)Call(manager, "TryPlaceBuilding", args), "구조물 회전 배치");
+        var placed = (BuildingInstance)args[3];
+        Check(!placed.HasInput && !placed.HasOutput && !placed.AcceptsFrom(new GridPosition(0, 1)), "무포트 구조물");
+        details.SelectBuilding(placed);
+        Check(details.IsOpen && !Field<GameObject>(details, "productionGroup").activeSelf &&
+            Field<TMPro.TMP_Text>(details, "ports").text == "", "구조물 세부정보");
+        details.ClearSelection();
+        Check(grid.TryRemoveBuilding(new GridPosition(1, 2), out var removed) && grid.CanPlace(placed.Origin, placed.Size), "구조물 철거");
+        Object.DestroyImmediate(removed);
+        manager.ExitCurrentMode();
+    }
+
+    private static void CheckRotation()
+    {
+        // 수식과 독립적으로 프리팹 중심을 기준으로 실제 Unity 회전을 적용해 모든 외곽 면과 비교한다.
+        var origin = new GridPosition(4, 7);
+        foreach (var size in new[] { Vector2Int.one, new Vector2Int(2, 1), new Vector2Int(2, 2), new Vector2Int(3, 3), new Vector2Int(2, 3) })
+        for (int turn = 0; turn < 4; turn++)
+        {
+            var rotated = turn % 2 == 0 ? size : new Vector2Int(size.y, size.x);
+            Vector3 center = grid.GetBuildingCenterWorldPosition(origin, rotated);
+            Quaternion yaw = Quaternion.Euler(0, 90 * turn, 0);
+            for (int x = 0; x < size.x; x++)
+            for (int z = 0; z < size.y; z++)
+            foreach (GridDirection face in Enum.GetValues(typeof(GridDirection)))
+            {
+                var local = new BuildingPort(x, z, face);
+                Vector3 offset = new Vector3(x + 0.5f - size.x / 2f, 0, z + 0.5f - size.y / 2f);
+                Vector3 outside = offset + ConveyorGeometry.ToVector(face);
+                bool onEdge = Mathf.Abs(outside.x) > size.x / 2f || Mathf.Abs(outside.z) > size.y / 2f;
+                Check(local.IsValid(size) == onEdge, "경계 검사");
+                if (!onEdge) continue;
+                var actual = local.Resolve(origin, size, turn);
+                Check(actual.Cell == grid.GetGridPosition(center + yaw * offset) &&
+                    actual.AdjacentCell == grid.GetGridPosition(center + yaw * outside), "중심 회전과 일치");
+            }
+        }
+    }
+
+    private static void CheckWarehouse()
+    {
+        var d = Copy<StorageBuildingDefinition>("Storage");
+        Set(d, "buildingName", "다중 포트 창고");
+        Set(d, "size", new Vector2Int(3, 3));
+        Set(d, "capacity", 2);
+        Set(d, "inputPorts", new BuildingPort[] { new(0, 0, GridDirection.West), new(0, 2, GridDirection.West),
+            new(1, 0, GridDirection.South), new(1, 2, GridDirection.North) });
+        Set(d, "outputPorts", new BuildingPort[] { new(2, 0, GridDirection.East), new(2, 2, GridDirection.East),
+            new(2, 0, GridDirection.South), new(2, 2, GridDirection.North) });
+        Check(d.TryValidatePorts(out _), "4입력 4출력");
+        var other = Place(d, new GridPosition(14, 14), 0).GetComponent<Storage>();
+        for (int turn = 0; turn < 4; turn++)
+        {
+            var building = Place(d, new GridPosition(6, 6), turn);
+            var storage = building.GetComponent<Storage>();
+            var arrows = new GameObject("미리보기").AddComponent<PlacementDirectionIndicators>();
+            arrows.transform.SetParent(root.transform);
+            arrows.Initialize(null, 8);
+            arrows.ShowBuilding(grid, d, building.Origin, turn, true);
+            Check(arrows.GetComponentsInChildren<MeshRenderer>().Length == 8, "삼각형 8개");
+            for (int i = 0; i < 8; i++)
+            {
+                bool input = i < 4;
+                var port = input ? building.GetInputPort(i) : building.GetOutputPort(i - 4);
+                var arrow = arrows.transform.GetChild(i);
+                Check(grid.GetGridPosition(arrow.position) == port.AdjacentCell &&
+                    Vector3.Dot(arrow.right, ConveyorGeometry.ToVector(port.Direction)) * (input ? -1 : 1) > 0.99f, "표시 방향과 연결 칸");
+                if (input)
+                {
+                    var side = GridDirectionUtility.Opposite(port.Direction);
+                    object[] find = { port.AdjacentCell, port.Direction, side, null };
+                    Check((bool)Call(manager, "TryGetAdjacentInput", find) && (GridDirection)find[3] == side, "입력 자동 연결");
+                    Check(storage.TryReceive(i == 1 ? ingot : ore, 1, port.AdjacentCell) == 1, "모든 입력 허용");
+                }
+                else
+                {
+                    object[] find = { port.AdjacentCell, null };
+                    Check((bool)Call(manager, "TryGetAdjacentOutput", find) && (GridDirection)find[1] == port.Direction, "출력 자동 연결");
+                    Check(storage.TryReceive(ore, 1, port.AdjacentCell) == 0, "출력에서 역입력 거부");
+                }
+            }
+            var gap = new BuildingPort(0, 1, GridDirection.West).Resolve(building.Origin, d.Size, turn);
+            Check(storage.TryReceive(ore, 1, gap.AdjacentCell) == 0, "같은 면 사이의 포트 없는 칸 거부");
+            Check(storage.Slots[0].Amount == 3 && storage.Slots[1].Amount == 1 && other.StoredAmount == 0, "스택 병합 및 인스턴스 격리");
+            details.SelectBuilding(building);
+            Check(details.StorageSlots.Count(s => s.gameObject.activeSelf) == 2, "소형 창고 UI");
+            Check(Field<TMPro.TMP_Text>(details, "title").text == d.BuildingName, "같은 창고 프리팹의 개별 건물명");
+            details.ClearSelection();
+            Call(storage, "Update");
+            Check(storage.StoredAmount == 4, "연결 전 보존");
+            // 출력 하나씩만 연결하여 순번에 관계없이 각 포트가 독립적으로 운송하는지 검사한다.
+            var sequence = new[] { ore, ingot, ore, ore };
+            for (int i = 0; i < 4; i++)
+            {
+                var port = building.GetOutputPort(3 - i);
+                Conveyor receiver = Place(belt, port.AdjacentCell, (int)port.Direction).GetComponent<Conveyor>();
+                receiver.Configure(GridDirectionUtility.Opposite(port.Direction), port.Direction);
+                Call(storage, "Update");
+                Check(receiver.CurrentItem == sequence[i] && storage.StoredAmount == 3 - i, "FIFO와 철거 후 재연결");
+                Call(storage, "Update");
+                Check(storage.StoredAmount == 3 - i, "막힌 출력은 수량 불변");
+                Object.DestroyImmediate(receiver.gameObject);
+            }
+            Object.DestroyImmediate(arrows.gameObject);
+            Object.DestroyImmediate(building.gameObject);
+        }
+        Object.DestroyImmediate(other.gameObject);
+        Set(d, "capacity", 31);
+        var large = Place(d, new GridPosition(5, 5), 0);
+        var inventory = large.GetComponent<Storage>();
+        Check(inventory.TryReceive(ore, int.MaxValue, large.GetInputPort(0).AdjacentCell) == 31 * ore.MaxStack, "가변 용량 및 스택 상한");
+        details.SelectBuilding(large);
+        Call(details, "ChangeStoragePage", 1);
+        Check(details.StorageSlots.Count(s => s.gameObject.activeSelf) == 1 && details.StorageSlots[0].Amount == ore.MaxStack, "31번째 칸 조회");
+        details.ClearSelection();
+        Object.DestroyImmediate(large.gameObject);
+        Set(d, "inputPorts", new BuildingPort[] { new(2, 0, GridDirection.East) });
+        Check(!d.TryValidatePorts(out _), "입출력 중복 거부");
+        Set(d, "inputPorts", new BuildingPort[] { new(-1, 0, GridDirection.West) });
+        Check(!d.TryValidatePorts(out _), "범위 밖 거부");
+    }
+
+    private static void CheckMachines()
+    {
+        var miner = Copy<ProductionBuildingDefinition>("Extractor");
+        Set(miner, "outputPorts", new BuildingPort[] { new(0, 0, GridDirection.East), new(0, 0, GridDirection.North) });
+        Check(miner.OutputPorts.Count == 2 && miner.InputPorts.Count == 0 && miner.TryValidatePorts(out _), "채굴기 2출력");
+        var pos = new GridPosition(5, 5);
+        Check(!grid.CanPlaceBuilding(pos, miner.Size, miner, out _), "채굴기 자원 조건 유지");
+        var node = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Resources/PF_IronVein.prefab"), root.transform).GetComponent<ResourceNode>();
+        node.Initialize(grid, pos);
+        // 한 프레임 안에서 실행하는 검사이므로 다음 프레임에 일어날 노드 등록을 먼저 실행한다.
+        Call(node, "Start");
+        Check(grid.CanPlaceBuilding(pos, miner.Size, miner, out var found) && found == node, "철광맥에만 배치 허용");
+        var source = Place(miner, pos, 1, node);
+        var furnace = Copy<ProcessingBuildingDefinition>("Smelter");
+        Set(furnace, "size", new Vector2Int(2, 2));
+        Set(furnace, "inputPorts", new BuildingPort[] { new(0, 0, GridDirection.South), new(0, 1, GridDirection.North), new(0, 1, GridDirection.West) });
+        Check(furnace.TryValidatePorts(out _) && furnace.OutputPorts.Count == 1, "3입력 1출력");
+        var sink = Place(furnace, new GridPosition(6, 4), 0);
+        var buffer = Field<ItemBuffer>(source.GetComponent<Extractor>(), "outputBuffer");
+        buffer.Add(ore, 2);
+        Check(source.TryPushOne(buffer) && sink.GetComponent<Smelter>().InputAmount == 1 && buffer.Amount == 1, "두 번째 출력과 세 번째 입력 연결");
+        Check(sink.GetComponent<Smelter>().TryReceive(ore, 1, new GridPosition(5, 4)) == 0, "가공기 잘못된 입력 칸 거부");
+        Object.DestroyImmediate(sink.gameObject);
+        Set(furnace, "inputPorts", new BuildingPort[] { new(0, 0, GridDirection.West) });
+        Set(furnace, "outputPorts", new BuildingPort[] { new(1, 0, GridDirection.East), new(1, 1, GridDirection.East), new(1, 1, GridDirection.North) });
+        Check(furnace.TryValidatePorts(out _) && furnace.OutputPorts.Count == 3, "1입력 3출력");
+    }
+
+    private static BuildingInstance Place(BuildingDefinition definition, GridPosition origin, int steps, ResourceNode node = null)
+    {
+        var size = definition.GetRotatedSize(steps);
+        var go = Object.Instantiate(definition.BuildingPrefab, grid.GetBuildingCenterWorldPosition(origin, size), Quaternion.Euler(0, steps * 90, 0), root.transform);
+        Check(grid.TryOccupy(origin, size, go), "테스트 건물 점유");
+        var building = go.GetComponent<BuildingInstance>();
+        building.Initialize(grid, definition, origin, size, steps, node);
+        return building;
+    }
+
+    private static T Asset<T>(string path) where T : Object => AssetDatabase.LoadAssetAtPath<T>("Assets/ScriptableObjects/" + path + ".asset");
+    private static T Copy<T>(string name) where T : BuildingDefinition
+    {
+        var copy = Object.Instantiate(Asset<T>("Buildings/BD_" + name));
+        copies.Add(copy);
+        return copy;
+    }
+    private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
+    private static T Field<T>(object obj, string field) => (T)obj.GetType().GetField(field, Flags).GetValue(obj);
+    private static void Set(object obj, string name, object value)
+    {
+        for (Type t = obj.GetType(); t != null; t = t.BaseType)
+        {
+            var f = t.GetField(name, Flags);
+            if (f != null) { f.SetValue(obj, value); return; }
+        }
+        throw new MissingFieldException(name);
+    }
+    private static object Call(object obj, string name, params object[] args) => obj.GetType().GetMethod(name, Flags).Invoke(obj, args);
+    private static void Check(bool condition, string label)
+    {
+        checks++;
+        if (!condition) throw new Exception($"검사 {checks} 실패 {label}");
+    }
+}

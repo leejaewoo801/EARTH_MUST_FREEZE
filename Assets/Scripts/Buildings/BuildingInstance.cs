@@ -3,117 +3,174 @@ using UnityEngine;
 
 public class BuildingInstance : MonoBehaviour
 {
-    // ÇöÀç Á¸ÀçÇÏ´Â ¸ğµç °Ç¹°
-    private static readonly HashSet<BuildingInstance> activeInstance = new();
-
-    public static IEnumerable<BuildingInstance> ActiveInstance => activeInstance;
-
+    private static readonly HashSet<BuildingInstance> activeInstances = new();
+    public static IEnumerable<BuildingInstance> ActiveInstances => activeInstances;
     public GridSystem GridSystem { get; private set; }
-
     public BuildingDefinition Definition { get; private set; }
-
     public GridPosition Origin { get; private set; }
-
     public Vector2Int Size { get; private set; }
-
     public int RotationSteps { get; private set; }
-
     public ResourceNode ResourceNode { get; private set; }
-
     public bool IsInitialized => Definition != null;
+    // ì¼ë°˜ ê±´ë¬¼ì€ ì„¤ì¹˜ ì‹œ ë³€í™˜í•œ ì¢Œí‘œë¥¼ ë³´ê´€í•œë‹¤. ë²¨íŠ¸ì˜ ì–‘ ëì€ ê²½ë¡œ í™•ì • í›„ì—ë„ ë°”ë€” ìˆ˜ ìˆë‹¤.
+    private PlacedBuildingPort[] inputs = System.Array.Empty<PlacedBuildingPort>();
+    private PlacedBuildingPort[] outputs = System.Array.Empty<PlacedBuildingPort>();
+    private Conveyor conveyor;
+    private int receiverRevision = -1;
+    private ItemReceiver[] receivers;
+    private GridDirection cachedBeltDirection;
+    public int InputPortCount => inputs.Length;
+    public int OutputPortCount => outputs.Length;
+    public bool HasInput => InputPortCount > 0;
+    public bool HasOutput => OutputPortCount > 0;
 
-    // ±âº» °Ç¹°ÀÇ Ãâ·Â ¹æÇâ
-    public GridDirection OutputDirection => GridDirectionUtility.FromRotationSteps(RotationSteps);
+    // ì´ì „ ë‹¨ì¼ í¬íŠ¸ ì¡°íšŒ APIëŠ” ì²« í¬íŠ¸ë¥¼ ë°˜í™˜í•œë‹¤. ì—°ê²° íŒì •ì—ëŠ” ì•„ë˜ ì „ì²´ í¬íŠ¸ ì¡°íšŒë¥¼ ì‚¬ìš©í•œë‹¤.
+    public GridDirection OutputDirection => HasOutput ? GetOutputPort(0).Direction : GridDirectionUtility.FromRotationSteps(RotationSteps);
+    public GridDirection InputDirection => HasInput ? GetInputPort(0).Direction : GridDirectionUtility.Opposite(OutputDirection);
+    public GridDirection TransportInputDirection => InputDirection;
+    public GridDirection TransportOutputDirection => OutputDirection;
 
-    // ±âº» °Ç¹°ÀÇ ÀÔ·Â ¹æÇâ
-    public GridDirection InputDirection => GridDirectionUtility.Opposite(OutputDirection);
+    public PlacedBuildingPort GetInputPort(int index) => conveyor != null && index == 0
+        ? new PlacedBuildingPort(Origin, conveyor.InputSide) : inputs[index];
+    public PlacedBuildingPort GetOutputPort(int index) => conveyor != null && index == 0
+        ? new PlacedBuildingPort(Origin, conveyor.OutputDirection) : outputs[index];
 
-    private void OnEnable()
+    public bool HasInputAt(GridPosition cell, GridDirection side)
     {
-        activeInstance.Add(this);
+        for (int i = 0; i < InputPortCount; i++)
+        {
+            var port = GetInputPort(i);
+            if (port.Cell == cell && port.Direction == side) return true;
+        }
+        return false;
     }
 
-    private void OnDisable()
+    public bool HasOutputAt(GridPosition cell, GridDirection side)
     {
-        activeInstance.Remove(this);
+        for (int i = 0; i < OutputPortCount; i++)
+        {
+            var port = GetOutputPort(i);
+            if (port.Cell == cell && port.Direction == side) return true;
+        }
+        return false;
     }
 
-    // ¼³Ä¡ Á÷ÈÄ BuildingPlacementManager¿¡¼­ È£Ãâ
-    public void Initialize(GridSystem gridSystem, BuildingDefinition definition, GridPosition origin, Vector2Int size, int rotationSteps, ResourceNode resourceNode)
+    public bool AcceptsFrom(GridPosition source)
+    {
+        for (int i = 0; i < InputPortCount; i++)
+            if (GetInputPort(i).AdjacentCell == source) return true;
+        return false;
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetRegistry() => activeInstances.Clear();
+    private void OnEnable() => activeInstances.Add(this);
+    private void OnDisable() => activeInstances.Remove(this);
+
+    public void Initialize(GridSystem gridSystem, BuildingDefinition definition, GridPosition origin,
+        Vector2Int size, int rotationSteps, ResourceNode resourceNode)
     {
         GridSystem = gridSystem;
         Definition = definition;
         Origin = origin;
         Size = size;
-
         RotationSteps = ((rotationSteps % 4) + 4) % 4;
-
         ResourceNode = resourceNode;
+        TryGetComponent(out conveyor);
+        inputs = ResolvePorts(definition.InputPorts);
+        outputs = ResolvePorts(definition.OutputPorts);
+        receivers = new ItemReceiver[outputs.Length];
+        receiverRevision = -1;
+
+        // í”„ë¦¬íŒ¹ì„ ê³µìœ í•´ë„ ê° ì¸ìŠ¤í„´ìŠ¤ëŠ” ìì‹ ì—ê²Œ ì§€ì •ëœ ì •ì˜ì˜ ì„¤ì •ì„ ì‚¬ìš©í•œë‹¤.
+        if (definition is StorageBuildingDefinition storageData && TryGetComponent(out Storage storage))
+            storage.InitializeInventory(storageData.Capacity);
+        if (definition is ProcessingBuildingDefinition processing && TryGetComponent(out Smelter smelter))
+            smelter.InitializeRecipe(processing.Recipe);
+        if (definition is ProductionBuildingDefinition production && TryGetComponent(out Extractor extractor))
+            extractor.InitializeProduction(production.ExtractionInterval);
     }
 
-    // Æ¯Á¤ ¹æÇâ¿¡ ÀÖ´Â °Ç¹° °¡ÀåÀÚ¸® ¼¿
+    private PlacedBuildingPort[] ResolvePorts(IReadOnlyList<BuildingPort> ports)
+    {
+        if (ports.Count == 0) return System.Array.Empty<PlacedBuildingPort>();
+        var result = new PlacedBuildingPort[ports.Count];
+        for (int i = 0; i < result.Length; i++)
+            result[i] = ports[i].Resolve(Origin, Definition.Size, RotationSteps);
+        return result;
+    }
+
+    // ë‹¨ì¼ ë°©í–¥ìœ¼ë¡œ ì¡°íšŒí•˜ëŠ” ê¸°ì¡´ í˜¸ì¶œë„ ì¤‘ì•™ì´ ì•„ë‹Œ ì‹¤ì œ í¬íŠ¸ ì¹¸ì„ ìš°ì„  ì‚¬ìš©í•œë‹¤.
     public GridPosition GetEdgeCell(GridDirection direction)
+    {
+        for (int i = 0; i < OutputPortCount; i++)
+        {
+            var port = GetOutputPort(i);
+            if (port.Direction == direction) return port.Cell;
+        }
+        for (int i = 0; i < InputPortCount; i++)
+        {
+            var port = GetInputPort(i);
+            if (port.Direction == direction) return port.Cell;
+        }
+        return GetEdgeCell(Origin, Size, direction);
+    }
+
+    public static GridPosition GetEdgeCell(GridPosition origin, Vector2Int size, GridDirection direction)
     {
         switch (direction)
         {
-            case GridDirection.East:
-                return new GridPosition(Origin.x + Size.x - 1, Origin.z + (Size.y - 1) / 2);
-
-            case GridDirection.West:
-                return new GridPosition(Origin.x, Origin.z + (Size.y - 1) / 2);
-
-            case GridDirection.North:
-                return new GridPosition(Origin.x + (Size.x - 1) / 2, Origin.z + Size.y - 1);
-
-            case GridDirection.South:
-                return new GridPosition(Origin.x + (Size.y - 1) / 2, Origin.z);
-
-            default:
-                return Origin;
+            case GridDirection.East: return new GridPosition(origin.x + size.x - 1, origin.z + (size.y - 1) / 2);
+            case GridDirection.West: return new GridPosition(origin.x, origin.z + (size.y - 1) / 2);
+            case GridDirection.North: return new GridPosition(origin.x + (size.x - 1) / 2, origin.z + size.y - 1);
+            case GridDirection.South: return new GridPosition(origin.x + (size.x - 1) / 2, origin.z);
+            default: return origin;
         }
     }
 
-    // °Ç¹° ¹Ù·Î ¹Ù±ùÂÊ ¼¿
     public GridPosition GetAdjacentCell(GridDirection direction)
     {
         GridPosition edge = GetEdgeCell(direction);
-
         GridPosition offset = GridDirectionUtility.ToOffset(direction);
-
         return new GridPosition(edge.x + offset.x, edge.z + offset.z);
     }
 
-    // ±âº» OutputDirectionÀ¸·Î Àü´Ş
-    public bool TryPushOne(ItemBuffer outputBuffer)
+    public bool TryPushOne(ItemBuffer buffer, bool conveyorOnly = false)
     {
-        return TryPushOne(outputBuffer, OutputDirection);
+        if (!HasOutput || GridSystem == null || buffer == null || buffer.IsEmpty)
+            return false;
+
+        // ì„¤ì¹˜Â·ì² ê±° ë˜ëŠ” ë²¨íŠ¸ ë°©í–¥ ë³€ê²½ ì‹œì—ë§Œ í¬íŠ¸ë³„ ìˆ˜ì‹  ëŒ€ìƒì„ ë‹¤ì‹œ íƒìƒ‰í•œë‹¤.
+        if (receiverRevision != GridSystem.OccupancyVersion ||
+            (conveyor != null && cachedBeltDirection != conveyor.OutputDirection))
+        {
+            receiverRevision = GridSystem.OccupancyVersion;
+            if (conveyor != null) cachedBeltDirection = conveyor.OutputDirection;
+            for (int i = 0; i < OutputPortCount; i++)
+            {
+                receivers[i] = null;
+                if (GridSystem.TryGetBuildingAt(GetOutputPort(i).AdjacentCell, out GameObject target) && target != null)
+                    target.TryGetComponent(out receivers[i]);
+            }
+        }
+
+        // ê¸°ì¡´ í˜¸ì¶œë‹¹ í•œ ê°œ ì „ì†¡ì„ ìœ ì§€í•œë‹¤. ë¶„ë°° ê·œì¹™ì€ ë‘ì§€ ì•Šê³  ì „ì†¡ ê°€ëŠ¥í•œ ì—°ê²°ì„ ì°¾ëŠ”ë‹¤.
+        for (int i = 0; i < receivers.Length; i++)
+        {
+            var receiver = receivers[i];
+            if (receiver == null || !receiver.isActiveAndEnabled) continue;
+            if (conveyorOnly && receiver is not Conveyor) continue;
+            if (receiver.TryReceive(buffer.Item, 1, GetOutputPort(i).Cell) <= 0) continue;
+            buffer.Remove(1);
+            return true;
+        }
+        return false;
     }
 
-    // ÁöÁ¤µÈ ¹æÇâÀ¸·Î ¾ÆÀÌÅÛ ÇÏ³ª Àü´Ş
-    public bool TryPushOne(ItemBuffer outputBuffer, GridDirection outputDirection)
+    private void OnDestroy()
     {
-        if (GridSystem == null || outputBuffer == null || outputBuffer.IsEmpty)
-            return false;
-
-        GridPosition targetCell = GetAdjacentCell(outputDirection);
-
-        if (!GridSystem.TryGetBuildingAt(targetCell, out GameObject targetBuilding))
-            return false;
-
-        ItemReceiver receiver = targetBuilding.GetComponent<ItemReceiver>();
-
-        if (receiver == null)
-            return false;
-
-        GridPosition sourceCell = GetEdgeCell(outputDirection);
-
-        int accepted = receiver.TryReceive(outputBuffer.Item, 1, sourceCell);
-
-        if (accepted <= 0)
-            return false;
-
-        outputBuffer.Remove(accepted);
-
-        return true;
+        activeInstances.Remove(this);
+        if (GridSystem != null)
+            GridSystem.ReleaseBuilding(gameObject);
     }
 }

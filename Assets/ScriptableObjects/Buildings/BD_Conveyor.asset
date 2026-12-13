@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25090024bcdd3a74ea9edd471f57ab52, type: 3}
+  m_Name: BD_Conveyor
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingBuildingDefinition
+  buildingName: Conveyor
+  buildingPrefab: {fileID: 886940421051700262, guid: 5c392ce5b3b7e334cad07eed4a506b7c, type: 3}
+  previewPrefab: {fileID: 886940421051700262, guid: 9b030b3a045e4a74292befd38894a1cb, type: 3}
+  size: {x: 1, y: 1}
+  icon: {fileID: 0}
+  inputPorts:
+  - localCell:
+      x: 0
+      z: 0
+    direction: 2
+  outputPorts:
+  - localCell:
+      x: 0
+      z: 0
+    direction: 0
+  recipe: {fileID: 0}

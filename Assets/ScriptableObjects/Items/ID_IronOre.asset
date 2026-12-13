@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e0c4c66bb3d39e428f3948646731c10, type: 3}
+  m_Name: ID_IronOre
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  itemName: Iron Ore
+  icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 294950449111335063, guid: 818e16e8c8529a54f9f4cea07fe5a2b9, type: 3}
+  maxStack: 100

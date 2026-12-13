@@ -1,18 +1,20 @@
 using System;
 
+// í¬íŠ¸ì˜ ë¡œì»¬ ì¢Œí‘œë„ ê¸°ì¡´ X/Z ì¢Œí‘œê³„ë¡œ ì§ë ¬í™”í•œë‹¤.
+[Serializable]
 public struct GridPosition : IEquatable<GridPosition>
 {
     public int x;
     public int z;
 
-    // ±×¸®µå ÁÂÇ¥ »ı¼ºÀÚ
+    // ê·¸ë¦¬ë“œ ì¢Œí‘œ ìƒì„±ì
     public GridPosition(int x, int z)
     {
         this.x = x;
         this.z = z;
     }
 
-    // µÎ ±×¸®µå ÁÂÇ¥°¡ °°ÀºÁö ºñ±³ ÈÄ bool°ª ¹İÈ¯
+    // ë‘ ê·¸ë¦¬ë“œ ì¢Œí‘œê°€ ê°™ì€ì§€ ë¹„êµ í›„ boolê°’ ë°˜í™˜
     public bool Equals(GridPosition other)
     {
         return x == other.x && z == other.z;
@@ -20,10 +22,10 @@ public struct GridPosition : IEquatable<GridPosition>
 
     public override bool Equals(object obj)
     {
-        return base.Equals(obj);
+        return obj is GridPosition other && Equals(other);
     }
 
-    // ±×¸®µå ÁÂÇ¥¸¦ DictionaryÀÇ Key·Î »ç¿ëÇÏ±â À§ÇØ ÇÊ¿ä
+    // ê·¸ë¦¬ë“œ ì¢Œí‘œë¥¼ Dictionaryì˜ Keyë¡œ ì‚¬ìš©í•˜ê¸° ìœ„í•´ í•„ìš”
     public override int GetHashCode()
     {
         return HashCode.Combine(x, z);

@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_IronSmelting
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  inputItem: {fileID: 11400000, guid: 93bbec28c0107df41b49402ec110b87b, type: 2}
+  inputAmount: 1
+  outputItem: {fileID: 11400000, guid: 610e2185cea84714ba9f8ac3c2a319db, type: 2}
+  outputAmount: 1
+  processingTime: 2

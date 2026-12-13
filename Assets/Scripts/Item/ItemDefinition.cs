@@ -1,17 +1,22 @@
 using UnityEngine;
 
-[CreateAssetMenu(
-    fileName = "NewItem",
-    menuName = "Factory/Item Definition")]
-public class ItemDefinition : ScriptableObject
+[CreateAssetMenu(fileName = "NewItem", menuName = "Factory/Item Definition")]
+public class ItemDefinition : FactoryDefinition
 {
+    // ë¹„ì–´ ìžˆë˜ ë¶„ë¥˜ë¥¼ ì›ìž¬ë£Œë¡œ ê°„ì£¼í•˜ì§€ ì•ŠëŠ”ë‹¤.
+    [SerializeField] private ItemCategory category = ItemCategory.Unassigned;
+    public ItemCategory Category => category;
+
+    [Header("Item")]
     [SerializeField] private string itemName;
     [SerializeField] private Sprite icon;
     [SerializeField] private GameObject worldVisualPrefab;
+    [SerializeField, Min(1)] private int maxStack = 100;
 
     public string ItemName => itemName;
     public Sprite Icon => icon;
-
-    // ÄÁº£ÀÌ¾î À§¿¡ Ç¥½ÃÇÒ ¾ÆÀÌÅÛ ¸ðµ¨
     public GameObject WorldVisualPrefab => worldVisualPrefab;
+    public int MaxStack => Mathf.Max(1, maxStack);
+
+    private void OnValidate() => maxStack = Mathf.Max(1, maxStack);
 }

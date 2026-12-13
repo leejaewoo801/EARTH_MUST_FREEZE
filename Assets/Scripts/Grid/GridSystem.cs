@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 public class GridSystem : MonoBehaviour
 {
@@ -8,211 +7,117 @@ public class GridSystem : MonoBehaviour
     [SerializeField] private int width = 20;
     [SerializeField] private int height = 20;
     [SerializeField] private float cellSize = 1f;
-
-    // °Ç¹°ÀÌ Á¡À¯ÇÏ°í ÀÖ´Â ¼¿
     private readonly Dictionary<GridPosition, GameObject> occupiedCells = new();
-
-    // ÀÚ¿ø ±¤¸ÆÀÌ Á¸ÀçÇÏ´Â ¼¿
+    private readonly Dictionary<GameObject, RectInt> footprints = new();
     private readonly Dictionary<GridPosition, ResourceNode> resourceCells = new();
-
+    private readonly List<GridPosition> resourceRemovalBuffer = new();
     public int Width => width;
     public int Height => height;
     public float CellSize => cellSize;
+    public int OccupancyVersion { get; private set; }
 
-    // ¿ùµå ÁÂÇ¥¸¦ ±×¸®µå ÁÂÇ¥·Î º¯È¯
     public GridPosition GetGridPosition(Vector3 worldPosition)
     {
-        Vector3 localPosition = worldPosition - transform.position;
-
-        int x = Mathf.FloorToInt(localPosition.x /  cellSize);
-        int z = Mathf.FloorToInt(localPosition.z /  cellSize);
-
-        return new GridPosition(x, z);
+        Vector3 local = worldPosition - transform.position;
+        return new GridPosition(Mathf.FloorToInt(local.x / cellSize), Mathf.FloorToInt(local.z / cellSize));
     }
+    public Vector3 GetWorldPosition(GridPosition position) => transform.position + new Vector3(position.x * cellSize, 0f, position.z * cellSize);
+    public Vector3 GetCellCenterWorldPosition(GridPosition position) => GetWorldPosition(position) + new Vector3(cellSize * 0.5f, 0f, cellSize * 0.5f);
+    public Vector3 GetBuildingCenterWorldPosition(GridPosition origin, Vector2Int size) => GetWorldPosition(origin) + new Vector3(size.x * cellSize * 0.5f, 0f, size.y * cellSize * 0.5f);
 
-    // Grid ÁÂÇ¥¸¦ ¼¿ÀÇ ¿ŞÂÊ ¾Æ·¡ ¿ùµå ÁÂÇ¥·Î º¯È¯
-    public Vector3 GetWorldPosition(GridPosition gridPosition)
-    {
-        return transform.position + new Vector3(gridPosition.x * cellSize, 0f, gridPosition.z * cellSize);
-    }
-
-    // ¼¿ Áß¾ÓÀÇ ¿ùµå ÁÂÇ¥
-    public Vector3 GetCellCenterWorldPosition(GridPosition gridPosition)
-    {
-        return GetWorldPosition(gridPosition) + new Vector3(cellSize * 0.5f, 0f, cellSize * 0.5f);
-    }
-
-    // ¿©·¯ ¼¿À» Â÷ÁöÇÏ´Â °Ç¹°ÀÇ Áß¾Ó À§Ä¡ °è»ê
-    public Vector3 GetBuildingCenterWorldPosition(GridPosition origin, Vector2Int size)
-    {
-        return GetWorldPosition(origin) + new Vector3(size.x * cellSize * 0.5f, 0f, size.y * cellSize * 0.5f);
-    }
-
-    // ¸¶¿ì½º À§Ä¡¿¡ °¡Àå °¡±î¿î °Ç¹° Áß½ÉÀ» ±âÁØÀ¸·Î ¼³Ä¡ ½ÃÀÛ ±×¸®µå ÁÂÇ¥ °è»ê
     public GridPosition GetCenteredPlacementOrigin(Vector3 worldPosition, Vector2Int size)
     {
-        Vector3 localPosition = worldPosition - transform.position;
-
-        float gridX = localPosition.x / cellSize;
-        float gridZ = localPosition.z / cellSize;
-
-        int originX = Mathf.FloorToInt(gridX - size.x * 0.5f + 0.5f);
-        int originZ = Mathf.FloorToInt(gridZ - size.y * 0.5f + 0.5f);
-
-        return new GridPosition(originX, originZ);
+        Vector3 local = worldPosition - transform.position;
+        return new GridPosition(Mathf.FloorToInt(local.x / cellSize - size.x * 0.5f + 0.5f),
+            Mathf.FloorToInt(local.z / cellSize - size.y * 0.5f + 0.5f));
     }
 
-    // ±×¸®µå ¹üÀ§ ¾ÈÀÎÁö °Ë»ç
-    public bool IsValidGridPosition(GridPosition position)
-    {
-        return
-            position.x >= 0 &&
-            position.x < width &&
-            position.z >= 0 &&
-            position.z < height;
-    }
+    public bool IsValidGridPosition(GridPosition position) => position.x >= 0 && position.x < width && position.z >= 0 && position.z < height;
 
-    // ÇØ´ç ¿µ¿ª¿¡ °Ç¹° ¼³Ä¡ °¡´É ¿©ºÎ °Ë»ç
     public bool CanPlace(GridPosition origin, Vector2Int size)
     {
+        if (size.x <= 0 || size.y <= 0 || origin.x < 0 || origin.z < 0 ||
+            origin.x > width - size.x || origin.z > height - size.y)
+            return false;
         for (int x = 0; x < size.x; x++)
-        {
             for (int z = 0; z < size.y; z++)
-            {
-                GridPosition cell = new GridPosition(origin.x + x, origin.z + z);
-
-                if (!IsValidGridPosition(cell))
+                if (occupiedCells.ContainsKey(new GridPosition(origin.x + x, origin.z + z)))
                     return false;
-                if (occupiedCells.ContainsKey(cell))
-                    return false;
-            }
-        }
         return true;
     }
 
-    // °Ç¹°ÀÌ Â÷ÁöÇÑ ¼¿ µî·Ï
     public bool TryOccupy(GridPosition origin, Vector2Int size, GameObject building)
     {
-        if (!CanPlace(origin, size))
+        if (building == null || footprints.ContainsKey(building) || !CanPlace(origin, size))
             return false;
-
         for (int x = 0; x < size.x; x++)
-        {
-            for (int z = 0; z <= size.y; z++)
-            {
-                GridPosition cell = new GridPosition(origin.x + x, origin.z + z);
-
-                occupiedCells.Add(cell, building);
-            }
-        }
+            for (int z = 0; z < size.y; z++)
+                occupiedCells.Add(new GridPosition(origin.x + x, origin.z + z), building);
+        footprints.Add(building, new RectInt(origin.x, origin.z, size.x, size.y));
+        OccupancyVersion++;
         return true;
     }
 
-    // Æ¯Á¤ ¼¿ÀÇ °Ç¹° °Ë»ö
-    public bool TryGetBuildingAt(GridPosition position, out GameObject building)
+    public bool TryGetBuildingAt(GridPosition position, out GameObject building) => occupiedCells.TryGetValue(position, out building);
+
+    public bool ReleaseBuilding(GameObject building)
     {
-        return occupiedCells.TryGetValue(position, out building);
+        if (!footprints.TryGetValue(building, out RectInt footprint))
+            return false;
+        for (int x = footprint.xMin; x < footprint.xMax; x++)
+            for (int z = footprint.yMin; z < footprint.yMax; z++)
+                occupiedCells.Remove(new GridPosition(x, z));
+        footprints.Remove(building);
+        OccupancyVersion++;
+        return true;
     }
 
-    // Æ¯Á¤ °Ç¹°À» Á¡À¯ Á¤º¸¿¡¼­ Á¦°Å
     public bool TryRemoveBuilding(GridPosition position, out GameObject building)
     {
-        building = null;
-
-        if (!occupiedCells.TryGetValue(position, out GameObject target))
+        if (!occupiedCells.TryGetValue(position, out building))
             return false;
-
-        List<GridPosition> cellsToRemove = new();
-
-        foreach (KeyValuePair<GridPosition, GameObject> pair in occupiedCells)
-        {
-            if (pair.Value == target)
-            {
-                cellsToRemove.Add(pair.Key);
-            }
-        }
-
-        foreach (GridPosition cell in cellsToRemove)
-        {
-            occupiedCells.Remove(cell);
-        }
-
-        building = target;
-
-        return true;
+        return ReleaseBuilding(building);
     }
 
-    // 1x1 ResourceNode µî·Ï
     public bool TryRegisterResourceNode(ResourceNode node, GridPosition position)
     {
         if (node == null || !IsValidGridPosition(position) || resourceCells.ContainsKey(position))
             return false;
-
         resourceCells.Add(position, node);
-
         return true;
     }
 
-    // ResourceNode µî·Ï ÇØÁ¦
     public void UnregisterResourceNode(ResourceNode node)
     {
-        List<GridPosition> cellsToRemove = new();
-
+        resourceRemovalBuffer.Clear();
         foreach (KeyValuePair<GridPosition, ResourceNode> pair in resourceCells)
-        {
             if (pair.Value == node)
-                cellsToRemove.Add(pair.Key);
-        }
-
-        foreach (GridPosition cell in cellsToRemove)
+                resourceRemovalBuffer.Add(pair.Key);
+        foreach (GridPosition cell in resourceRemovalBuffer)
             resourceCells.Remove(cell);
     }
 
-    // Æ¯Á¤ ¼¿ÀÇ ResourceNode °Ë»ö
-    public bool TryGetResourceNode(GridPosition position, out ResourceNode node)
-    {
-        return resourceCells.TryGetValue(position, out node);
-    }
+    public bool TryGetResourceNode(GridPosition position, out ResourceNode node) => resourceCells.TryGetValue(position, out node);
 
-    // BuildingDefinitionÀÇ ¼³Ä¡ Á¶°Ç±îÁö Æ÷ÇÔÇØ¼­ °Ë»ç
     public bool CanPlaceBuilding(GridPosition origin, Vector2Int size, BuildingDefinition definition, out ResourceNode resourceNode)
     {
-        // ±âº»°ª: ¿¬°áµÈ ResourceNode ¾øÀ½
         resourceNode = null;
-
-        // BuildingDefinitionÀÌ ¾ø°Å³ª ±âº» Grid Á¡À¯ °Ë»ç¿¡ ½ÇÆĞÇÏ¸é ¼³Ä¡ ºÒ°¡
-        if (definition == null || !CanPlace(origin, size)) 
+        if (definition == null || !CanPlace(origin, size))
             return false;
-
-        // ÀÚ¿ø ±¤¸Æ À§¿¡ ¼³Ä¡ÇÒ ÇÊ¿ä°¡ ¾ø´Â °Ç¹°Àº ±âº» Á¡À¯ °Ë»ç¸¸ Åë°úÇÏ¸é ¼³Ä¡ °¡´É
-        if (!definition.RequiresResourceNode)
+        // ìì› ì¡°ê±´ì€ ìƒì‚° ê±´ë¬¼ë§Œ ê°€ì§€ë©°, ê¸°ì¡´ì²˜ëŸ¼ ëª¨ë“  ì ìœ  ì¹¸ì„ ê²€ì‚¬í•œë‹¤.
+        if (definition is not ProductionBuildingDefinition production || !production.RequiresResourceNode)
             return true;
-
-        // °Ç¹°ÀÌ Â÷ÁöÇÏ´Â ¸ğµç Cell °Ë»ç
         for (int x = 0; x < size.x; x++)
         {
             for (int z = 0; z < size.y; z++)
             {
-                GridPosition cell = new GridPosition(origin.x + x, origin.z + z);
-
-                // ÇØ´ç Cell¿¡ ÀÚ¿ø ³ëµå°¡ ¾øÀ¸¸é ¼³Ä¡ ºÒ°¡
-                if (!TryGetResourceNode(cell, out ResourceNode foundNode))
+                if (!TryGetResourceNode(new GridPosition(origin.x + x, origin.z + z), out ResourceNode node) ||
+                    node == null || !node.HasResources ||
+                    (production.RequiredResource != null && node.Definition != production.RequiredResource))
                     return false;
-
-                // ÀÚ¿øÀÌ °í°¥µÈ ±¤¸ÆÀÌ¸é ¼³Ä¡ ºÒ°¡
-                if (!foundNode.HasResources)
-                    return false;
-
-                // Æ¯Á¤ Á¾·ùÀÇ ±¤¸ÆÀ» ¿ä±¸ÇÏ´Â °æ¿ì
-                if (definition.RequiredResource != null && foundNode.Definition != definition.RequiredResource)
-                    return false;
-
-                // ¼³Ä¡ ¼º°ø ½Ã BuildingInstance¿¡ ³Ñ°ÜÁÙ ResourceNode ÀúÀå
-                if (resourceNode == null)
-                    resourceNode = foundNode;
+                if (resourceNode == null) resourceNode = node;
             }
         }
-
         return resourceNode != null;
     }
 

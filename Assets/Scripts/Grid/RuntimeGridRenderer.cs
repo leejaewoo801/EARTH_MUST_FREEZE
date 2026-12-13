@@ -28,8 +28,8 @@ public class RuntimeGridRenderer : MonoBehaviour
         List<int> triangles = new();
 
         float cellSize = gridSystem.CellSize;
-        float width = gridSystem.Width;
-        float height = gridSystem.Height;
+        float width = gridSystem.Width * cellSize;
+        float height = gridSystem.Height * cellSize;
 
         // X 방향 기준 세로선
         for (int x = 0; x <= gridSystem.Width; x++)
@@ -73,12 +73,12 @@ public class RuntimeGridRenderer : MonoBehaviour
         vertices.Add(end + side);
 
         triangles.Add(index);
-        triangles.Add(index + 1);
         triangles.Add(index + 2);
+        triangles.Add(index + 1);
 
         triangles.Add(index + 2);
-        triangles.Add(index + 1);
         triangles.Add(index + 3);
+        triangles.Add(index + 1);
     }
 
     private void OnDestroy()

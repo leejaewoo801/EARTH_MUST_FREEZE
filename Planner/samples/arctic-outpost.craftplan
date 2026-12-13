@@ -1,0 +1,666 @@
+{
+  "schemaVersion": 1,
+  "name": "북극 전초기지",
+  "items": [
+    {
+      "id": "iron-ore",
+      "code": "iron-ore",
+      "name": "철광석",
+      "category": "원재료",
+      "raw": true,
+      "description": "철을 제련하는 데 쓰이는 기초 광석입니다.",
+      "unlockTierId": null,
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "copper-ore",
+      "code": "copper-ore",
+      "name": "구리 광석",
+      "category": "원재료",
+      "raw": true,
+      "description": "구리 주괴의 원료입니다.",
+      "unlockTierId": null,
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "coal",
+      "code": "coal",
+      "name": "석탄",
+      "category": "원재료",
+      "raw": true,
+      "description": "합금 제련에 사용하는 탄소 원료입니다.",
+      "unlockTierId": null,
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "iron",
+      "code": "iron",
+      "name": "철 주괴",
+      "category": "정제 재료",
+      "raw": false,
+      "description": "철광석을 제련한 기초 소재입니다. 철판과 철봉 제작에 사용합니다.",
+      "unlockTierId": null,
+      "defaultRecipeId": "smelt-iron",
+      "tags": []
+    },
+    {
+      "id": "copper",
+      "code": "copper",
+      "name": "구리 주괴",
+      "category": "정제 재료",
+      "raw": false,
+      "description": "전력 계통 부품의 기초 소재입니다.",
+      "unlockTierId": null,
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "steel",
+      "code": "steel",
+      "name": "강철 주괴",
+      "category": "정제 재료",
+      "raw": false,
+      "description": "고온 제련으로 만든 구조용 합금입니다.",
+      "unlockTierId": "m1",
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "plate",
+      "code": "plate",
+      "name": "철판",
+      "category": "부품",
+      "raw": false,
+      "description": "철 주괴를 압연한 판재입니다.",
+      "unlockTierId": null,
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "rod",
+      "code": "rod",
+      "name": "철봉",
+      "category": "부품",
+      "raw": false,
+      "description": "설비 프레임에 사용하는 막대형 부품입니다.",
+      "unlockTierId": null,
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "wire",
+      "code": "wire",
+      "name": "구리선",
+      "category": "부품",
+      "raw": false,
+      "description": "장비 간 전력 공급에 사용하는 도선입니다.",
+      "unlockTierId": null,
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "frame",
+      "code": "frame",
+      "name": "기계 프레임",
+      "category": "조립품",
+      "raw": false,
+      "description": "자동화 설비의 기본 골격입니다.",
+      "unlockTierId": "m1",
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "coil",
+      "code": "coil",
+      "name": "전력 코일",
+      "category": "조립품",
+      "raw": false,
+      "description": "기후 제어 설비의 전력 부품입니다.",
+      "unlockTierId": "m1",
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "scrap",
+      "code": "scrap",
+      "name": "철 스크랩",
+      "category": "원재료",
+      "raw": true,
+      "description": "재활용할 수 있는 금속 파편입니다.",
+      "unlockTierId": "m1",
+      "defaultRecipeId": null,
+      "tags": []
+    },
+    {
+      "id": "slag",
+      "code": "slag",
+      "name": "제련 슬래그",
+      "category": "부산물",
+      "raw": false,
+      "description": "강철 제련의 부산물입니다.",
+      "unlockTierId": "m1",
+      "defaultRecipeId": null,
+      "tags": []
+    }
+  ],
+  "recipes": [
+    {
+      "id": "smelt-iron",
+      "code": "smelt-iron",
+      "name": "철 제련",
+      "buildingId": "smelter",
+      "productionTime": 2,
+      "inputs": [
+        {
+          "itemId": "iron-ore",
+          "amount": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "iron",
+          "amount": 1
+        }
+      ],
+      "unlockTierId": null,
+      "isDefault": false,
+      "description": ""
+    },
+    {
+      "id": "smelt-copper",
+      "code": "smelt-copper",
+      "name": "구리 제련",
+      "buildingId": "smelter",
+      "productionTime": 2,
+      "inputs": [
+        {
+          "itemId": "copper-ore",
+          "amount": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "copper",
+          "amount": 1
+        }
+      ],
+      "unlockTierId": null,
+      "isDefault": false,
+      "description": ""
+    },
+    {
+      "id": "smelt-steel",
+      "code": "smelt-steel",
+      "name": "강철 제련",
+      "buildingId": "smelter",
+      "productionTime": 8,
+      "inputs": [
+        {
+          "itemId": "iron",
+          "amount": 3
+        },
+        {
+          "itemId": "coal",
+          "amount": 2
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "steel",
+          "amount": 2
+        },
+        {
+          "itemId": "slag",
+          "amount": 1
+        }
+      ],
+      "unlockTierId": "m1",
+      "isDefault": false,
+      "description": ""
+    },
+    {
+      "id": "roll",
+      "code": "roll",
+      "name": "철판 압연",
+      "buildingId": "press",
+      "productionTime": 4,
+      "inputs": [
+        {
+          "itemId": "iron",
+          "amount": 3
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "plate",
+          "amount": 2
+        }
+      ],
+      "unlockTierId": null,
+      "isDefault": false,
+      "description": ""
+    },
+    {
+      "id": "shape",
+      "code": "shape",
+      "name": "철봉 가공",
+      "buildingId": "press",
+      "productionTime": 4,
+      "inputs": [
+        {
+          "itemId": "iron",
+          "amount": 2
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "rod",
+          "amount": 3
+        }
+      ],
+      "unlockTierId": null,
+      "isDefault": false,
+      "description": ""
+    },
+    {
+      "id": "draw",
+      "code": "draw",
+      "name": "구리선 인발",
+      "buildingId": "press",
+      "productionTime": 3,
+      "inputs": [
+        {
+          "itemId": "copper",
+          "amount": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "wire",
+          "amount": 3
+        }
+      ],
+      "unlockTierId": null,
+      "isDefault": false,
+      "description": ""
+    },
+    {
+      "id": "assemble",
+      "code": "assemble",
+      "name": "프레임 조립",
+      "buildingId": "assembler",
+      "productionTime": 6,
+      "inputs": [
+        {
+          "itemId": "plate",
+          "amount": 4
+        },
+        {
+          "itemId": "rod",
+          "amount": 2
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "frame",
+          "amount": 1
+        }
+      ],
+      "unlockTierId": "m1",
+      "isDefault": false,
+      "description": ""
+    },
+    {
+      "id": "wind",
+      "code": "wind",
+      "name": "코일 권선",
+      "buildingId": "assembler",
+      "productionTime": 5,
+      "inputs": [
+        {
+          "itemId": "wire",
+          "amount": 4
+        },
+        {
+          "itemId": "steel",
+          "amount": 1
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "coil",
+          "amount": 1
+        }
+      ],
+      "unlockTierId": "m1",
+      "isDefault": false,
+      "description": ""
+    },
+    {
+      "id": "recycle",
+      "code": "recycle",
+      "name": "철 재활용",
+      "buildingId": "smelter",
+      "productionTime": 5,
+      "inputs": [
+        {
+          "itemId": "scrap",
+          "amount": 2
+        }
+      ],
+      "outputs": [
+        {
+          "itemId": "iron",
+          "amount": 1
+        }
+      ],
+      "unlockTierId": "m1",
+      "isDefault": false,
+      "description": ""
+    }
+  ],
+  "buildings": [
+    {
+      "id": "smelter",
+      "code": "smelter",
+      "name": "제련로",
+      "description": "광석 및 합금 제련 설비",
+      "unlockTierId": null,
+      "supportedRecipeIds": [
+        "smelt-iron",
+        "smelt-copper",
+        "smelt-steel",
+        "recycle"
+      ],
+      "inputSlots": 3,
+      "outputSlots": 3
+    },
+    {
+      "id": "press",
+      "code": "press",
+      "name": "가공기",
+      "description": "금속 부품 가공 설비",
+      "unlockTierId": null,
+      "supportedRecipeIds": [
+        "roll",
+        "shape",
+        "draw"
+      ],
+      "inputSlots": 3,
+      "outputSlots": 3
+    },
+    {
+      "id": "assembler",
+      "code": "assembler",
+      "name": "조립기",
+      "description": "부품을 완제품으로 조립하는 설비",
+      "unlockTierId": "m1",
+      "supportedRecipeIds": [
+        "assemble",
+        "wind"
+      ],
+      "inputSlots": 3,
+      "outputSlots": 3
+    }
+  ],
+  "milestones": [
+    {
+      "id": "m1",
+      "name": "기초 자동화",
+      "tier": 1,
+      "description": "기초 금속 부품을 생산해 조립기를 해금합니다.",
+      "requirements": [
+        {
+          "itemId": "plate",
+          "amount": 12
+        },
+        {
+          "itemId": "wire",
+          "amount": 20
+        }
+      ],
+      "prerequisites": []
+    },
+    {
+      "id": "m2",
+      "name": "극지 전력망",
+      "tier": 2,
+      "description": "전초기지 전력 공급에 필요한 설비를 구축합니다.",
+      "requirements": [
+        {
+          "itemId": "frame",
+          "amount": 5
+        },
+        {
+          "itemId": "coil",
+          "amount": 12
+        }
+      ],
+      "prerequisites": [
+        "m1"
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "id": "node-iron-ore",
+      "referencedEntityId": "iron-ore",
+      "entityType": "item",
+      "position": {
+        "x": 0,
+        "y": 55
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-smelt-iron",
+      "referencedEntityId": "smelt-iron",
+      "entityType": "recipe",
+      "position": {
+        "x": 246,
+        "y": 55
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-iron",
+      "referencedEntityId": "iron",
+      "entityType": "item",
+      "position": {
+        "x": 492,
+        "y": 55
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-roll",
+      "referencedEntityId": "roll",
+      "entityType": "recipe",
+      "position": {
+        "x": 738,
+        "y": 0
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-plate",
+      "referencedEntityId": "plate",
+      "entityType": "item",
+      "position": {
+        "x": 984,
+        "y": 0
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-shape",
+      "referencedEntityId": "shape",
+      "entityType": "recipe",
+      "position": {
+        "x": 738,
+        "y": 110
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-rod",
+      "referencedEntityId": "rod",
+      "entityType": "item",
+      "position": {
+        "x": 984,
+        "y": 110
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-scrap",
+      "referencedEntityId": "scrap",
+      "entityType": "item",
+      "position": {
+        "x": 0,
+        "y": 153
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-recycle",
+      "referencedEntityId": "recycle",
+      "entityType": "recipe",
+      "position": {
+        "x": 246,
+        "y": 153
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-copper-ore",
+      "referencedEntityId": "copper-ore",
+      "entityType": "item",
+      "position": {
+        "x": 0,
+        "y": 248
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-smelt-copper",
+      "referencedEntityId": "smelt-copper",
+      "entityType": "recipe",
+      "position": {
+        "x": 246,
+        "y": 248
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-copper",
+      "referencedEntityId": "copper",
+      "entityType": "item",
+      "position": {
+        "x": 492,
+        "y": 248
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-draw",
+      "referencedEntityId": "draw",
+      "entityType": "recipe",
+      "position": {
+        "x": 738,
+        "y": 248
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-wire",
+      "referencedEntityId": "wire",
+      "entityType": "item",
+      "position": {
+        "x": 984,
+        "y": 248
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-coal",
+      "referencedEntityId": "coal",
+      "entityType": "item",
+      "position": {
+        "x": 0,
+        "y": 441
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-smelt-steel",
+      "referencedEntityId": "smelt-steel",
+      "entityType": "recipe",
+      "position": {
+        "x": 246,
+        "y": 441
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-steel",
+      "referencedEntityId": "steel",
+      "entityType": "item",
+      "position": {
+        "x": 492,
+        "y": 441
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-slag",
+      "referencedEntityId": "slag",
+      "entityType": "item",
+      "position": {
+        "x": 492,
+        "y": 552
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-wind",
+      "referencedEntityId": "wind",
+      "entityType": "recipe",
+      "position": {
+        "x": 738,
+        "y": 441
+      },
+      "displaySettings": {}
+    },
+    {
+      "id": "node-coil",
+      "referencedEntityId": "coil",
+      "entityType": "item",
+      "position": {
+        "x": 984,
+        "y": 441
+      },
+      "displaySettings": {}
+    }
+  ],
+  "groups": [],
+  "edges": [],
+  "catalog": {
+    "categories": [],
+    "excludedDefaultRecipeIds": []
+  },
+  "settings": {
+    "grid": true,
+    "snap": false,
+    "bridges": true,
+    "routing": "orthogonal",
+    "compact": false,
+    "alternatives": true,
+    "collapsedAlternativeItemIds": [],
+    "direction": "LR",
+    "spacing": 80
+  }
+}
