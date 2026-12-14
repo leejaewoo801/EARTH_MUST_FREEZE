@@ -18,7 +18,7 @@ public static class RecipeSelectionVerification
         var fixture = new GameObject("제작법 선택 테스트");
         fixture.transform.position = new Vector3(1500, 0, 1500);
         var grid = fixture.AddComponent<GridSystem>();
-        var belt = Asset<LogisticsBuildingDefinition>("Buildings/BD_Conveyor");
+        var belt = Asset<LogisticsBuildingDefinition>("Buildings/BD_ConveyorBelt");
         var separator = Asset<ProcessingBuildingDefinition>("Buildings/BD_MetalSeparatorMk1");
         var press = Asset<ProcessingBuildingDefinition>("Buildings/BD_MetalProcessor");
         var trasher = Asset<ItemDefinition>("Items/ID_Trasher");

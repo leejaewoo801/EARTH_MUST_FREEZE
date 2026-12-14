@@ -32,7 +32,7 @@ public static class BuildingDefinitionVerification
             manager.enabled = false;
             Set(manager, "gridSystem", grid);
             Set(manager, "mouseSelector", Object.FindFirstObjectByType<GridMouseSelector>());
-            belt = Asset<LogisticsBuildingDefinition>("Buildings/BD_Conveyor");
+            belt = Asset<LogisticsBuildingDefinition>("Buildings/BD_ConveyorBelt");
             trasher = Asset<ItemDefinition>("Items/ID_Trasher");
             ingot = Asset<ItemDefinition>("Items/ID_IronIngot");
             CheckAssets();

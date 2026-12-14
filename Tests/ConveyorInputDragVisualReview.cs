@@ -19,7 +19,7 @@ public static class ConveyorInputDragVisualReview
         go.GetComponent<BuildingInstance>().Initialize(grid, definition, origin, definition.Size, 0, null);
         var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
         manager.enabled = false;
-        manager.EnterBuildMode(AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Conveyor.asset"));
+        manager.EnterBuildMode(AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_ConveyorBelt.asset"));
         Set(manager, "routeRotationSteps", 3);
         var path = Get<ConveyorPath>(manager, "conveyorPath");
         path.Begin(new GridPosition(13, 5), GridDirection.South);

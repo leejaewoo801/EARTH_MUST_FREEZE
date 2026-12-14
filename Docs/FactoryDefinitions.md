@@ -124,9 +124,28 @@ ScriptableObject
 | levels의 `level`, `unlockTierId`, `requirements`, `effects.type/value` | 레벨 번호, 세부 마일스톤 참조, 연구 비용, 효과 enum과 float 값 |
 | milestones의 `tier`, `subTier`, `parentId`, `prerequisites`, `requirements` | 티어, 세부 순서, 상위 참조, 선행 참조 배열, 조건 배열. 진입 여부와 기본 해금은 별도 체크박스다. |
 
+### 마일스톤과 연구 카탈로그
+
+`Assets/ScriptableObjects/ProgressionCatalog.asset`에 `메인 마일스톤.craftplan`의 마일스톤 36개와 연구 7계통을 연결했다. 이후 화면에서 카탈로그 한 개를 참조하면 된다. 별도 진행도, 해금 처리, 연구 효과 적용은 포함하지 않는다.
+
+| 조회 | 용도 |
+| --- | --- |
+| `GetTierName(tier)` | T0은 원본의 ‘기초 산업’, T1~7은 티어 진입 마일스톤 이름 |
+| `Milestones`, `GetMilestones(tier)` | 전체 또는 해당 티어의 마일스톤을 표시 순서대로 조회 |
+| `GetUnlocks(milestone)` | CraftPlan의 `unlockTierId`로 분류한 표시용 아이템·건물·제작법 이름. 연구는 각 단계의 `UnlockMilestone`에서 조회 |
+| `MilestoneFacility` | 마일스톤을 담당하는 중앙 기술 개발 센터 |
+| `Research` | 원본 순서의 연구 계통. 각 계통의 `ResearchBuilding`, `TargetBuildings`, `Levels`로 담당 시설, 효과 대상과 단계 조회 |
+
+- `Milestones/`의 각 정의에는 원본 UUID를 보존했다. 원본에 마일스톤 코드가 없어 `ID`는 비어 있다. 저장용 식별자로는 `CraftPlanUuid`를 사용한다.
+- `PF_GameMenu`는 씬의 마일스톤·연구 버튼과 연결된다. `GameMenuUI.SetUnlockedTier(tier, subTier)`로 최고 해금 티어와 해당 티어에서 열린 마지막 하위 번호를 지정한다. 예를 들어 `SetUnlockedTier(TechnologyTier.Tier1, 2)`는 T1-2까지 연두색, T1의 나머지는 흰색으로 표시한다. 이후 티어의 하위 항목은 '미확인'으로 표시하며 상세 조회는 막는다. 이 값은 메뉴 표시용이고 건물의 해금 상태에 영향을 주지 않는다.
+- 하위 번호를 지정했고 다음 하위 항목이 남아 있으면 해당 티어를 먼저 보여준다. 하위 번호를 생략하거나 0이면 자동 해금만 적용하고 기존처럼 다음 상위 티어를 먼저 보여준다. 마지막 하위 항목까지 완료하면 다음 티어로 이동하며 최종 티어에서는 그대로 유지한다.
+- T1~7의 진입 마일스톤은 `IsTierEntry`가 켜져 있고 세부 순서는 0이다. 각 티어에서 첫 번째 세부 마일스톤은 티어에 진입하면 별도 납품 없이 열린다. 이 8개의 `UnlockedByDefault`는 해당 티어 안에서 적용하며 선행 관계는 그대로 유지한다.
+- `Researches/`에는 Lv.0 기본 상태 7개와 연구 단계 36개가 있다. 원본에서 첫 6개 계통의 분류는 ‘미지정’이다. 표시할 때는 `DisplayName`을 사용한다. 각 단계의 `UnlockMilestone`은 연구 조건이다.
+- 새로 필요한 아이템 59종과 건물 23종은 각각 `Items/Progression/`, `Buildings/Progression/`에 두었다. 기존 아이템과 건물은 원본 UUID에 맞춰 재사용한다. 새 건물은 참조용으로 건설을 비활성화했으며 프리팹과 제작법을 추가하지 않았다. 포트 수는 원본을 따르고, 좌표는 모델 확정 전까지 입력 서쪽·출력 동쪽으로 임시 지정했다. 중앙 기술 개발 센터의 여섯 번째 입력은 남쪽에 있다. 건물의 `UnlockMilestone`은 비워 두었다.
+
 ## 9. 베어링 생산 라인
 
-[게임 내 설치 순서와 검증 배치](BearingProduction.md)를 참고한다. 현재 콘텐츠는 건물 6종, 제작법 11종(채굴 1종 포함), 아이템 12종과 자원 정의 1종이다. 비용은 SO에 기록하되 플레이 테스트에서는 차감하지 않는다.
+[게임 내 설치 순서와 검증 배치](BearingProduction.md)를 참고한다. 현재 플레이 가능한 생산 라인에는 건물 6종, 제작법 11종(채굴 1종 포함), 아이템 12종과 자원 정의 1종이 있다. 비용은 SO에 기록하되 플레이 테스트에서는 차감하지 않는다.
 
 `Miner`는 노드의 아이템을 생성하는 무입력 채굴 제작법을 선택한다. `RecipeProcessor`는 시설 정보에서 제작법을 선택하기 전까지 재료를 받지 않는다. 선택한 제작법에 쓰이는 재료만 입고하며 아이템 종류마다 한 스택을 따로 보관한다. 입력 포트 순서는 재료와 무관하다. 모든 재료와 출력 여유가 있어야 진행하며, 한 주기가 끝나면 한 회분의 재료를 동시에 소비한다.
 
@@ -138,6 +157,8 @@ ScriptableObject
 
 ## 10. 검증
 
+편집 모드에서 `Tests/ProgressionVerification.cs`의 `ProgressionVerification.Run(path)`에 원본 CraftPlan 경로를 전달하면 카탈로그 순서, 상위·선행 관계, 조건, 연구 단계별 재료·효과 및 건물 참조를 대조한다.
+
 `Tests/FactoryDefinitionVerification.cs`는 편집 모드에서 정의와 참조를 검사한다. 플레이 모드에서는 `BuildingDefinitionVerification`, `StackStorageUIVerification`, `ConveyorVerification`, `ConveyorInputDragVerification`, `BuildingCatalogVerification`으로 배치·운송·UI를 검사한다. `RecipeSelectionVerification`은 회전한 분리기에서 버튼 클릭, 미선택 입고 차단, 세 출력의 순서와 운송, 제작법 변경 시 재고 보존을 확인한다. `BearingProductionVerification`은 빈 MainScene에서 퀵슬롯으로 건물을 선택하고 배치한 뒤 시설 정보 버튼으로 제작법을 지정한다. 시간만 8배로 가속하여 트래셔 노드부터 컨테이너에 베어링 2개가 쌓일 때까지 확인한다. 완료 후 설치물을 철거한다.
 
 ## 11. 후속 구현 범위
@@ -148,5 +169,5 @@ ScriptableObject
 
 - 건물 하나당 한 종류의 상위 분류를 사용하고 저장 시설은 물류에 포함한다. 신규 정의의 환경 규칙은 전체 신규 건설 제한 켜짐, 채취·가공의 기존 시설 페널티 켜짐으로 시작하며 개별 설정이 가능하다.
 - 사용 설비의 기준은 제작법의 Building이며 건물 쪽 목록은 역참조다. 제작법의 isDefault, 아이템의 대표 제작법, 가공 건물의 목록 표시용 추천 제작법은 독립된 의미로 보관한다.
-- 세부 순서가 비어 있으면 0으로 입력한다. 상위 참조가 없는 환경 관련 마일스톤도 있어 티어 진입 여부는 독립적으로 둔다. 현재 라인의 기술 티어는 CraftPlan에서 참조한 마일스톤의 티어다. 마일스톤 에셋과 진행 조건은 이번 단계에서 연결하지 않는다.
+- 세부 순서는 `subTier`를 우선한다. 환경 관련 6개는 원본 설명의 T1-5, T2-5, T3-4, T4-4, T5-4, T6-3을 사용하고, 원본에 없는 상위 참조는 비워 둔다. 표시 순서와 선행 조건은 독립적으로 읽는다.
 - 연구와 안정화 단계는 Lv.0부터 연속 번호를 사용한다. 같은 단계의 동일 효과 중복은 경고한다. 배율은 양의 유한값으로 제한한다.

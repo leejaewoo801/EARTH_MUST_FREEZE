@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e0c4c66bb3d39e428f3948646731c10, type: 3}
+  m_Name: "ID_0081_\uC5F4 \uC81C\uC5B4 \uD68C\uB85C"
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  m_ID: ITM-0081
+  craftPlanUuid: d379170e-fce0-4c90-9f9a-0a8186d79b31
+  description: 
+  tier: 5
+  unlockMilestone: {fileID: 11400000, guid: 463a75b7698177e4fb8936a470e82d4c, type: 2}
+  category: 8
+  itemName: "\uC5F4 \uC81C\uC5B4 \uD68C\uB85C"
+  icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 0}
+  maxStack: 100
+  tags: []
+  defaultRecipe: {fileID: 0}
+  raw: 1

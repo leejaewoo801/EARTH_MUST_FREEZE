@@ -1,0 +1,406 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 03a17611afe216243b1668c759f285b7, type: 3}
+  m_Name: ProgressionCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::ProgressionCatalog
+  initialTierName: "\uAE30\uCD08 \uC0B0\uC5C5"
+  milestoneFacility: {fileID: 11400000, guid: e12539564677b074ca49eda545b1dc59, type: 2}
+  milestones:
+  - {fileID: 11400000, guid: cd835c52b7e2f4e45919bc1601b3b23c, type: 2}
+  - {fileID: 11400000, guid: cd7d27ada7e7e3941995b2e1b5a6e341, type: 2}
+  - {fileID: 11400000, guid: a08c5956a9fd77c45a869dc6219a88a4, type: 2}
+  - {fileID: 11400000, guid: d825344d90bf3b348a1657dd36c8e102, type: 2}
+  - {fileID: 11400000, guid: e7ab2062cccacbe48833e4f25f47051b, type: 2}
+  - {fileID: 11400000, guid: 8d54a5fc5d4a9af47b37b4f65ff60c22, type: 2}
+  - {fileID: 11400000, guid: 893fe83b34aa3444497baf1e36a53fc1, type: 2}
+  - {fileID: 11400000, guid: 251f841f68de43c40a3eb7ad4adf7a1d, type: 2}
+  - {fileID: 11400000, guid: 142c7c78eb4a9a541aa9a849c2e8994a, type: 2}
+  - {fileID: 11400000, guid: df73cc35f032b8149833d5d7c77341fc, type: 2}
+  - {fileID: 11400000, guid: 536292da7fe000e44b1852e85fdf190d, type: 2}
+  - {fileID: 11400000, guid: 850e9e15e4974824a80243a1b6d3ac57, type: 2}
+  - {fileID: 11400000, guid: a7c2781108ba9ec459ba2b1b20961960, type: 2}
+  - {fileID: 11400000, guid: a681c5cbc19730541a266e2f7647c7bf, type: 2}
+  - {fileID: 11400000, guid: 3cc9af9a14f4a2741b7e0972eecb0cbd, type: 2}
+  - {fileID: 11400000, guid: 1977af3cd4967f6478167956ed262e66, type: 2}
+  - {fileID: 11400000, guid: eb562a755c3d01a4f873b6f6bf4316a9, type: 2}
+  - {fileID: 11400000, guid: f12c4d3daa5036245a05d6b337d381ff, type: 2}
+  - {fileID: 11400000, guid: c5a30271bbe6ec34688df70a245d7492, type: 2}
+  - {fileID: 11400000, guid: 2702c03b74fd00247ba72c998f440db0, type: 2}
+  - {fileID: 11400000, guid: f0fc8a39e03fd9f47bb2a7e6c7e071c1, type: 2}
+  - {fileID: 11400000, guid: 1d8ea2db0e2b34b41bd257692d07d5af, type: 2}
+  - {fileID: 11400000, guid: 7c3b842da3409d84a8489ae380aa725d, type: 2}
+  - {fileID: 11400000, guid: 478584f8864d6a345b60cf11596c4af4, type: 2}
+  - {fileID: 11400000, guid: 42281e8e11487e148acade25fe82e025, type: 2}
+  - {fileID: 11400000, guid: 47309b48ab0982a40b37a1b4890ddda7, type: 2}
+  - {fileID: 11400000, guid: 463a75b7698177e4fb8936a470e82d4c, type: 2}
+  - {fileID: 11400000, guid: 26ddeb39c74c369419990ae00a9c95fb, type: 2}
+  - {fileID: 11400000, guid: 51b94e1bff584c14aaf821a9b2e79a1d, type: 2}
+  - {fileID: 11400000, guid: b4e2dbfceb65c6548a126d6a60f4df42, type: 2}
+  - {fileID: 11400000, guid: e729b78a1d99f2043b89125738b27139, type: 2}
+  - {fileID: 11400000, guid: 0958d3809b5516d4fb28ea2766374b5b, type: 2}
+  - {fileID: 11400000, guid: 31b9d5fe8effdae4992105a4742a6c3f, type: 2}
+  - {fileID: 11400000, guid: e0652ca714e51234da9a15fbde8fd0bb, type: 2}
+  - {fileID: 11400000, guid: 44745b8fb7256e34c95daf3617f20a95, type: 2}
+  - {fileID: 11400000, guid: af9f8057c91e69747a88cf3a16878727, type: 2}
+  research:
+  - {fileID: 11400000, guid: 61d3853500ec08a4795a3adf90cd6d73, type: 2}
+  - {fileID: 11400000, guid: 4ed6b03f86f11d84eb4aaf30377561a6, type: 2}
+  - {fileID: 11400000, guid: 38dabbfa611d58641a7fd487155a6391, type: 2}
+  - {fileID: 11400000, guid: 852681678eb1ef54ba807026d5aefb80, type: 2}
+  - {fileID: 11400000, guid: 0d9f84cb8aae14546a7847da7c805995, type: 2}
+  - {fileID: 11400000, guid: 6bf2568a15657cf498be3e0150b310b8, type: 2}
+  - {fileID: 11400000, guid: 158ab642171f6c446a05f0f484255683, type: 2}
+  unlocks:
+  - milestone: {fileID: 11400000, guid: cd835c52b7e2f4e45919bc1601b3b23c, type: 2}
+    items:
+    - "\uD2B8\uB798\uC154"
+    - "\uCCA0 \uC8FC\uAD34"
+    - "\uAD6C\uB9AC \uC8FC\uAD34"
+    - "\uC54C\uB8E8\uBBF8\uB284 \uC8FC\uAD34"
+    buildings:
+    - "\uAE08\uC18D \uBD84\uB9AC\uAE30 mk.1"
+    - "\uCC44\uAD74\uAE30"
+    - "\uCEE8\uBCA0\uC774\uC5B4 \uBCA8\uD2B8"
+    - "\uD654\uBB3C \uC5D8\uB9AC\uBCA0\uC774\uD130"
+    - "\uB300\uD615 \uD654\uBB3C \uD30C\uC774\uD504"
+    - "\uD654\uBB3C \uC785\uACE0 \uB178\uB4DC"
+    - "\uD654\uBB3C \uCD9C\uACE0 \uB178\uB4DC"
+    - "\uC800\uC7A5\uC18C"
+    - "\uC911\uC559 \uAE30\uC220 \uAC1C\uBC1C \uC13C\uD130"
+    - "\uBC14\uB2E5"
+    recipes:
+    - "\uCCA0 \uC8FC\uAD34"
+    - "\uAD6C\uB9AC \uC8FC\uAD34"
+    - "\uC54C\uB8E8\uBBF8\uB284 \uC8FC\uAD34"
+    - "\uD2B8\uB798\uC154"
+  - milestone: {fileID: 11400000, guid: cd7d27ada7e7e3941995b2e1b5a6e341, type: 2}
+    items:
+    - "\uB098\uC0AC"
+    - "\uCCA0\uD310"
+    - "\uAD6C\uB9AC\uC120"
+    buildings:
+    - "\uAE08\uC18D \uAC00\uACF5\uAE30"
+    - "\uBCD1\uD569\uAE30"
+    - "\uBD84\uBC30\uAE30"
+    - "\uCEE8\uD14C\uC774\uB108"
+    - "\uBCBD"
+    - "\uAE30\uB465"
+    recipes:
+    - "\uB098\uC0AC"
+    - "\uCCA0\uD310"
+    - "\uAD6C\uB9AC\uC120"
+  - milestone: {fileID: 11400000, guid: d825344d90bf3b348a1657dd36c8e102, type: 2}
+    items:
+    - "\uB2C8\uCF08 \uC8FC\uAD34"
+    - "\uAE08 \uC8FC\uAD34"
+    - "\uD06C\uB85C\uBBB4 \uC8FC\uAD34"
+    - "\uC54C\uB8E8\uBBF8\uB284\uD310"
+    buildings:
+    - "\uAE08\uC18D \uBD84\uB9AC\uAE30 mk.2"
+    - "\uCC44\uAD74 \uAE30\uC220 \uC13C\uD130"
+    - "\uBB3C\uB958 \uAD00\uC81C \uC13C\uD130"
+    recipes:
+    - "\uB2C8\uCF08 \uC8FC\uAD34"
+    - "\uAE08 \uC8FC\uAD34"
+    - "\uD06C\uB85C\uBBB4 \uC8FC\uAD34"
+    - "\uC54C\uB8E8\uBBF8\uB284\uD310"
+  - milestone: {fileID: 11400000, guid: e7ab2062cccacbe48833e4f25f47051b, type: 2}
+    items:
+    - "\uD0C4\uC18C"
+    - "\uADDC\uC18C"
+    - "\uD669"
+    - "\uD0C4\uC18C \uBCF5\uD569\uC7AC"
+    - "\uD654\uD559 \uC2DC\uC57D"
+    buildings:
+    - "\uD654\uD559 \uCD94\uCD9C\uAE30 mk.1"
+    - "\uD654\uD559 \uAC00\uACF5\uAE30"
+    - "\uC790\uC6D0 \uBD84\uC11D \uC13C\uD130"
+    recipes:
+    - "\uD0C4\uC18C"
+    - "\uADDC\uC18C"
+    - "\uD669"
+    - "\uD0C4\uC18C \uBCF5\uD569\uC7AC"
+    - "\uD654\uD559 \uC2DC\uC57D"
+  - milestone: {fileID: 11400000, guid: 8d54a5fc5d4a9af47b37b4f65ff60c22, type: 2}
+    items:
+    - "\uB0B4\uC5F4 \uD569\uAE08"
+    - "\uAC15\uCCA0 \uC8FC\uAD34"
+    buildings:
+    - "\uD569\uAE08 \uC8FC\uC870\uAE30"
+    - "\uAE08\uC18D \uACF5\uD559 \uC13C\uD130"
+    recipes:
+    - "\uB0B4\uC5F4 \uD569\uAE08"
+    - "\uAC15\uCCA0 \uC8FC\uAD34"
+  - milestone: {fileID: 11400000, guid: 893fe83b34aa3444497baf1e36a53fc1, type: 2}
+    items:
+    - "\uBCA0\uC5B4\uB9C1"
+    - "\uAE30\uC5B4"
+    buildings:
+    - "\uBD80\uD488 \uC870\uB9BD\uAE30"
+    - "\uAE30\uCD08 \uACF5\uD559 \uC13C\uD130"
+    recipes:
+    - "\uBCA0\uC5B4\uB9C1"
+    - "\uAE30\uC5B4"
+  - milestone: {fileID: 11400000, guid: 251f841f68de43c40a3eb7ad4adf7a1d, type: 2}
+    items:
+    - "\uBC29\uD638\uBCF5 Lv.1"
+    buildings: []
+    recipes:
+    - "\uBC29\uD638\uBCF5 Lv.1"
+  - milestone: {fileID: 11400000, guid: df73cc35f032b8149833d5d7c77341fc, type: 2}
+    items:
+    - "\uD145\uC2A4\uD150 \uC8FC\uAD34"
+    - "\uD2F0\uD0C0\uB284 \uC8FC\uAD34"
+    - "\uB9AC\uD2AC \uC8FC\uAD34"
+    - "\uB124\uC624\uB514\uBBB4 \uC8FC\uAD34"
+    buildings:
+    - "\uC815\uBC00 \uCD94\uCD9C\uAE30 mk.1"
+    - "\uC815\uBC00 \uCD94\uCD9C\uAE30 mk.2"
+    recipes:
+    - "\uD145\uC2A4\uD150 \uC8FC\uAD34"
+    - "\uD2F0\uD0C0\uB284 \uC8FC\uAD34"
+    - "\uB9AC\uD2AC \uC8FC\uAD34"
+    - "\uB124\uC624\uB514\uBBB4 \uC8FC\uAD34"
+  - milestone: {fileID: 11400000, guid: 536292da7fe000e44b1852e85fdf190d, type: 2}
+    items:
+    - "\uBD95\uC18C"
+    - "\uBD88\uC18C"
+    - "\uC778"
+    - "\uC138\uB77C\uBBF9"
+    - "\uC790\uC131 \uBCF4\uC870 \uC18C\uC7AC"
+    - "\uADF9\uC800\uC628 \uB2E8\uC5F4\uC7AC"
+    - "\uC808\uC5F0 \uAE30\uD310"
+    buildings:
+    - "\uD654\uD559 \uCD94\uCD9C\uAE30 mk.2"
+    - "\uD654\uD569\uBB3C \uBC30\uD569\uAE30"
+    recipes:
+    - "\uBD95\uC18C"
+    - "\uBD88\uC18C"
+    - "\uC778"
+    - "\uC138\uB77C\uBBF9"
+    - "\uC790\uC131 \uBCF4\uC870 \uC18C\uC7AC"
+    - "\uADF9\uC800\uC628 \uB2E8\uC5F4\uC7AC"
+    - "\uC808\uC5F0 \uAE30\uD310"
+  - milestone: {fileID: 11400000, guid: 850e9e15e4974824a80243a1b6d3ac57, type: 2}
+    items:
+    - "\uD0C4\uD654 \uD145\uC2A4\uD150"
+    - "\uD504\uB808\uC784 \uBD80\uD488"
+    - "\uC7A5\uAC11\uD310"
+    - "\uACE0\uAC15\uB3C4 \uD569\uAE08"
+    - "\uAC15\uD654 \uC811\uD569\uBD80"
+    buildings: []
+    recipes:
+    - "\uACE0\uAC15\uB3C4 \uD569\uAE08"
+    - "\uD504\uB808\uC784 \uBD80\uD488"
+    - "\uC7A5\uAC11\uD310"
+    - "\uD0C4\uD654 \uD145\uC2A4\uD150"
+    - "\uAC15\uD654 \uC811\uD569\uBD80"
+  - milestone: {fileID: 11400000, guid: a7c2781108ba9ec459ba2b1b20961960, type: 2}
+    items:
+    - "\uB9AC\uD2AC \uC804\uD574\uC9C8"
+    - "\uD76C\uD1A0\uB958 \uC790\uC11D \uC18C\uC7AC"
+    - "\uAD6C\uB3D9\uCD95"
+    - "\uC804\uB3D9\uAE30"
+    - "\uAC10\uC18D\uAE30"
+    - "\uC601\uAD6C \uC790\uC11D"
+    buildings: []
+    recipes:
+    - "\uD76C\uD1A0\uB958 \uC790\uC11D \uC18C\uC7AC"
+    - "\uAD6C\uB3D9\uCD95"
+    - "\uB9AC\uD2AC \uC804\uD574\uC9C8"
+    - "\uC804\uB3D9\uAE30"
+    - "\uAC10\uC18D\uAE30"
+    - "\uC601\uAD6C \uC790\uC11D"
+  - milestone: {fileID: 11400000, guid: a681c5cbc19730541a266e2f7647c7bf, type: 2}
+    items:
+    - "\uBC29\uD638\uBCF5 Lv.2"
+    buildings: []
+    recipes:
+    - "\uBC29\uD638\uBCF5 Lv.2"
+  - milestone: {fileID: 11400000, guid: 1977af3cd4967f6478167956ed262e66, type: 2}
+    items:
+    - "\uC2E4\uB9AC\uCF58 \uC6E8\uC774\uD37C"
+    - "\uBC18\uB3C4\uCCB4 \uC18C\uC790"
+    - "\uAD11\uD559 \uB80C\uC988"
+    buildings:
+    - "\uBC18\uB3C4\uCCB4 \uAC00\uACF5\uAE30"
+    recipes:
+    - "\uC2E4\uB9AC\uCF58 \uC6E8\uC774\uD37C"
+    - "\uBC18\uB3C4\uCCB4 \uC18C\uC790"
+    - "\uAD11\uD559 \uB80C\uC988"
+  - milestone: {fileID: 11400000, guid: eb562a755c3d01a4f873b6f6bf4316a9, type: 2}
+    items:
+    - "\uD68C\uB85C \uAE30\uD310"
+    - "\uD504\uB85C\uC138\uC11C"
+    - "\uAE30\uC5B5 \uC7A5\uCE58"
+    - "\uAD11\uD559 \uC13C\uC11C"
+    - "\uD1B5\uC2E0 \uBAA8\uB4C8"
+    buildings:
+    - "\uC804\uC790 \uBD80\uD488 \uC81C\uC870\uAE30"
+    recipes:
+    - "\uD68C\uB85C \uAE30\uD310"
+    - "\uD504\uB85C\uC138\uC11C"
+    - "\uAE30\uC5B5 \uC7A5\uCE58"
+    - "\uAD11\uD559 \uC13C\uC11C"
+    - "\uD1B5\uC2E0 \uBAA8\uB4C8"
+  - milestone: {fileID: 11400000, guid: f12c4d3daa5036245a05d6b337d381ff, type: 2}
+    items:
+    - "\uADF9\uD55C \uD658\uACBD \uBCF4\uD638 \uC7A5\uAC11"
+    - "\uACE0\uAC15\uB3C4 \uAD6C\uC870\uCCB4"
+    - "\uC815\uBC00 \uAD6C\uB3D9 \uC7A5\uCE58"
+    - "\uC911\uC559 \uC81C\uC5B4 \uC7A5\uCE58"
+    buildings:
+    - "\uC815\uBC00 \uC870\uB9BD\uAE30"
+    - "\uCCA8\uB2E8 \uACF5\uD559 \uC13C\uD130"
+    - "\uCD08\uB300\uD615 \uC800\uC7A5\uC18C"
+    recipes:
+    - "\uADF9\uD55C \uD658\uACBD \uBCF4\uD638 \uC7A5\uAC11"
+    - "\uACE0\uAC15\uB3C4 \uAD6C\uC870\uCCB4"
+    - "\uC815\uBC00 \uAD6C\uB3D9 \uC7A5\uCE58"
+    - "\uC911\uC559 \uC81C\uC5B4 \uC7A5\uCE58"
+  - milestone: {fileID: 11400000, guid: c5a30271bbe6ec34688df70a245d7492, type: 2}
+    items:
+    - "\uBC29\uD638\uBCF5 Lv.3"
+    buildings: []
+    recipes:
+    - "\uBC29\uD638\uBCF5 Lv.3"
+  - milestone: {fileID: 11400000, guid: f0fc8a39e03fd9f47bb2a7e6c7e071c1, type: 2}
+    items:
+    - "\uD3AD\uADC0\uB284 \uC8FC\uAD34"
+    buildings: []
+    recipes:
+    - "\uD3AD\uADC0\uB284 \uC8FC\uAD34"
+    - "\uADF9\uC800\uC628 \uB2E8\uC5F4\uC7AC (\uD3AD\uADC0\uB284 \uBCF4\uAC15)"
+  - milestone: {fileID: 11400000, guid: 1d8ea2db0e2b34b41bd257692d07d5af, type: 2}
+    items:
+    - "\uD68C\uC804\uC790"
+    - "\uACE0\uC815\uC790"
+    - "\uBC1C\uC804\uAE30"
+    - "\uB0C9\uAC01 \uBC30\uAD00"
+    buildings: []
+    recipes:
+    - "\uD68C\uC804\uC790"
+    - "\uACE0\uC815\uC790"
+    - "\uBC1C\uC804\uAE30"
+    - "\uB0C9\uAC01 \uBC30\uAD00"
+  - milestone: {fileID: 11400000, guid: 7c3b842da3409d84a8489ae380aa725d, type: 2}
+    items:
+    - "\uD589\uC131 \uAD00\uCE21 \uC7A5\uCE58"
+    - "\uBC30\uD130\uB9AC \uC140"
+    - "\uCD95\uC804 \uC7A5\uCE58"
+    - "\uC804\uB825 \uBCC0\uD658\uAE30"
+    - "\uC5F4\uAD50\uD658\uAE30"
+    buildings:
+    - "\uC5D0\uB108\uC9C0 \uC18C\uC790 \uC81C\uC870\uAE30"
+    recipes:
+    - "\uD589\uC131 \uAD00\uCE21 \uC7A5\uCE58"
+    - "\uBC30\uD130\uB9AC \uC140"
+    - "\uCD95\uC804 \uC7A5\uCE58"
+    - "\uC804\uB825 \uBCC0\uD658\uAE30"
+    - "\uC5F4\uAD50\uD658\uAE30"
+  - milestone: {fileID: 11400000, guid: 478584f8864d6a345b60cf11596c4af4, type: 2}
+    items:
+    - "\uBC29\uD638\uBCF5 Lv.4"
+    - "\uD3AD\uADC0\uB284 \uC548\uC815\uD654\uC81C"
+    buildings:
+    - "\uD658\uACBD \uC548\uC815\uD654 \uC7A5\uCE58"
+    - "\uD658\uACBD \uACF5\uD559 \uC13C\uD130"
+    recipes:
+    - "\uBC29\uD638\uBCF5 Lv.4"
+    - "\uD3AD\uADC0\uB284 \uC548\uC815\uD654\uC81C"
+  - milestone: {fileID: 11400000, guid: 47309b48ab0982a40b37a1b4890ddda7, type: 2}
+    items:
+    - "\uD3AD\uADC0\uB284 \uD569\uAE08 \uC8FC\uAD34"
+    - "\uCD08\uC804\uB3C4 \uC5F0\uC0B0 \uC18C\uC790"
+    - "\uCD08\uC804\uB3C4 \uCF54\uC77C"
+    buildings: []
+    recipes:
+    - "\uD3AD\uADC0\uB284 \uD569\uAE08 \uC8FC\uAD34"
+    - "\uCD08\uC804\uB3C4 \uC5F0\uC0B0 \uC18C\uC790"
+    - "\uCD08\uC804\uB3C4 \uCF54\uC77C"
+  - milestone: {fileID: 11400000, guid: 463a75b7698177e4fb8936a470e82d4c, type: 2}
+    items:
+    - "\uB0C9\uB9E4 \uC804\uAD6C\uCCB4"
+    - "\uACE0\uC131\uB2A5 \uB0C9\uB9E4"
+    - "\uC555\uCD95\uAE30"
+    - "\uB0C9\uAC01 \uC21C\uD658 \uC7A5\uCE58"
+    - "\uC5F4 \uC81C\uC5B4 \uD68C\uB85C"
+    buildings:
+    - "\uADF9\uC800\uC628 \uAC00\uACF5\uAE30"
+    recipes:
+    - "\uB0C9\uB9E4 \uC804\uAD6C\uCCB4"
+    - "\uACE0\uC131\uB2A5 \uB0C9\uB9E4"
+    - "\uC555\uCD95\uAE30"
+    - "\uB0C9\uAC01 \uC21C\uD658 \uC7A5\uCE58"
+    - "\uC5F4 \uC81C\uC5B4 \uD68C\uB85C"
+  - milestone: {fileID: 11400000, guid: 26ddeb39c74c369419990ae00a9c95fb, type: 2}
+    items:
+    - "\uC5D0\uB108\uC9C0 \uC81C\uC5B4 \uC7A5\uCE58"
+    - "\uD3AD\uADC0\uB284 \uC5F4\uC804\uB3C4\uCCB4"
+    - "\uCD08\uC804\uB3C4 \uB0C9\uAC01\uAE30"
+    - "\uC5F4\uC5ED\uD559 \uBCC0\uD658 \uC18C\uC790"
+    - "\uC5F4 \uC81C\uC5B4 \uB9E4\uD2B8\uB9AD\uC2A4"
+    buildings:
+    - "\uC5F4\uC5ED\uD559 \uD569\uC131\uAE30"
+    recipes:
+    - "\uC5D0\uB108\uC9C0 \uC81C\uC5B4 \uC7A5\uCE58"
+    - "\uD3AD\uADC0\uB284 \uC5F4\uC804\uB3C4\uCCB4"
+    - "\uCD08\uC804\uB3C4 \uB0C9\uAC01\uAE30"
+    - "\uC5F4\uC5ED\uD559 \uBCC0\uD658 \uC18C\uC790"
+    - "\uC5F4 \uC81C\uC5B4 \uB9E4\uD2B8\uB9AD\uC2A4"
+  - milestone: {fileID: 11400000, guid: 51b94e1bff584c14aaf821a9b2e79a1d, type: 2}
+    items:
+    - "\uBC29\uD638\uBCF5 Lv.5"
+    buildings: []
+    recipes:
+    - "\uBC29\uD638\uBCF5 Lv.5"
+  - milestone: {fileID: 11400000, guid: e729b78a1d99f2043b89125738b27139, type: 2}
+    items:
+    - "\uC790\uC728 \uC5F0\uC0B0 \uCF54\uC5B4"
+    - "\uACE0\uCD9C\uB825 \uB3D9\uB825 \uCF54\uC5B4"
+    - "\uC5F4 \uAD00\uB9AC \uC7A5\uCE58"
+    - "\uD589\uC131 \uB0C9\uAC01 \uCF54\uC5B4"
+    buildings: []
+    recipes:
+    - "\uC790\uC728 \uC5F0\uC0B0 \uCF54\uC5B4"
+    - "\uACE0\uCD9C\uB825 \uB3D9\uB825 \uCF54\uC5B4"
+    - "\uC5F4 \uAD00\uB9AC \uC7A5\uCE58"
+    - "\uD589\uC131 \uB0C9\uAC01 \uCF54\uC5B4"
+  - milestone: {fileID: 11400000, guid: 0958d3809b5516d4fb28ea2766374b5b, type: 2}
+    items:
+    - "\uAD6C\uC870 \uBAA8\uB4C8"
+    - "\uC804\uC790 \uC81C\uC5B4 \uBAA8\uB4C8"
+    - "\uB3D9\uB825 \uC81C\uC5B4 \uBAA8\uB4C8"
+    - "\uB0C9\uAC01 \uBAA8\uB4C8"
+    buildings: []
+    recipes:
+    - "\uAD6C\uC870 \uBAA8\uB4C8"
+    - "\uC804\uC790 \uC81C\uC5B4 \uBAA8\uB4C8"
+    - "\uB3D9\uB825 \uC81C\uC5B4 \uBAA8\uB4C8"
+    - "\uB0C9\uAC01 \uBAA8\uB4C8"
+  - milestone: {fileID: 11400000, guid: 31b9d5fe8effdae4992105a4742a6c3f, type: 2}
+    items:
+    - "\uBC29\uD638\uBCF5 Lv.6"
+    buildings: []
+    recipes:
+    - "\uBC29\uD638\uBCF5 Lv.6"
+  - milestone: {fileID: 11400000, guid: 44745b8fb7256e34c95daf3617f20a95, type: 2}
+    items:
+    - P.A.C.T.E.R.
+    buildings:
+    - "\uC885\uD569 \uC81C\uC870 \uD50C\uB7AB\uD3FC"
+    recipes:
+    - P.A.C.T.E.R.
+  - milestone: {fileID: 11400000, guid: af9f8057c91e69747a88cf3a16878727, type: 2}
+    items: []
+    buildings: []
+    recipes: []

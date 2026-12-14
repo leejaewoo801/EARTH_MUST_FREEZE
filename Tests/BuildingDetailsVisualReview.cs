@@ -18,7 +18,7 @@ public static class BuildingDetailsVisualReview
         var separator = Place(Asset<BuildingDefinition>("Buildings/BD_MetalSeparatorMk1"), new GridPosition(8, 8), grid, parent).GetComponent<RecipeProcessor>();
         for (int x = 11; x <= 13; x++)
         {
-            var belt = Place(Asset<BuildingDefinition>("Buildings/BD_Conveyor"), new GridPosition(x, 9), grid, parent).GetComponent<Conveyor>();
+            var belt = Place(Asset<BuildingDefinition>("Buildings/BD_ConveyorBelt"), new GridPosition(x, 9), grid, parent).GetComponent<Conveyor>();
             belt.Configure(GridDirection.West, GridDirection.East);
         }
         var trasher = Asset<ItemDefinition>("Items/ID_Trasher");

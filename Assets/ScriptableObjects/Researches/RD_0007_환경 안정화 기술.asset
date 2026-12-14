@@ -1,0 +1,112 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a5f4dd584a72fd4cb9c2d88b65201ba, type: 3}
+  m_Name: "RD_0007_\uD658\uACBD \uC548\uC815\uD654 \uAE30\uC220"
+  m_EditorClassIdentifier: Assembly-CSharp::ResearchDefinition
+  m_ID: RSC-0007
+  craftPlanUuid: b8b8174c-0135-4c87-b8c4-4ead70d98a01
+  description: "\uC7A5\uCE58\uC758 \uCD5C\uB300 \uC791\uB3D9 \uB808\uBCA8\uC744 \uD574\uAE08\uD55C\uB2E4.
+    \uD654\uBB3C \uC5D8\uB9AC\uBCA0\uC774\uD130\uB294 \uACE0\uC815 Lv.6\uC73C\uB85C
+    \uC5F0\uAD6C \uC801\uC6A9 \uB300\uC0C1\uC5D0\uC11C \uC81C\uC678. \uBE44\uC6A9\uC740
+    1\uCC28 \uBC38\uB7F0\uC2F1\uC548."
+  researchName: "\uD658\uACBD \uC548\uC815\uD654 \uAE30\uC220"
+  icon: {fileID: 0}
+  category: 6
+  researchBuilding: {fileID: 11400000, guid: d84d87fb0066620458887ebc1486c5d4, type: 2}
+  targetBuildings:
+  - {fileID: 11400000, guid: a38b83ce078acac4ea8dccc8b86b959c, type: 2}
+  levels:
+  - level: 0
+    tier: 0
+    unlockMilestone: {fileID: 0}
+    requirements: []
+    effects:
+    - type: 3
+      value: 0
+  - level: 1
+    tier: 4
+    unlockMilestone: {fileID: 11400000, guid: 478584f8864d6a345b60cf11596c4af4, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: d9d147ce309394a499be3f8462614501, type: 2}
+      amount: 100
+    - item: {fileID: 11400000, guid: d3d0345df1d1aca428611734fe3078a5, type: 2}
+      amount: 50
+    - item: {fileID: 11400000, guid: 70aa05cd260dd3045a3bc8e419791c69, type: 2}
+      amount: 100
+    effects:
+    - type: 3
+      value: 1
+  - level: 2
+    tier: 4
+    unlockMilestone: {fileID: 11400000, guid: 478584f8864d6a345b60cf11596c4af4, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: d9d147ce309394a499be3f8462614501, type: 2}
+      amount: 250
+    - item: {fileID: 11400000, guid: 04d252e972f8b9b46be4b84a345f7b2b, type: 2}
+      amount: 50
+    - item: {fileID: 11400000, guid: 6c1cb20ae5bd01548a7310cf68bbc78c, type: 2}
+      amount: 50
+    effects:
+    - type: 3
+      value: 2
+  - level: 3
+    tier: 4
+    unlockMilestone: {fileID: 11400000, guid: 478584f8864d6a345b60cf11596c4af4, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: d9d147ce309394a499be3f8462614501, type: 2}
+      amount: 500
+    - item: {fileID: 11400000, guid: 412c30512eef2bc4faa42403e096d2b2, type: 2}
+      amount: 50
+    - item: {fileID: 11400000, guid: 17fe697f184f95543a0f102c69acf108, type: 2}
+      amount: 20
+    effects:
+    - type: 3
+      value: 3
+  - level: 4
+    tier: 5
+    unlockMilestone: {fileID: 11400000, guid: 463a75b7698177e4fb8936a470e82d4c, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: d9d147ce309394a499be3f8462614501, type: 2}
+      amount: 750
+    - item: {fileID: 11400000, guid: 77c014109a9266e4db47400a015e1af8, type: 2}
+      amount: 10
+    - item: {fileID: 11400000, guid: 851c7a3155e21714891779dd5a60efaf, type: 2}
+      amount: 50
+    effects:
+    - type: 3
+      value: 4
+  - level: 5
+    tier: 5
+    unlockMilestone: {fileID: 11400000, guid: 26ddeb39c74c369419990ae00a9c95fb, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: d9d147ce309394a499be3f8462614501, type: 2}
+      amount: 1000
+    - item: {fileID: 11400000, guid: 6ea8fb71209a59147821c33d877a9c04, type: 2}
+      amount: 10
+    - item: {fileID: 11400000, guid: 9206cc762e3e015479d81e0e6b42abfc, type: 2}
+      amount: 10
+    effects:
+    - type: 3
+      value: 5
+  - level: 6
+    tier: 6
+    unlockMilestone: {fileID: 11400000, guid: e729b78a1d99f2043b89125738b27139, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: d9d147ce309394a499be3f8462614501, type: 2}
+      amount: 1500
+    - item: {fileID: 11400000, guid: 03d797ca03b34b24ebf4cc39c2516cd9, type: 2}
+      amount: 10
+    - item: {fileID: 11400000, guid: bb28ac6ce28c5fc4fbd94d1f17e2496b, type: 2}
+      amount: 5
+    effects:
+    - type: 3
+      value: 6

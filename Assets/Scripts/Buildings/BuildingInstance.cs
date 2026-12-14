@@ -140,7 +140,7 @@ public class BuildingInstance : MonoBehaviour
 
     public bool TryPushOne(ItemBuffer buffer, bool conveyorOnly = false, int outputIndex = -1)
     {
-        if (!HasOutput || GridSystem == null || buffer == null || buffer.IsEmpty ||
+        if (Time.timeScale == 0f || !HasOutput || GridSystem == null || buffer == null || buffer.IsEmpty ||
             outputIndex < -1 || outputIndex >= OutputPortCount)
             return false;
 

@@ -40,7 +40,7 @@ public static class ConveyorInputDragVerification
             original.enabled = false; ui.enabled = false; events.enabled = false;
             root = new GameObject("Conveyor input and UI drag tests (temporary)"); root.transform.position = new Vector3(1000, 0, 1000);
             grid = root.AddComponent<GridSystem>();
-            conveyor = Asset<BuildingDefinition>("Buildings/BD_Conveyor"); storage = Asset<BuildingDefinition>("Buildings/BD_Container");
+            conveyor = Asset<BuildingDefinition>("Buildings/BD_ConveyorBelt"); storage = Asset<BuildingDefinition>("Buildings/BD_Container");
             trasher = Asset<ItemDefinition>("Items/ID_Trasher");
             mouse = InputSystem.AddDevice<Mouse>("ConveyorInputMouse"); keyboard = InputSystem.AddDevice<Keyboard>("ConveyorInputKeyboard");
             var cameraObject = new GameObject("Pointer camera", typeof(Camera), typeof(GridMouseSelector));

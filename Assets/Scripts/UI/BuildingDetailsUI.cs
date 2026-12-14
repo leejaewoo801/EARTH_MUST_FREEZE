@@ -98,6 +98,7 @@ public sealed class BuildingDetailsUI : MonoBehaviour
 
     private void Update()
     {
+        if (placementManager != null && placementManager.UIBlocksInput) return;
         bool escape = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
         if (escape && IsOpen && recipeSelection != null && recipeSelection.IsPicking)
         {

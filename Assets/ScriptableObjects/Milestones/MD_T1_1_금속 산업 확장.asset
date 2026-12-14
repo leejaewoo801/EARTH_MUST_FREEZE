@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 127233e197ca84149a2fe00122c093fb, type: 3}
+  m_Name: "MD_T1_1_\uAE08\uC18D \uC0B0\uC5C5 \uD655\uC7A5"
+  m_EditorClassIdentifier: Assembly-CSharp::MilestoneDefinition
+  m_ID: 
+  craftPlanUuid: c57e7bdb-7261-46ef-95ca-0b5ed84f65ea
+  description: "\uD2F0\uC5B4 \uC9C4\uC785 \uC2DC \uC790\uB3D9 \uD574\uAE08 (\uBCC4\uB3C4
+    \uB0A9\uD488 \uC5C6\uC74C)."
+  milestoneName: "\uAE08\uC18D \uC0B0\uC5C5 \uD655\uC7A5"
+  tier: 1
+  subTier: 1
+  isTierEntry: 0
+  unlockedByDefault: 1
+  parent: {fileID: 11400000, guid: a08c5956a9fd77c45a869dc6219a88a4, type: 2}
+  prerequisites:
+  - {fileID: 11400000, guid: a08c5956a9fd77c45a869dc6219a88a4, type: 2}
+  requirements: []

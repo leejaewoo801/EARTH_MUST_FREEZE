@@ -46,7 +46,7 @@ public static class ConveyorVerification
             root = new GameObject("Conveyor Verification (temporary)");
             root.transform.position = new Vector3(1000f, 0f, 1000f);
             grid = root.AddComponent<GridSystem>();
-            conveyor = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Conveyor.asset");
+            conveyor = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_ConveyorBelt.asset");
             storage = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Container.asset");
             trasher = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/ScriptableObjects/Items/ID_Trasher.asset");
             mouse = InputSystem.AddDevice<Mouse>("ConveyorTestMouse");

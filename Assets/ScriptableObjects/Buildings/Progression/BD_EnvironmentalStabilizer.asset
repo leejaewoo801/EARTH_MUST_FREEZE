@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e96fa4bba98347409c41bdec5dc5c51, type: 3}
+  m_Name: BD_EnvironmentalStabilizer
+  m_EditorClassIdentifier: Assembly-CSharp::InfrastructureBuildingDefinition
+  m_ID: BLD-0039
+  craftPlanUuid: c23a0e04-b95e-40c7-933a-f471407317d8
+  description: "\uD3AD\uADC0\uB284 \uC548\uC815\uD654\uC81C\uB97C 1\uBD84 \uB2E8\uC704\uB85C
+    \uC18C\uBAA8. Lv.0 \uBE44\uD65C\uC131, Lv.1~6 \uBC94\uC704 21/23/25/27/29/31\uCE78
+    \uC815\uC0AC\uAC01\uD615, \uBD84\uB2F9 \uC18C\uBE44 5/6/7/8/9/10\uAC1C. \uD604\uC7AC
+    \uC5F0\uAD6C \uB808\uBCA8 \uC774\uD558\uB85C \uC124\uC815. \uC911\uCCA9 \uC2DC
+    \uCD5C\uB300 \uB808\uBCA8\uB9CC \uC801\uC6A9. \uBE44\uC0C1 \uAC00\uB3D9 \uCD5C\uB300
+    600\uCD08, \uCD5C\uCD08 0\uCD08, \uC790\uCCB4 \uC131\uB2A5\uC73C\uB85C D=0 \uC815\uC0C1
+    \uAC00\uB3D9 2\uCD08\uB2F9 1\uCD08 \uCDA9\uC804. \uAE30\uC874 \uC7A5\uCE58 \uC791\uB3D9\uC740
+    \uD658\uACBD \uD398\uB110\uD2F0 \uBA74\uC5ED. \uC2E0\uADDC \uAC74\uC124\uC740
+    \uBAA8\uB4E0 \uC810\uC720 \uCE78 D\u22643. \uC0C1\uC138 \uBE44\uC0C1 \uAC00\uB3D9
+    \uADDC\uCE59\uC740 \uAE30\uD68D \uBB38\uC11C \uCC38\uC870."
+  tier: 4
+  unlockMilestone: {fileID: 0}
+  category: 12
+  buildingName: "\uD658\uACBD \uC548\uC815\uD654 \uC7A5\uCE58"
+  buildingPrefab: {fileID: 0}
+  previewPrefab: {fileID: 0}
+  size: {x: 5, y: 5}
+  icon: {fileID: 0}
+  constructionCosts:
+  - item: {fileID: 11400000, guid: f3f3b161946061c4697f784a42afd61e, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: c6f949a09abc0b74189734e615da3c32, type: 2}
+    amount: 20
+  - item: {fileID: 11400000, guid: d3d0345df1d1aca428611734fe3078a5, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: 70aa05cd260dd3045a3bc8e419791c69, type: 2}
+    amount: 20
+  playerBuildable: 0
+  limitWorldCount: 0
+  maxWorldCount: 1
+  limitNewConstruction: 1
+  penalizeExistingFacilities: 0
+  inputPorts:
+  - localCell:
+      x: 0
+      z: 2
+    direction: 2
+  outputPorts: []
+  infrastructureType: 1
+  consumedItem: {fileID: 11400000, guid: d9d147ce309394a499be3f8462614501, type: 2}
+  stabilizationLevels:
+  - level: 0
+    strength: 0
+    range: {x: 0, y: 0}
+    consumption: 0
+  - level: 1
+    strength: 1
+    range: {x: 21, y: 21}
+    consumption: 5
+  - level: 2
+    strength: 2
+    range: {x: 23, y: 23}
+    consumption: 6
+  - level: 3
+    strength: 3
+    range: {x: 25, y: 25}
+    consumption: 7
+  - level: 4
+    strength: 4
+    range: {x: 27, y: 27}
+    consumption: 8
+  - level: 5
+    strength: 5
+    range: {x: 29, y: 29}
+    consumption: 9
+  - level: 6
+    strength: 6
+    range: {x: 31, y: 31}
+    consumption: 10
+  consumptionIntervalSeconds: 60
+  maxEmergencySeconds: 600
+  recoveryRatio: 0.5
+  relatedResearch: {fileID: 11400000, guid: 158ab642171f6c446a05f0f484255683, type: 2}

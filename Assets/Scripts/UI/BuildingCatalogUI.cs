@@ -48,6 +48,7 @@ public sealed class BuildingCatalogUI : MonoBehaviour
     }
     private void Update()
     {
+        if (!IsOpen && placementManager != null && placementManager.UIBlocksInput) return;
         Keyboard keys = Keyboard.current;
         if (keys == null) return;
         if (keys.bKey.wasPressedThisFrame) { Toggle(); return; }

@@ -44,7 +44,7 @@ public static class StackStorageUIVerification
             root = new GameObject("Stack storage UI verification (temporary)"); root.transform.position = new Vector3(1000, 0, 1000);
             grid = root.AddComponent<GridSystem>();
             storage = Asset<BuildingDefinition>("Buildings/BD_Container");
-            conveyor = Asset<BuildingDefinition>("Buildings/BD_Conveyor");
+            conveyor = Asset<BuildingDefinition>("Buildings/BD_ConveyorBelt");
             processor = Asset<BuildingDefinition>("Buildings/BD_MetalSeparatorMk1");
             trasher = Object.Instantiate(Asset<ItemDefinition>("Items/ID_Trasher")); Set(trasher, "maxStack", 3);
             ingot = Object.Instantiate(Asset<ItemDefinition>("Items/ID_IronIngot")); Set(ingot, "maxStack", 7);

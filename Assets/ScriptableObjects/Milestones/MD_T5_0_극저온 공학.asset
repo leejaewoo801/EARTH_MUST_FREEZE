@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 127233e197ca84149a2fe00122c093fb, type: 3}
+  m_Name: "MD_T5_0_\uADF9\uC800\uC628 \uACF5\uD559"
+  m_EditorClassIdentifier: Assembly-CSharp::MilestoneDefinition
+  m_ID: 
+  craftPlanUuid: 6484277c-15e1-438a-ba75-e94266e56c8a
+  description: 
+  milestoneName: "\uADF9\uC800\uC628 \uACF5\uD559"
+  tier: 5
+  subTier: 0
+  isTierEntry: 1
+  unlockedByDefault: 0
+  parent: {fileID: 0}
+  prerequisites:
+  - {fileID: 11400000, guid: f0fc8a39e03fd9f47bb2a7e6c7e071c1, type: 2}
+  - {fileID: 11400000, guid: 1d8ea2db0e2b34b41bd257692d07d5af, type: 2}
+  - {fileID: 11400000, guid: 7c3b842da3409d84a8489ae380aa725d, type: 2}
+  - {fileID: 11400000, guid: 478584f8864d6a345b60cf11596c4af4, type: 2}
+  requirements:
+  - type: 0
+    item: {fileID: 11400000, guid: 24052a9284eb4514d97b241687a13ec3, type: 2}
+    amount: 20
+  - type: 0
+    item: {fileID: 11400000, guid: ea4e541b32fdcc347a03964b0f318067, type: 2}
+    amount: 20
+  - type: 0
+    item: {fileID: 11400000, guid: 412c30512eef2bc4faa42403e096d2b2, type: 2}
+    amount: 50
+  - type: 0
+    item: {fileID: 11400000, guid: 17fe697f184f95543a0f102c69acf108, type: 2}
+    amount: 30
+  - type: 0
+    item: {fileID: 11400000, guid: c6f949a09abc0b74189734e615da3c32, type: 2}
+    amount: 100

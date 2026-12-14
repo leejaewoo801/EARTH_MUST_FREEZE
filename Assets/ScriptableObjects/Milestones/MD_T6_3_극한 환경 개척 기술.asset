@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 127233e197ca84149a2fe00122c093fb, type: 3}
+  m_Name: "MD_T6_3_\uADF9\uD55C \uD658\uACBD \uAC1C\uCC99 \uAE30\uC220"
+  m_EditorClassIdentifier: Assembly-CSharp::MilestoneDefinition
+  m_ID: 
+  craftPlanUuid: ba1b1d0c-ecaa-4d0b-96ac-7341a8ee4b8b
+  description: "T6-3. \uD658\uACBD \uAC1C\uCC99 \uAE30\uC220 \uD574\uAE08. \uC694\uAD6C
+    \uC7AC\uB8CC\uB294 1\uCC28 \uBC38\uB7F0\uC2F1\uC548."
+  milestoneName: "\uADF9\uD55C \uD658\uACBD \uAC1C\uCC99 \uAE30\uC220"
+  tier: 6
+  subTier: 3
+  isTierEntry: 0
+  unlockedByDefault: 0
+  parent: {fileID: 0}
+  prerequisites:
+  - {fileID: 11400000, guid: e729b78a1d99f2043b89125738b27139, type: 2}
+  requirements:
+  - type: 0
+    item: {fileID: 11400000, guid: 7779e356b5babac44a8eb095f8102faf, type: 2}
+    amount: 10
+  - type: 0
+    item: {fileID: 11400000, guid: 03d797ca03b34b24ebf4cc39c2516cd9, type: 2}
+    amount: 5
+  - type: 0
+    item: {fileID: 11400000, guid: 6ea8fb71209a59147821c33d877a9c04, type: 2}
+    amount: 5

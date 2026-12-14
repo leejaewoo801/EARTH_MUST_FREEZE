@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25090024bcdd3a74ea9edd471f57ab52, type: 3}
+  m_Name: BD_PrecisionExtractorMk2
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingBuildingDefinition
+  m_ID: BLD-0005
+  craftPlanUuid: 7a2ba051-b2dd-4442-a404-d090524ffee7
+  description: 
+  tier: 2
+  unlockMilestone: {fileID: 0}
+  category: 1
+  buildingName: "\uC815\uBC00 \uCD94\uCD9C\uAE30 mk.2"
+  buildingPrefab: {fileID: 0}
+  previewPrefab: {fileID: 0}
+  size: {x: 3, y: 3}
+  icon: {fileID: 0}
+  constructionCosts:
+  - item: {fileID: 11400000, guid: 017c3123b5e2a5443a9563a3a441c43c, type: 2}
+    amount: 15
+  - item: {fileID: 11400000, guid: c30d414e5653ee6459204f58dd7bf17e, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: 343d590f7f9595143b23e4587777f1b3, type: 2}
+    amount: 10
+  playerBuildable: 0
+  limitWorldCount: 0
+  maxWorldCount: 1
+  limitNewConstruction: 1
+  penalizeExistingFacilities: 1
+  inputPorts:
+  - localCell:
+      x: 0
+      z: 1
+    direction: 2
+  outputPorts:
+  - localCell:
+      x: 2
+      z: 2
+    direction: 0
+  - localCell:
+      x: 2
+      z: 1
+    direction: 0
+  - localCell:
+      x: 2
+      z: 0
+    direction: 0
+  supportedRecipes: []
+  recipe: {fileID: 0}
+  recipePerOutput: 1
