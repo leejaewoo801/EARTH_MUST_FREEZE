@@ -383,9 +383,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Conveyor
   flowType: 0
-  transferInterval: 0.5
+  transferInterval: 1
   itemBuffer:
-    capacity: 10
     item: {fileID: 0}
     amount: 0
   inputPoint: {fileID: 5250028444647139943}

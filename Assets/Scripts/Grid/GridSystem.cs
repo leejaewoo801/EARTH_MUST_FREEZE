@@ -113,7 +113,7 @@ public class GridSystem : MonoBehaviour
             {
                 if (!TryGetResourceNode(new GridPosition(origin.x + x, origin.z + z), out ResourceNode node) ||
                     node == null || !node.HasResources ||
-                    (production.RequiredResource != null && node.Definition != production.RequiredResource))
+                    !production.SupportsResource(node.Definition))
                     return false;
                 if (resourceNode == null) resourceNode = node;
             }

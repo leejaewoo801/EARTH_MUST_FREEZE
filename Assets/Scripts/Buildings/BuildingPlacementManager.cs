@@ -456,7 +456,7 @@ public class BuildingPlacementManager : MonoBehaviour
             GameObject clone = Instantiate(prefab, previewRoot.transform);
             foreach (Collider collider in clone.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             foreach (MonoBehaviour behaviour in clone.GetComponentsInChildren<MonoBehaviour>(true))
-                if (behaviour is BuildingInstance || behaviour is ItemReceiver || behaviour is Extractor) behaviour.enabled = false;
+                if (behaviour is BuildingInstance || behaviour is ItemReceiver || behaviour is Miner) behaviour.enabled = false;
             foreach (Transform child in clone.GetComponentsInChildren<Transform>(true))
                 if (child.name == "Arrow") child.gameObject.SetActive(false);
             ConveyorGeometry geometry = null;

@@ -1,14 +1,28 @@
 using UnityEngine;
 
-// ID와 요구 기술 티어만 공유하고, 분류는 각 정의의 전용 열거형으로 관리한다.
+// 게임 코드와 CraftPlan 편집기의 UUID는 서로 다른 식별자다.
 public abstract class FactoryDefinition : ScriptableObject
 {
     [Header("Metadata")]
-    // Unity는 m_ 접두사를 숨기므로 Inspector에서도 약어가 ID로 표시된다.
-    [SerializeField] private string m_ID = string.Empty;
-    // 기존 정수 필드의 이름과 번호를 유지해 저장된 티어를 그대로 읽는다.
-    [SerializeField] private TechnologyTier tier = TechnologyTier.Tier0;
+    [SerializeField, Tooltip("게임에서 사용하는 코드. 예: ITM-0001")] private string m_ID = string.Empty;
+    [SerializeField, Tooltip("선택 사항. CraftPlan의 내부 id이며 Unity GUID와 다릅니다.")] private string craftPlanUuid;
+    [SerializeField, TextArea(2, 5)] private string description;
 
     public string ID => m_ID;
-    public TechnologyTier Tier => tier;
+    public string CraftPlanUuid => craftPlanUuid;
+    public string Description => description;
+    // 기존 itemName, buildingName의 직렬화 경로를 그대로 사용한다.
+    public abstract string DisplayName { get; }
+    protected abstract string CodePrefix { get; }
+
+    // 비어 있는 새 에셋도 편집할 수 있도록 값을 교정하거나 예외를 던지지 않는다.
+    public virtual string GetValidationError()
+    {
+        if (CodePrefix != null && !string.IsNullOrEmpty(m_ID) &&
+            !System.Text.RegularExpressions.Regex.IsMatch(m_ID, "^" + CodePrefix + @"-[0-9]{4}\z"))
+            return $"ID는 {CodePrefix}-0001 형식이어야 합니다.";
+        if (!string.IsNullOrEmpty(craftPlanUuid) && !System.Guid.TryParse(craftPlanUuid, out _))
+            return "CraftPlan UUID 형식을 확인하세요.";
+        return null;
+    }
 }

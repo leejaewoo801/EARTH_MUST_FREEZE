@@ -283,17 +283,17 @@ MonoBehaviour:
   cameraController: {fileID: 1905615654}
   hotbar:
   - key: 41
-    building: {fileID: 11400000, guid: 5f29dd23b55f42b45ab89cd6e5996e2f, type: 2}
+    building: {fileID: 11400000, guid: 789cbaefedb708e499b69705f4839bb6, type: 2}
   - key: 42
-    building: {fileID: 11400000, guid: 3ec9482b57bfec547b62cfc65247ae85, type: 2}
+    building: {fileID: 11400000, guid: 6eb93b68a25f4244692f30ffe5666031, type: 2}
   - key: 43
-    building: {fileID: 11400000, guid: 47ce327e859c3c14a9bea4d97f6b9863, type: 2}
-  - key: 44
     building: {fileID: 11400000, guid: 3d4073b180490e647965d815dfd324e1, type: 2}
+  - key: 44
+    building: {fileID: 11400000, guid: ab7db53dae1467f43b90663ff0fd910f, type: 2}
   - key: 45
-    building: {fileID: 0}
+    building: {fileID: 11400000, guid: 6cafc2215e050fc47ad167a8282973f7, type: 2}
   - key: 46
-    building: {fileID: 0}
+    building: {fileID: 11400000, guid: db805d0f979d8d64483fb50590145d3d, type: 2}
   - key: 47
     building: {fileID: 0}
   - key: 48
@@ -427,8 +427,8 @@ Transform:
   m_GameObject: {fileID: 293851679}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 10, y: -0.1, z: 10}
-  m_LocalScale: {x: 20, y: 0.2, z: 20}
+  m_LocalPosition: {x: 50, y: -0.1, z: 50}
+  m_LocalScale: {x: 100, y: 0.2, z: 100}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1028,8 +1028,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 84486fa246e823a4d97bd7861943881e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GridSystem
-  width: 20
-  height: 20
+  width: 100
+  height: 100
   cellSize: 1
 --- !u!4 &751105609
 Transform:
@@ -1450,7 +1450,7 @@ GameObject:
   - component: {fileID: 1907663875}
   - component: {fileID: 1907663874}
   m_Layer: 0
-  m_Name: IronPatch
+  m_Name: TrasherPatch
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1704,6 +1704,14 @@ PrefabInstance:
     - target: {fileID: 3581985971610261922, guid: 4cf3d6cb8d5ac2845ab0727b839e5bb8, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886243258321281248, guid: 4cf3d6cb8d5ac2845ab0727b839e5bb8, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4294309350
+      objectReference: {fileID: 0}
+    - target: {fileID: 5886243258321281248, guid: 4cf3d6cb8d5ac2845ab0727b839e5bb8, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

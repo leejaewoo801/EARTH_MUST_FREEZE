@@ -15,8 +15,8 @@ public static class BuildingDefinitionVerification
     private static BuildingDetailsUI details;
     private static BuildingPlacementManager manager;
     private static readonly List<Object> copies = new();
-    private static ProcessingBuildingDefinition belt;
-    private static ItemDefinition ore, ingot;
+    private static LogisticsBuildingDefinition belt;
+    private static ItemDefinition trasher, ingot;
 
     public static object Run()
     {
@@ -32,8 +32,8 @@ public static class BuildingDefinitionVerification
             manager.enabled = false;
             Set(manager, "gridSystem", grid);
             Set(manager, "mouseSelector", Object.FindFirstObjectByType<GridMouseSelector>());
-            belt = Asset<ProcessingBuildingDefinition>("Buildings/BD_Conveyor");
-            ore = Asset<ItemDefinition>("Items/ID_IronOre");
+            belt = Asset<LogisticsBuildingDefinition>("Buildings/BD_Conveyor");
+            trasher = Asset<ItemDefinition>("Items/ID_Trasher");
             ingot = Asset<ItemDefinition>("Items/ID_IronIngot");
             CheckAssets();
             CheckRotation();
@@ -57,24 +57,27 @@ public static class BuildingDefinitionVerification
         var menus = new Dictionary<Type, string> {
             {typeof(ProductionBuildingDefinition), "Production Building"},
             {typeof(ProcessingBuildingDefinition), "Processing Building"},
+            {typeof(LogisticsBuildingDefinition), "Logistics Building"},
             {typeof(StorageBuildingDefinition), "Storage Building"},
+            {typeof(ResearchBuildingDefinition), "Research Building"},
+            {typeof(InfrastructureBuildingDefinition), "Infrastructure Building"},
             {typeof(StructureBuildingDefinition), "Structure Building"}
         };
         foreach (var entry in menus)
         {
-            Check(entry.Key.GetCustomAttribute<CreateAssetMenuAttribute>().menuName == "EARTH MUST FREEZE/Buildings/" + entry.Value, "생성 메뉴");
+            Check(entry.Key.GetCustomAttribute<CreateAssetMenuAttribute>().menuName == "Factory/Buildings/" + entry.Value, "생성 메뉴");
             var definition = (BuildingDefinition)ScriptableObject.CreateInstance(entry.Key);
             copies.Add(definition);
             var fields = new SerializedObject(definition);
-            Check((fields.FindProperty("inputPorts") != null) == (definition is InputOutputBuildingDefinition), "입력 직렬화 필드");
-            Check((fields.FindProperty("outputPorts") != null) == (definition is not StructureBuildingDefinition), "출력 직렬화 필드");
+            Check((fields.FindProperty("inputPorts") != null) == (definition is InputOutputBuildingDefinition or ResearchBuildingDefinition), "입력 직렬화 필드");
+            Check((fields.FindProperty("outputPorts") != null) == (definition is not (StructureBuildingDefinition or ResearchBuildingDefinition)), "출력 직렬화 필드");
             Check((fields.FindProperty("requiredResource") != null) == (definition is ProductionBuildingDefinition), "자원 조건");
             Check((fields.FindProperty("capacity") != null) == (definition is StorageBuildingDefinition), "저장 용량");
             Check(definition.TryValidatePorts(out _), "초기 포트 유효성");
         }
         var catalog = Asset<BuildingCatalog>("UI/BuildingCatalog");
         var bar = Object.FindFirstObjectByType<HotbarUI>();
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < 6; i++)
         {
             var d = catalog.Entries[i].building;
             Check(d != null && d == bar.Slots[i].Building && d.BuildingPrefab != null && d.PreviewPrefab != null, "카탈로그 및 핫바 참조");
@@ -97,6 +100,26 @@ public static class BuildingDefinitionVerification
         details.ClearSelection();
         Check(grid.TryRemoveBuilding(new GridPosition(1, 2), out var removed) && grid.CanPlace(placed.Origin, placed.Size), "구조물 철거");
         Object.DestroyImmediate(removed);
+        manager.ExitCurrentMode();
+
+        // 같은 벨트 프리팹이 신규 물류 정의에서도 경로 모드로 진입하고 설치되는지 확인한다.
+        var logistics = copies.OfType<LogisticsBuildingDefinition>().Single(d => d is not StorageBuildingDefinition);
+        Set(logistics, "logisticsType", LogisticsType.Conveyor);
+        Set(logistics, "buildingPrefab", belt.BuildingPrefab);
+        Set(logistics, "previewPrefab", belt.PreviewPrefab);
+        manager.EnterBuildMode(logistics);
+        var start = new GridPosition(1, 1);
+        var end = new GridPosition(2, 1);
+        Field<ConveyorPath>(manager, "conveyorPath").Begin(start);
+        Call(manager, "UpdateConveyorPlacement", end);
+        Check(manager.IsDrawingConveyor && manager.ConveyorPreviewCells.Count == 2, "신규 물류 벨트 미리보기");
+        Check(manager.TryCompleteConveyor(), "신규 물류 벨트 설치");
+        foreach (var cell in new[] { start, end })
+        {
+            Check(grid.TryRemoveBuilding(cell, out var segment) && segment.GetComponent<BuildingInstance>().Definition == logistics,
+                "신규 물류 벨트 참조와 철거");
+            Object.DestroyImmediate(segment);
+        }
         manager.ExitCurrentMode();
     }
 
@@ -129,7 +152,7 @@ public static class BuildingDefinitionVerification
 
     private static void CheckWarehouse()
     {
-        var d = Copy<StorageBuildingDefinition>("Storage");
+        var d = Copy<StorageBuildingDefinition>("Container");
         Set(d, "buildingName", "다중 포트 창고");
         Set(d, "size", new Vector2Int(3, 3));
         Set(d, "capacity", 2);
@@ -138,11 +161,11 @@ public static class BuildingDefinitionVerification
         Set(d, "outputPorts", new BuildingPort[] { new(2, 0, GridDirection.East), new(2, 2, GridDirection.East),
             new(2, 0, GridDirection.South), new(2, 2, GridDirection.North) });
         Check(d.TryValidatePorts(out _), "4입력 4출력");
-        var other = Place(d, new GridPosition(14, 14), 0).GetComponent<Storage>();
+        var other = Place(d, new GridPosition(14, 14), 0).GetComponent<ItemContainer>();
         for (int turn = 0; turn < 4; turn++)
         {
             var building = Place(d, new GridPosition(6, 6), turn);
-            var storage = building.GetComponent<Storage>();
+            var storage = building.GetComponent<ItemContainer>();
             var arrows = new GameObject("미리보기").AddComponent<PlacementDirectionIndicators>();
             arrows.transform.SetParent(root.transform);
             arrows.Initialize(null, 8);
@@ -160,17 +183,17 @@ public static class BuildingDefinitionVerification
                     var side = GridDirectionUtility.Opposite(port.Direction);
                     object[] find = { port.AdjacentCell, port.Direction, side, null };
                     Check((bool)Call(manager, "TryGetAdjacentInput", find) && (GridDirection)find[3] == side, "입력 자동 연결");
-                    Check(storage.TryReceive(i == 1 ? ingot : ore, 1, port.AdjacentCell) == 1, "모든 입력 허용");
+                    Check(storage.TryReceive(i == 1 ? ingot : trasher, 1, port.AdjacentCell) == 1, "모든 입력 허용");
                 }
                 else
                 {
                     object[] find = { port.AdjacentCell, null };
                     Check((bool)Call(manager, "TryGetAdjacentOutput", find) && (GridDirection)find[1] == port.Direction, "출력 자동 연결");
-                    Check(storage.TryReceive(ore, 1, port.AdjacentCell) == 0, "출력에서 역입력 거부");
+                    Check(storage.TryReceive(trasher, 1, port.AdjacentCell) == 0, "출력에서 역입력 거부");
                 }
             }
             var gap = new BuildingPort(0, 1, GridDirection.West).Resolve(building.Origin, d.Size, turn);
-            Check(storage.TryReceive(ore, 1, gap.AdjacentCell) == 0, "같은 면 사이의 포트 없는 칸 거부");
+            Check(storage.TryReceive(trasher, 1, gap.AdjacentCell) == 0, "같은 면 사이의 포트 없는 칸 거부");
             Check(storage.Slots[0].Amount == 3 && storage.Slots[1].Amount == 1 && other.StoredAmount == 0, "스택 병합 및 인스턴스 격리");
             details.SelectBuilding(building);
             Check(details.StorageSlots.Count(s => s.gameObject.activeSelf) == 2, "소형 창고 UI");
@@ -179,14 +202,14 @@ public static class BuildingDefinitionVerification
             Call(storage, "Update");
             Check(storage.StoredAmount == 4, "연결 전 보존");
             // 출력 하나씩만 연결하여 순번에 관계없이 각 포트가 독립적으로 운송하는지 검사한다.
-            var sequence = new[] { ore, ingot, ore, ore };
+            var sequence = new[] { trasher, trasher, trasher, ingot };
             for (int i = 0; i < 4; i++)
             {
                 var port = building.GetOutputPort(3 - i);
                 Conveyor receiver = Place(belt, port.AdjacentCell, (int)port.Direction).GetComponent<Conveyor>();
                 receiver.Configure(GridDirectionUtility.Opposite(port.Direction), port.Direction);
                 Call(storage, "Update");
-                Check(receiver.CurrentItem == sequence[i] && storage.StoredAmount == 3 - i, "FIFO와 철거 후 재연결");
+                Check(receiver.CurrentItem == sequence[i] && storage.StoredAmount == 3 - i, "슬롯 번호 순서와 철거 후 재연결");
                 Call(storage, "Update");
                 Check(storage.StoredAmount == 3 - i, "막힌 출력은 수량 불변");
                 Object.DestroyImmediate(receiver.gameObject);
@@ -197,11 +220,11 @@ public static class BuildingDefinitionVerification
         Object.DestroyImmediate(other.gameObject);
         Set(d, "capacity", 31);
         var large = Place(d, new GridPosition(5, 5), 0);
-        var inventory = large.GetComponent<Storage>();
-        Check(inventory.TryReceive(ore, int.MaxValue, large.GetInputPort(0).AdjacentCell) == 31 * ore.MaxStack, "가변 용량 및 스택 상한");
+        var inventory = large.GetComponent<ItemContainer>();
+        Check(inventory.TryReceive(trasher, int.MaxValue, large.GetInputPort(0).AdjacentCell) == 31 * trasher.MaxStack, "가변 용량 및 스택 상한");
         details.SelectBuilding(large);
         Call(details, "ChangeStoragePage", 1);
-        Check(details.StorageSlots.Count(s => s.gameObject.activeSelf) == 1 && details.StorageSlots[0].Amount == ore.MaxStack, "31번째 칸 조회");
+        Check(details.StorageSlots.Count(s => s.gameObject.activeSelf) == 1 && details.StorageSlots[0].Amount == trasher.MaxStack, "31번째 칸 조회");
         details.ClearSelection();
         Object.DestroyImmediate(large.gameObject);
         Set(d, "inputPorts", new BuildingPort[] { new(2, 0, GridDirection.East) });
@@ -212,30 +235,50 @@ public static class BuildingDefinitionVerification
 
     private static void CheckMachines()
     {
-        var miner = Copy<ProductionBuildingDefinition>("Extractor");
+        var miner = Copy<ProductionBuildingDefinition>("Miner");
         Set(miner, "outputPorts", new BuildingPort[] { new(0, 0, GridDirection.East), new(0, 0, GridDirection.North) });
         Check(miner.OutputPorts.Count == 2 && miner.InputPorts.Count == 0 && miner.TryValidatePorts(out _), "채굴기 2출력");
         var pos = new GridPosition(5, 5);
         Check(!grid.CanPlaceBuilding(pos, miner.Size, miner, out _), "채굴기 자원 조건 유지");
-        var node = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Resources/PF_IronVein.prefab"), root.transform).GetComponent<ResourceNode>();
+        var node = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Resources/PF_TrasherVein.prefab"), root.transform).GetComponent<ResourceNode>();
         node.Initialize(grid, pos);
         // 한 프레임 안에서 실행하는 검사이므로 다음 프레임에 일어날 노드 등록을 먼저 실행한다.
         Call(node, "Start");
-        Check(grid.CanPlaceBuilding(pos, miner.Size, miner, out var found) && found == node, "철광맥에만 배치 허용");
+        Check(grid.CanPlaceBuilding(pos, miner.Size, miner, out var found) && found == node, "트래셔 노드에만 배치 허용");
         var source = Place(miner, pos, 1, node);
-        var furnace = Copy<ProcessingBuildingDefinition>("Smelter");
-        Set(furnace, "size", new Vector2Int(2, 2));
-        Set(furnace, "inputPorts", new BuildingPort[] { new(0, 0, GridDirection.South), new(0, 1, GridDirection.North), new(0, 1, GridDirection.West) });
-        Check(furnace.TryValidatePorts(out _) && furnace.OutputPorts.Count == 1, "3입력 1출력");
-        var sink = Place(furnace, new GridPosition(6, 4), 0);
-        var buffer = Field<ItemBuffer>(source.GetComponent<Extractor>(), "outputBuffer");
-        buffer.Add(ore, 2);
-        Check(source.TryPushOne(buffer) && sink.GetComponent<Smelter>().InputAmount == 1 && buffer.Amount == 1, "두 번째 출력과 세 번째 입력 연결");
-        Check(sink.GetComponent<Smelter>().TryReceive(ore, 1, new GridPosition(5, 4)) == 0, "가공기 잘못된 입력 칸 거부");
+        var separator = Copy<ProcessingBuildingDefinition>("MetalSeparatorMk1");
+        Set(separator, "size", new Vector2Int(2, 2));
+        Set(separator, "outputPorts", new[] { new BuildingPort(1, 0, GridDirection.East) });
+        var recipe = Object.Instantiate(separator.DefaultRecipe);
+        copies.Add(recipe);
+        Set(recipe, "building", separator);
+        Set(separator, "supportedRecipes", new[] { recipe });
+        Set(separator, "recipe", recipe);
+        Set(separator, "inputPorts", new BuildingPort[] { new(0, 0, GridDirection.South), new(0, 1, GridDirection.North), new(0, 1, GridDirection.West) });
+        Check(separator.TryValidatePorts(out _) && separator.OutputPorts.Count == 1, "3입력 1출력");
+        var sink = Place(separator, new GridPosition(6, 4), 0);
+        var buffer = Field<ItemBuffer>(source.GetComponent<Miner>(), "outputBuffer");
+        buffer.Add(trasher, 2);
+        Check(!source.TryPushOne(buffer) && buffer.Amount == 2, "제작법 미선택 시 입고 거부");
+        Check(sink.GetComponent<RecipeProcessor>().TrySelectRecipe(0, recipe), "분리기 제작법 지정");
+        Check(source.TryPushOne(buffer) && sink.GetComponent<RecipeProcessor>().Inputs[0].Amount == 1 && buffer.Amount == 1, "두 번째 출력과 세 번째 입력 연결");
+        Check(sink.GetComponent<RecipeProcessor>().TryReceive(trasher, 1, new GridPosition(5, 4)) == 0, "가공기 잘못된 입력 칸 거부");
+
+        // 실제 모니터가 현재 제작법의 아이템 이름과 수량을 읽을 수 있어야 한다.
+        var monitor = Object.FindFirstObjectByType<ProductionMonitorUI>(FindObjectsInactive.Include);
+        Call(monitor, "RefreshUI");
+        string summary = Field<TMPro.TMP_Text>(monitor, "statusText").text;
+        Check(summary.Contains(trasher.ItemName + " 1/") && summary.Contains(ingot.ItemName + " 0/"), "생산 통계 UI");
+
+        // 주괴 한 개에는 트래셔 두 개가 필요하므로 한 개만으로 진행할 수 없다.
+        var processor = sink.GetComponent<RecipeProcessor>();
+        Call(processor, "Update");
+        Check(processor.ProcessingProgress == 0 && processor.Inputs[0].Amount == 1 &&
+            processor.OutputAmount == 0, "투입량이 부족하면 대기");
         Object.DestroyImmediate(sink.gameObject);
-        Set(furnace, "inputPorts", new BuildingPort[] { new(0, 0, GridDirection.West) });
-        Set(furnace, "outputPorts", new BuildingPort[] { new(1, 0, GridDirection.East), new(1, 1, GridDirection.East), new(1, 1, GridDirection.North) });
-        Check(furnace.TryValidatePorts(out _) && furnace.OutputPorts.Count == 3, "1입력 3출력");
+        Set(separator, "inputPorts", new BuildingPort[] { new(0, 0, GridDirection.West) });
+        Set(separator, "outputPorts", new BuildingPort[] { new(1, 0, GridDirection.East), new(1, 1, GridDirection.East), new(1, 1, GridDirection.North) });
+        Check(separator.TryValidatePorts(out _) && separator.OutputPorts.Count == 3, "1입력 3출력");
     }
 
     private static BuildingInstance Place(BuildingDefinition definition, GridPosition origin, int steps, ResourceNode node = null)

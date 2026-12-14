@@ -33,6 +33,9 @@ public class Conveyor : ItemReceiver
     public float TransportRate => 1f / Mathf.Max(0.01f, transferInterval);
     public float TransferProgress => itemBuffer.IsEmpty ? 0f : Mathf.Clamp01(transferTimer / Mathf.Max(0.01f, transferInterval));
 
+    // 연구 효과가 없는 기본 운송량을 초 단위로 바꾼다.
+    internal void InitializeRate(int itemsPerMinute) => transferInterval = 60f / Mathf.Max(1, itemsPerMinute);
+
     private void Awake()
     {
         buildingInstance = GetComponent<BuildingInstance>();

@@ -13,9 +13,15 @@ MonoBehaviour:
   m_Name: ID_Trasher
   m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
   m_ID: ITM-0001
+  craftPlanUuid: 26391f9a-8dae-4400-a9b6-1858a09a2fb3
+  description: 
   tier: 0
+  unlockMilestone: {fileID: 0}
   category: 0
-  itemName: 
+  itemName: "\uD2B8\uB798\uC154"
   icon: {fileID: 0}
-  worldVisualPrefab: {fileID: 0}
+  worldVisualPrefab: {fileID: 294950449111335063, guid: 818e16e8c8529a54f9f4cea07fe5a2b9, type: 3}
   maxStack: 100
+  tags: []
+  defaultRecipe: {fileID: 0}
+  raw: 1

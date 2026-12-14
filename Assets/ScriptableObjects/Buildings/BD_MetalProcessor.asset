@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25090024bcdd3a74ea9edd471f57ab52, type: 3}
+  m_Name: BD_MetalProcessor
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingBuildingDefinition
+  m_ID: BLD-0008
+  craftPlanUuid: 515c35bc-5f2a-4c7a-b3f2-e774f42efaff
+  description: 
+  tier: 0
+  unlockMilestone: {fileID: 0}
+  category: 2
+  buildingName: "\uAE08\uC18D \uAC00\uACF5\uAE30"
+  buildingPrefab: {fileID: 5060030148578743416, guid: 9a5baff716b504240b6d8efe6a2e991e, type: 3}
+  previewPrefab: {fileID: 5060030148578743416, guid: 65344e16ede78274699069d8f931a48b, type: 3}
+  size: {x: 3, y: 2}
+  icon: {fileID: 21300000, guid: df058ae8d2fb067458b44617aad41071, type: 3}
+  constructionCosts:
+  - item: {fileID: 11400000, guid: 610e2185cea84714ba9f8ac3c2a319db, type: 2}
+    amount: 15
+  - item: {fileID: 11400000, guid: 66b54a71bedfa894ba833b77e5383613, type: 2}
+    amount: 10
+  playerBuildable: 1
+  limitWorldCount: 0
+  maxWorldCount: 1
+  limitNewConstruction: 1
+  penalizeExistingFacilities: 1
+  inputPorts:
+  - localCell:
+      x: 0
+      z: 0
+    direction: 2
+  outputPorts:
+  - localCell:
+      x: 2
+      z: 0
+    direction: 0
+  supportedRecipes:
+  - {fileID: 11400000, guid: 0cbe4be058ad929448095ed0c83546b3, type: 2}
+  - {fileID: 11400000, guid: 17d5597656475764a9cdf30b1e1e3dae, type: 2}
+  - {fileID: 11400000, guid: 6ab6b3de9730e234b8e99065bc583273, type: 2}
+  - {fileID: 11400000, guid: 28bb4a3b756f04c48af6ab55e5d87188, type: 2}
+  - {fileID: 11400000, guid: f0c7daf532b059646b1d16cb4da42d27, type: 2}
+  recipe: {fileID: 11400000, guid: 0cbe4be058ad929448095ed0c83546b3, type: 2}
+  recipePerOutput: 0

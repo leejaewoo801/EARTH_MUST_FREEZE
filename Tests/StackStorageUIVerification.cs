@@ -23,8 +23,8 @@ public static class StackStorageUIVerification
     private static BuildingDetailsUI ui;
     private static Mouse mouse;
     private static Keyboard keyboard;
-    private static ItemDefinition ore, ingot;
-    private static BuildingDefinition storage, conveyor, smelter;
+    private static ItemDefinition trasher, ingot;
+    private static BuildingDefinition storage, conveyor, processor;
 
     public static async Task<object> Run()
     {
@@ -43,10 +43,10 @@ public static class StackStorageUIVerification
             if (events != null) events.enabled = false;
             root = new GameObject("Stack storage UI verification (temporary)"); root.transform.position = new Vector3(1000, 0, 1000);
             grid = root.AddComponent<GridSystem>();
-            storage = Asset<BuildingDefinition>("Buildings/BD_Storage");
+            storage = Asset<BuildingDefinition>("Buildings/BD_Container");
             conveyor = Asset<BuildingDefinition>("Buildings/BD_Conveyor");
-            smelter = Asset<BuildingDefinition>("Buildings/BD_Smelter");
-            ore = Object.Instantiate(Asset<ItemDefinition>("Items/ID_IronOre")); Set(ore, "maxStack", 3);
+            processor = Asset<BuildingDefinition>("Buildings/BD_MetalSeparatorMk1");
+            trasher = Object.Instantiate(Asset<ItemDefinition>("Items/ID_Trasher")); Set(trasher, "maxStack", 3);
             ingot = Object.Instantiate(Asset<ItemDefinition>("Items/ID_IronIngot")); Set(ingot, "maxStack", 7);
             mouse = InputSystem.AddDevice<Mouse>("StackTestMouse"); keyboard = InputSystem.AddDevice<Keyboard>("StackTestKeyboard");
             manager = root.AddComponent<BuildingPlacementManager>(); manager.enabled = false;
@@ -65,7 +65,7 @@ public static class StackStorageUIVerification
             ui.ClearSelection(); Set(ui, "mouseSelector", originalSelector); ui.enabled = uiEnabled;
             if (manager != null) manager.ExitCurrentMode();
             if (root != null) Object.DestroyImmediate(root);
-            if (ore != null) Object.DestroyImmediate(ore); if (ingot != null) Object.DestroyImmediate(ingot);
+            if (trasher != null) Object.DestroyImmediate(trasher); if (ingot != null) Object.DestroyImmediate(ingot);
             if (mouse != null) InputSystem.RemoveDevice(mouse); if (keyboard != null) InputSystem.RemoveDevice(keyboard);
             if (originalMouse != null && originalMouse.added) originalMouse.MakeCurrent();
             if (originalKeyboard != null && originalKeyboard.added) originalKeyboard.MakeCurrent();
@@ -77,9 +77,9 @@ public static class StackStorageUIVerification
     private static void CheckBufferLimits()
     {
         var buffer = new ItemBuffer();
-        Check(buffer.Add(ore, 100) == 3 && buffer.Amount == 3 && buffer.IsFull, "One buffer obeys item stack of 3");
-        Check(buffer.Add(ingot, 1) == 0 && buffer.Add(ore, 1) == 0, "Reject mixed and overflowing stack");
-        Check(buffer.Remove(1) == 1 && buffer.CanAdd(ore, 1) && !buffer.CanAdd(ore, 2), "Exact remaining capacity");
+        Check(buffer.Add(trasher, 100) == 3 && buffer.Amount == 3 && buffer.IsFull, "One buffer obeys item stack of 3");
+        Check(buffer.Add(ingot, 1) == 0 && buffer.Add(trasher, 1) == 0, "Reject mixed and overflowing stack");
+        Check(buffer.Remove(1) == 1 && buffer.CanAdd(trasher, 1) && !buffer.CanAdd(trasher, 2), "Exact remaining capacity");
         Check(buffer.Remove(100) == 2 && buffer.Item == null, "Empty slot releases its item type");
         Check(buffer.Add(ingot, 20) == 7 && buffer.Capacity == 7, "Reused slot adopts new item max stack");
         Check(buffer.Add(null, 1) == 0 && buffer.Add(ingot, -1) == 0, "Reject invalid amounts and null items");
@@ -90,26 +90,26 @@ public static class StackStorageUIVerification
         for (int rotation = 0; rotation < 4; rotation++)
         {
             var building = Place(storage, new GridPosition(5, 5), rotation);
-            var warehouse = building.GetComponent<Storage>();
+            var warehouse = building.GetComponent<ItemContainer>();
             foreach (GridDirection side in Enum.GetValues(typeof(GridDirection)))
                 if (side != building.InputDirection)
-                    Check(warehouse.TryReceive(ore, 1, building.GetAdjacentCell(side)) == 0, "Storage rejects non-input side " + rotation + "/" + side);
+                    Check(warehouse.TryReceive(trasher, 1, building.GetAdjacentCell(side)) == 0, "Storage rejects non-input side " + rotation + "/" + side);
             GridPosition source = building.GetAdjacentCell(building.InputDirection);
-            Check(warehouse.TryReceive(ore, 5, source) == 5, "Fill two stacks");
+            Check(warehouse.TryReceive(trasher, 5, source) == 5, "Fill two stacks");
             Check(warehouse.Slots[0].Amount == 3 && warehouse.Slots[1].Amount == 2, "Stack partition is 3 + 2");
             Check(warehouse.TryReceive(ingot, 8, source) == 8 && warehouse.Slots[2].Amount == 7 && warehouse.Slots[3].Amount == 1, "Mixed item types keep individual capacities");
-            Check(warehouse.TryReceive(ore, 2, source) == 2 && warehouse.Slots[1].Amount == 3 && warehouse.Slots[4].Amount == 1, "Top up existing stack before allocating another");
-            Check(warehouse.TryReceive(ore, int.MaxValue, source) == 77, "Accept only available capacity across remaining slots");
-            Check(warehouse.UsedSlotCount == 30 && warehouse.SlotCount == 30, "Exactly 30 slots");
-            Check(warehouse.TryReceive(ore, 1, source) == 0 && warehouse.TryReceive(ingot, 6, source) == 6, "Full inventory still accepts matching partial stacks");
-            Check(warehouse.StoredAmount == 98 && warehouse.Slots.All(s => s.Amount <= s.Item.MaxStack), "No item loss or stack overflow");
+            Check(warehouse.TryReceive(trasher, 2, source) == 2 && warehouse.Slots[1].Amount == 3 && warehouse.Slots[4].Amount == 1, "Top up existing stack before allocating another");
+            Check(warehouse.TryReceive(trasher, int.MaxValue, source) == 17, "Accept only available capacity across remaining slots");
+            Check(warehouse.UsedSlotCount == 10 && warehouse.SlotCount == 10, "Exactly 10 slots");
+            Check(warehouse.TryReceive(trasher, 1, source) == 0 && warehouse.TryReceive(ingot, 6, source) == 6, "Full inventory still accepts matching partial stacks");
+            Check(warehouse.StoredAmount == 38 && warehouse.Slots.All(s => s.Amount <= s.Item.MaxStack), "No item loss or stack overflow");
             Object.DestroyImmediate(building.gameObject);
         }
     }
 
     private static void CheckSnapping()
     {
-        foreach (BuildingDefinition definition in new[] { storage, smelter, conveyor, Asset<BuildingDefinition>("Buildings/BD_Extractor") })
+        foreach (BuildingDefinition definition in new[] { storage, processor, conveyor, Asset<BuildingDefinition>("Buildings/BD_Miner") })
         for (int rotation = 0; rotation < 4; rotation++)
         {
             var source = Place(definition, new GridPosition(8, 8), rotation);
@@ -146,56 +146,57 @@ public static class StackStorageUIVerification
 
     private static async Task CheckBuffersAndOutput()
     {
-        var warehouse = Place(storage, new GridPosition(3, 5), 0).GetComponent<Storage>();
+        var warehouse = Place(storage, new GridPosition(3, 5), 0).GetComponent<ItemContainer>();
         GridPosition input = warehouse.GetComponent<BuildingInstance>().GetAdjacentCell(GridDirection.West);
-        var actualOre = Asset<ItemDefinition>("Items/ID_IronOre");
+        var actualTrasher = Asset<ItemDefinition>("Items/ID_Trasher");
         var actualIngot = Asset<ItemDefinition>("Items/ID_IronIngot");
-        warehouse.TryReceive(actualIngot, 10, input); warehouse.TryReceive(actualOre, 10, input);
-        var furnace = Place(smelter, new GridPosition(5, 5), 0).GetComponent<Smelter>();
+        warehouse.TryReceive(actualIngot, 10, input); warehouse.TryReceive(actualTrasher, 10, input);
+        var separator = Place(processor, new GridPosition(5, 4), 0).GetComponent<RecipeProcessor>();
+        Check(separator.TrySelectRecipe(0, separator.Definition.DefaultRecipe), "철 주괴 제작법 선택");
         await Task.Delay(250);
-        // 창고는 컨베이어 없이 뒷순서의 광석만 골라서 재련기에 보내지 않는다.
-        Check(furnace.InputAmount == 0 && warehouse.StoredItem == actualIngot && warehouse.StoredAmount == 20,
-            "FIFO storage keeps both batches when there is no outgoing conveyor");
-        var output = Get<ItemBuffer>(furnace, "outputBuffer");
+        // 컨테이너는 컨베이어 없이 바로 옆의 금속 분리기로 트래셔를 출고하지 않는다.
+        Check(separator.Inputs[0].Amount == 0 && warehouse.Slots[0].Item == actualIngot && warehouse.StoredAmount == 20,
+            "Container keeps both batches when there is no outgoing conveyor");
+        var output = separator.GetOutput(0);
         output.Add(actualIngot, int.MaxValue);
-        int accepted = furnace.TryReceive(actualOre, int.MaxValue, new GridPosition(4, 5));
-        Check(furnace.InputAmount == actualOre.MaxStack && output.Amount == actualIngot.MaxStack, "Both smelter buffers use item limits");
-        int before = furnace.InputAmount;
-        Set(furnace, "processingTimer", 100f); Invoke(furnace, "Update");
-        Check(furnace.InputAmount == before && output.Amount == actualIngot.MaxStack, "Full output blocks processing without consuming input");
-        Check(Mathf.Approximately(furnace.ProcessingRate, furnace.Recipe.OutputAmount / furnace.Recipe.ProcessingTime), "UI rate uses output quantity per second");
-        ui.SelectBuilding(furnace.GetComponent<BuildingInstance>());
-        Check(Get<TMP_Text>(ui, "inputName").text == actualOre.ItemName && Get<TMP_Text>(ui, "outputName").text == actualIngot.ItemName, "Smelter displays both recipe item types");
-        Check(Get<TMP_Text>(ui, "inputCount").text == "100 / 100" && Get<TMP_Text>(ui, "outputCount").text == "100 / 100", "Smelter displays both real buffers");
+        int accepted = separator.TryReceive(actualTrasher, int.MaxValue, new GridPosition(4, 5));
+        Check(separator.Inputs[0].Amount == actualTrasher.MaxStack && output.Amount == actualIngot.MaxStack, "Both processor buffers use item limits");
+        int before = separator.Inputs[0].Amount;
+        Set(separator, "elapsed", 100f); Invoke(separator, "Update");
+        Check(separator.Inputs[0].Amount == before && output.Amount == actualIngot.MaxStack, "Full output blocks processing without consuming input");
+        Check(Mathf.Approximately(separator.ProcessingRate, separator.Recipe.OutputAmount / separator.Recipe.ProcessingTime), "UI rate uses output quantity per second");
+        ui.SelectBuilding(separator.GetComponent<BuildingInstance>());
+        Check(Get<TMP_Text>(ui, "inputName").text == actualTrasher.ItemName && Get<TMP_Text>(ui, "outputName").text == actualIngot.ItemName, "RecipeProcessor displays both recipe item types");
+        Check(Get<TMP_Text>(ui, "inputCount").text == "100 / 100" && Get<TMP_Text>(ui, "outputCount").text == "100 / 100", "RecipeProcessor displays both real buffers");
         ui.ClearSelection();
-        Object.DestroyImmediate(warehouse.gameObject); Object.DestroyImmediate(furnace.gameObject);
+        Object.DestroyImmediate(warehouse.gameObject); Object.DestroyImmediate(separator.gameObject);
 
-        var node = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Resources/PF_IronVein.prefab"), root.transform).GetComponent<ResourceNode>();
+        var node = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Resources/PF_TrasherVein.prefab"), root.transform).GetComponent<ResourceNode>();
         node.Initialize(grid, new GridPosition(3, 3)); Set(node, "infinite", false); Set(node, "remainingAmount", 1000);
-        var extractor = Place(Asset<BuildingDefinition>("Buildings/BD_Extractor"), new GridPosition(3, 3), 0, node).GetComponent<Extractor>();
+        var miner = Place(Asset<BuildingDefinition>("Buildings/BD_Miner"), new GridPosition(3, 3), 0, node).GetComponent<Miner>();
         await Task.Delay(60);
-        Set(extractor, "timer", 500f); Invoke(extractor, "Update");
-        Check(extractor.StoredAmount == actualOre.MaxStack && extractor.OutputCapacity == actualOre.MaxStack, "Extractor holds exactly one item stack");
-        Check(Get<int>(node, "remainingAmount") == 1000 - actualOre.MaxStack, "Full extractor does not consume excess resource");
-        ui.SelectBuilding(extractor.GetComponent<BuildingInstance>()); ui.RefreshView();
-        Check(Get<TMP_Text>(ui, "outputName").text == actualOre.ItemName && Get<TMP_Text>(ui, "outputCount").text.Contains("100 / 100"), "Extractor detail contains actual mineral and buffer count");
-        ui.ClearSelection(); Object.DestroyImmediate(extractor.gameObject); Object.DestroyImmediate(node.gameObject);
+        Set(miner, "elapsed", 500f); Invoke(miner, "Update");
+        Check(miner.StoredAmount == actualTrasher.MaxStack && miner.OutputCapacity == actualTrasher.MaxStack, "Miner holds exactly one item stack");
+        Check(Get<int>(node, "remainingAmount") == 1000 - actualTrasher.MaxStack, "Full miner does not consume excess resource");
+        ui.SelectBuilding(miner.GetComponent<BuildingInstance>()); ui.RefreshView();
+        Check(Get<TMP_Text>(ui, "outputName").text == actualTrasher.ItemName && Get<TMP_Text>(ui, "outputCount").text.Contains("100 / 100"), "Miner detail contains actual mineral and buffer count");
+        ui.ClearSelection(); Object.DestroyImmediate(miner.gameObject); Object.DestroyImmediate(node.gameObject);
     }
 
     private static async Task CheckSelection(GridMouseSelector originalSelector)
     {
         var warehouse = Place(storage, new GridPosition(10, 10), 0);
-        var contents = warehouse.GetComponent<Storage>();
-        contents.TryReceive(ore, 8, warehouse.GetAdjacentCell(GridDirection.West));
+        var contents = warehouse.GetComponent<ItemContainer>();
+        contents.TryReceive(trasher, 8, warehouse.GetAdjacentCell(GridDirection.West));
         ui.SelectBuilding(warehouse);
         Check(ui.IsOpen && ui.SelectedBuilding == warehouse, "Selecting building opens details");
-        Check(ui.StorageSlots.Length == 30 && ui.StorageSlots[0].Amount == 3 && ui.StorageSlots[2].Amount == 2, "UI binds all 30 real inventory slots");
+        Check(ui.StorageSlots.Count(s => s.gameObject.activeSelf) == 10 && ui.StorageSlots[0].Amount == 3 && ui.StorageSlots[2].Amount == 2, "UI binds all 10 real inventory slots");
         var layout = Get<GameObject>(ui, "storageGroup").GetComponent<GridLayoutGroup>();
         Check(layout.constraintCount == 10 && layout.constraint == GridLayoutGroup.Constraint.FixedColumnCount, "Inventory is 10 columns by 3 rows");
         // Graphic depth/raycast registration is assigned by the next Canvas render.
         await Task.Delay(30);
         Canvas.ForceUpdateCanvases();
-        Check(ui.StorageSlots.All(s => ((RectTransform)s.transform).rect.width == 60), "Real layout has stable cell sizes");
+        Check(ui.StorageSlots.Take(10).All(s => ((RectTransform)s.transform).rect.width == 60), "Real layout has stable cell sizes");
         Check(ui.GetComponent<BuildingSelectionOutline>().ShellCount > 0, "Green outline shells exist for selected building");
         var hits = new List<RaycastResult>();
         var panel = Get<RectTransform>(ui, "panel");

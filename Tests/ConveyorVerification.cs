@@ -21,7 +21,7 @@ public static class ConveyorVerification
     private static GridSystem grid;
     private static BuildingDefinition conveyor;
     private static BuildingDefinition storage;
-    private static ItemDefinition ore;
+    private static ItemDefinition trasher;
     private static BuildingPlacementManager manager;
     private static Mouse mouse;
     private static Keyboard keyboard;
@@ -47,8 +47,8 @@ public static class ConveyorVerification
             root.transform.position = new Vector3(1000f, 0f, 1000f);
             grid = root.AddComponent<GridSystem>();
             conveyor = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Conveyor.asset");
-            storage = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Storage.asset");
-            ore = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/ScriptableObjects/Items/ID_IronOre.asset");
+            storage = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Container.asset");
+            trasher = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/ScriptableObjects/Items/ID_Trasher.asset");
             mouse = InputSystem.AddDevice<Mouse>("ConveyorTestMouse");
             keyboard = InputSystem.AddDevice<Keyboard>("ConveyorTestKeyboard");
             manager = root.AddComponent<BuildingPlacementManager>();
@@ -114,10 +114,10 @@ public static class ConveyorVerification
     private static void CheckBuffersAndGrid()
     {
         ItemBuffer buffer = new ItemBuffer();
-        buffer.Add(ore, 3);
+        buffer.Add(trasher, 3);
         Check(buffer.Remove(20) == 3 && buffer.IsEmpty && buffer.Item == null, "Remove reports actual quantity and clears type");
-        buffer.Add(ore, 1);
-        Check(!buffer.CanAdd(ore, int.MaxValue), "Buffer arithmetic cannot overflow");
+        buffer.Add(trasher, 1);
+        Check(!buffer.CanAdd(trasher, int.MaxValue), "Buffer arithmetic cannot overflow");
         Check(BuildingInstance.GetEdgeCell(new GridPosition(2, 3), new Vector2Int(1, 2), GridDirection.South) == new GridPosition(2, 3), "South port of a rotated building");
         GameObject block = new GameObject("Grid footprint test");
         block.transform.SetParent(root.transform);
@@ -201,13 +201,13 @@ public static class ConveyorVerification
         }
         BuildingInstance first = belts[0].GetComponent<BuildingInstance>();
         GridPosition entry = first.GetAdjacentCell(belts[0].InputSide);
-        Check(belts[0].TryReceive(ore, 1, new GridPosition(-10, -10)) == 0, "Wrong input rejected (rotation " + rotation + ")");
-        Check(belts[0].TryReceive(ore, 10, entry) == 1 && belts[0].TryReceive(ore, 1, entry) == 0, "One item per belt even with legacy capacity 10");
+        Check(belts[0].TryReceive(trasher, 1, new GridPosition(-10, -10)) == 0, "Wrong input rejected (rotation " + rotation + ")");
+        Check(belts[0].TryReceive(trasher, 10, entry) == 1 && belts[0].TryReceive(trasher, 1, entry) == 0, "One item per belt even with legacy capacity 10");
         GameObject reusableVisual = Get<GameObject>(belts[0], "itemVisual");
         int remaining = 7;
         await Until(() =>
         {
-            if (remaining > 0) remaining -= belts[0].TryReceive(ore, 1, entry);
+            if (remaining > 0) remaining -= belts[0].TryReceive(trasher, 1, entry);
             return belts.All(b => b.StoredAmount == 1);
         }, 4f, "Backpressure fills upstream belts");
         Check(remaining + belts.Sum(b => b.StoredAmount) == 8, "Blocked transport conserves all items");
@@ -217,10 +217,10 @@ public static class ConveyorVerification
         GridDirection flow = belts.Last().OutputDirection;
         if (flow == GridDirection.West) destination.x--;
         if (flow == GridDirection.South) destination.z--;
-        Storage receiver = Place(storage, destination, (int)flow).GetComponent<Storage>();
+        ItemContainer receiver = Place(storage, destination, (int)flow).GetComponent<ItemContainer>();
         await Until(() =>
         {
-            if (remaining > 0) remaining -= belts[0].TryReceive(ore, 1, entry);
+            if (remaining > 0) remaining -= belts[0].TryReceive(trasher, 1, entry);
             return receiver.StoredAmount == 8;
         }, 4f, "Flow resumes after destination is placed");
         Check(remaining == 0 && belts.All(b => b.StoredAmount == 0), "Straight and both corner types deliver without loss");
@@ -247,7 +247,7 @@ public static class ConveyorVerification
         Set(selector, "groundLayerMask", (LayerMask)1);
         Set(manager, "mouseSelector", selector);
         Physics.SyncTransforms();
-        foreach (string kind in new[] { "Extractor", "Smelter", "Storage" })
+        foreach (string kind in new[] { "Miner", "MetalSeparatorMk1", "Container" })
         {
             BuildingDefinition definition = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_" + kind + ".asset");
             manager.EnterBuildMode(definition);
@@ -259,15 +259,15 @@ public static class ConveyorVerification
                 GameObject holograms = Get<GameObject>(manager, "previewRoot");
                 PlacementDirectionIndicators indicators = holograms.GetComponentInChildren<PlacementDirectionIndicators>();
                 MeshRenderer[] arrows = indicators.GetComponentsInChildren<MeshRenderer>();
-                Check(arrows.Length == (kind == "Extractor" ? 1 : 2), kind + " has exactly its supported ports at rotation " + rotation);
+                Check(arrows.Length == definition.InputPorts.Count + definition.OutputPorts.Count, kind + " has exactly its supported ports at rotation " + rotation);
                 foreach (MeshRenderer arrow in arrows)
                     Check(Mathf.Abs(arrow.transform.position.y - (grid.transform.position.y + 0.065f)) < 0.001f, "Port triangle lies on the floor");
-                if (kind == "Extractor" || kind == "Smelter" || kind == "Storage")
+                if (kind == "Miner" || kind == "MetalSeparatorMk1" || kind == "Container")
                 {
                     // 입력이 없는 생산 건물은 첫 삼각형부터 출력이다.
                     Transform output = indicators.transform.GetChild(definition.InputPorts.Count);
                     Check(Vector3.Dot(output.right, ConveyorGeometry.ToVector((GridDirection)rotation)) > 0.99f, "R rotates the output triangle with the building");
-                    if (kind != "Extractor")
+                    if (kind != "Miner")
                         Check(Vector3.Dot(indicators.transform.GetChild(0).right, output.right) > 0.99f, "Input triangle points inward; output points outward");
                 }
                 SetInput(new MouseState { position = screen });
@@ -282,13 +282,13 @@ public static class ConveyorVerification
 
     private static async Task CheckProductionChain()
     {
-        ResourceNode node = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Resources/PF_IronVein.prefab"), root.transform).GetComponent<ResourceNode>();
+        ResourceNode node = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Resources/PF_TrasherVein.prefab"), root.transform).GetComponent<ResourceNode>();
         node.Initialize(grid, new GridPosition(3, 10));
         await Task.Delay(30);
-        BuildingDefinition extractorDef = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Extractor.asset");
-        BuildingDefinition smelterDef = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Smelter.asset");
-        Extractor extractor = Place(extractorDef, new GridPosition(3, 10), 0, node).GetComponent<Extractor>();
-        Set(extractor, "extractionInterval", 0.04f);
+        BuildingDefinition minerDef = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Miner.asset");
+        BuildingDefinition processorDef = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_MetalSeparatorMk1.asset");
+        Miner miner = Place(minerDef, new GridPosition(3, 10), 0, node).GetComponent<Miner>();
+
         for (int x = 4; x <= 7; x++)
         {
             GridDirection output = x == 7 ? GridDirection.North : GridDirection.East;
@@ -299,23 +299,23 @@ public static class ConveyorVerification
         Conveyor before = Place(conveyor, new GridPosition(7, 11), 3).GetComponent<Conveyor>();
         before.Configure(GridDirection.South, GridDirection.North);
         Set(before, "transferInterval", 0.025f);
-        Smelter smelter = Place(smelterDef, new GridPosition(7, 12), 3).GetComponent<Smelter>();
-        ProcessingRecipeDefinition recipe = Object.Instantiate(smelter.Recipe);
+        RecipeProcessor processor = Place(processorDef, new GridPosition(6, 12), 3).GetComponent<RecipeProcessor>();
+        Check(processor.TrySelectRecipe(1, processor.Definition.DefaultRecipe), "회전된 분리기의 중앙 출력 선택");
+        float scale = Time.timeScale;
         try
         {
-            Set(recipe, "processingTime", 0.05f);
-            Set(smelter, "recipe", recipe);
-            Conveyor after = Place(conveyor, new GridPosition(7, 14), 3).GetComponent<Conveyor>();
+            Time.timeScale = 12f;
+            Conveyor after = Place(conveyor, new GridPosition(7, 15), 3).GetComponent<Conveyor>();
             after.Configure(GridDirection.South, GridDirection.North);
             Set(after, "transferInterval", 0.025f);
-            Storage receiver = Place(storage, new GridPosition(7, 15), 3).GetComponent<Storage>();
-            await Until(() => receiver.StoredAmount >= 2, 5f, "Extractor -> corner belts -> rotated smelter -> storage");
-            Check(receiver.StoredItem == recipe.OutputItem, "Production chain stores processed output");
+            ItemContainer receiver = Place(storage, new GridPosition(7, 16), 3).GetComponent<ItemContainer>();
+            await Until(() => receiver.StoredAmount >= 2, 12f, "Miner -> corner belts -> rotated processor -> storage");
+            Check(receiver.Slots[0].Item == processor.Recipe.OutputItem, "Production chain stores processed output");
         }
         finally
         {
             ResetBuildings();
-            Object.DestroyImmediate(recipe);
+            Time.timeScale = scale;
             Object.DestroyImmediate(node.gameObject);
         }
     }

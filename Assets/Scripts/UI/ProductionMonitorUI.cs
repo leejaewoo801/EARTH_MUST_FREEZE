@@ -2,192 +2,55 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 
+// í˜„ì¬ ë¼ì¸ì˜ ì‹¤ì œ ê±´ë¬¼ ì´ë¦„ê³¼ ëª¨ë“  íˆ¬ì…Â·ì‚°ì¶œ ìˆ˜ëŸ‰ì„ í‘œì‹œí•œë‹¤.
 public class ProductionMonitorUI : MonoBehaviour
 {
-    [SerializeField]
-    private TMP_Text statusText;
-
-    [SerializeField]
-    private float refreshInterval = 0.1f;
-
-
+    [SerializeField] private TMP_Text statusText;
+    [SerializeField] private float refreshInterval = 0.1f;
     private float refreshTimer;
-
-    private readonly StringBuilder builder =
-        new();
-
+    private readonly StringBuilder builder = new();
 
     private void Update()
     {
-        refreshTimer +=
-            Time.unscaledDeltaTime;
-
-        if (refreshTimer <
-            refreshInterval)
-        {
-            return;
-        }
-
+        refreshTimer += Time.unscaledDeltaTime;
+        if (refreshTimer < refreshInterval) return;
         refreshTimer = 0f;
-
         RefreshUI();
     }
-
 
     private void RefreshUI()
     {
         builder.Clear();
-
-        builder.AppendLine(
-            "<b>»ı»ê »óÅÂ</b>");
-
-        builder.AppendLine();
-
-        int extractorIndex = 1;
-        int smelterIndex = 1;
-        int storageIndex = 1;
-
-        foreach (
-            BuildingInstance building
-            in BuildingInstance.ActiveInstances)
+        builder.AppendLine("<b>ìƒì‚° í˜„í™©</b>");
+        foreach (var building in BuildingInstance.ActiveInstances)
         {
-            if (building == null ||
-                !building.IsInitialized)
+            if (building == null || !building.IsInitialized || building.TryGetComponent<Conveyor>(out _)) continue;
+            builder.AppendLine($"<b>{building.Definition.BuildingName} ({building.Origin.x}, {building.Origin.z})</b>");
+            if (building.TryGetComponent(out Miner miner))
+                builder.AppendLine($"  {miner.OutputItem?.ItemName} {miner.StoredAmount}/{miner.OutputCapacity}");
+            else if (building.TryGetComponent(out RecipeProcessor processor))
             {
-                continue;
+                if (processor.Recipe == null)
+                {
+                    builder.AppendLine("  ì œì‘ë²• ë¯¸ì„ íƒ");
+                    continue;
+                }
+                for (int i = 0; i < processor.Inputs.Count; i++)
+                {
+                    var input = processor.Recipe.Inputs[i];
+                    builder.AppendLine($"  ì…ë ¥  {input.Item.ItemName} {processor.Inputs[i].Amount}/{input.Item.MaxStack}");
+                }
+                builder.AppendLine($"  ì§„í–‰  {processor.ProcessingProgress:P0}");
+                for (int i = 0; i < processor.SlotCount; i++)
+                {
+                    var recipe = processor.GetRecipe(i);
+                    if (recipe == null) continue;
+                    builder.AppendLine($"  ì¶œë ¥ {i + 1}  {recipe.OutputItem.ItemName} {processor.GetOutput(i).Amount}/{recipe.OutputItem.MaxStack}");
+                }
             }
-
-            Extractor extractor =
-                building
-                    .GetComponent<Extractor>();
-
-            if (extractor != null)
-            {
-                AppendExtractor(
-                    extractor,
-                    extractorIndex++);
-
-                continue;
-            }
-
-            Smelter smelter =
-                building
-                    .GetComponent<Smelter>();
-
-            if (smelter != null)
-            {
-                AppendSmelter(
-                    smelter,
-                    smelterIndex++);
-
-                continue;
-            }
-
-            Storage storage =
-                building
-                    .GetComponent<Storage>();
-
-            if (storage != null)
-            {
-                AppendStorage(
-                    storage,
-                    storageIndex++);
-            }
+            else if (building.TryGetComponent(out ItemContainer container))
+                builder.AppendLine($"  ë³´ê´€  {container.StoredAmount}ê°œ  ({container.UsedSlotCount}/{container.SlotCount}ì¹¸)");
         }
-
-        statusText.text =
-            builder.ToString();
-    }
-
-
-    private void AppendExtractor(
-        Extractor extractor,
-        int index)
-    {
-        string itemName =
-            GetItemName(
-                extractor.OutputItem);
-
-        builder.AppendLine(
-            $"<b>Ã¤±¼±â #{index}</b>");
-
-        builder.AppendLine(
-            $"  {itemName}: " +
-            $"{extractor.StoredAmount}/" +
-            $"{extractor.OutputCapacity}");
-
-        builder.AppendLine();
-    }
-
-
-    private void AppendSmelter(
-        Smelter smelter,
-        int index)
-    {
-        builder.AppendLine(
-            $"<b>Àç·Ã±â #{index}</b>");
-
-        if (smelter.Recipe == null)
-        {
-            builder.AppendLine(
-                "  Recipe ¾øÀ½");
-
-            builder.AppendLine();
-
-            return;
-        }
-
-        string inputName =
-            GetItemName(
-                smelter.Recipe.InputItem);
-
-        string outputName =
-            GetItemName(
-                smelter.Recipe.OutputItem);
-
-        builder.AppendLine(
-            $"  ÀÔ·Â: {inputName} " +
-            $"{smelter.InputAmount}/" +
-            $"{smelter.InputCapacity}");
-
-        builder.AppendLine(
-            $"  Àç·Ã: " +
-            $"{smelter.ProcessingProgress * 100f:0}%");
-
-        builder.AppendLine(
-            $"  Ãâ·Â: {outputName} " +
-            $"{smelter.OutputAmount}/" +
-            $"{smelter.OutputCapacity}");
-
-        builder.AppendLine();
-    }
-
-
-    private void AppendStorage(
-        Storage storage,
-        int index)
-    {
-        string itemName =
-            GetItemName(
-                storage.StoredItem);
-
-        builder.AppendLine(
-            $"<b>ÀúÀå¼Ò #{index}</b>");
-
-        builder.AppendLine(
-            $"  {itemName}: " +
-            $"{storage.StoredAmount}/" +
-            $"{storage.Capacity}");
-
-        builder.AppendLine();
-    }
-
-
-    private string GetItemName(
-        ItemDefinition item)
-    {
-        return item == null
-            ? "Empty"
-            : item.ItemName;
+        statusText.text = builder.ToString();
     }
 }

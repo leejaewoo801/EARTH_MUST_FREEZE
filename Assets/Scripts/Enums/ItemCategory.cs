@@ -16,5 +16,9 @@ public enum ItemCategory
     [InspectorName("첨단 전자 장치")] AdvancedElectronicDevice = 9, // 첨단 전자 장치
     [InspectorName("핵심 장치")] CoreDevice = 10, // 핵심 기능을 맡는 장치
     [InspectorName("최첨단 모듈")] CuttingEdgeModule = 11, // 최첨단 모듈
-    [InspectorName("최종 목표물")] FinalObjective = 12 // 최종 제작 목표
+    [InspectorName("최종 목표물")] FinalObjective = 12, // 기존 목표물 번호 유지
+    [InspectorName("에너지 장치")] EnergyDevice = 13, // 에너지 공급 장치
+    [InspectorName("열 제어 장치")] ThermalControlDevice = 14, // 열 관리 장치
+    [InspectorName("방호 장비")] ProtectiveEquipment = 15, // 지역 개척용 장비
+    [InspectorName("P.A.C.T.E.R.")] Pacter = 16 // 최종 조립품
 }

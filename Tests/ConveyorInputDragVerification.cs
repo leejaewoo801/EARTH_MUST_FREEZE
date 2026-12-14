@@ -23,7 +23,7 @@ public static class ConveyorInputDragVerification
     private static Mouse mouse;
     private static Keyboard keyboard;
     private static BuildingDefinition conveyor, storage;
-    private static ItemDefinition ore;
+    private static ItemDefinition trasher;
 
     public static async Task<object> Run()
     {
@@ -40,8 +40,8 @@ public static class ConveyorInputDragVerification
             original.enabled = false; ui.enabled = false; events.enabled = false;
             root = new GameObject("Conveyor input and UI drag tests (temporary)"); root.transform.position = new Vector3(1000, 0, 1000);
             grid = root.AddComponent<GridSystem>();
-            conveyor = Asset<BuildingDefinition>("Buildings/BD_Conveyor"); storage = Asset<BuildingDefinition>("Buildings/BD_Storage");
-            ore = Asset<ItemDefinition>("Items/ID_IronOre");
+            conveyor = Asset<BuildingDefinition>("Buildings/BD_Conveyor"); storage = Asset<BuildingDefinition>("Buildings/BD_Container");
+            trasher = Asset<ItemDefinition>("Items/ID_Trasher");
             mouse = InputSystem.AddDevice<Mouse>("ConveyorInputMouse"); keyboard = InputSystem.AddDevice<Keyboard>("ConveyorInputKeyboard");
             var cameraObject = new GameObject("Pointer camera", typeof(Camera), typeof(GridMouseSelector));
             cameraObject.transform.SetParent(root.transform, false);
@@ -56,7 +56,7 @@ public static class ConveyorInputDragVerification
             Set(manager, "validMaterial", Get<Material>(original, "validMaterial"));
             Set(manager, "invalidMaterial", Get<Material>(original, "invalidMaterial"));
             Physics.SyncTransforms();
-            foreach (string kind in new[] { "Storage", "Smelter", "Conveyor" })
+            foreach (string kind in new[] { "Container", "MetalSeparatorMk1", "Conveyor" })
             for (int rotation = 0; rotation < 4; rotation++)
             foreach (int turn in new[] { -1, 1 }) await CheckEndConnection(kind, rotation, turn);
             CheckStraightOverrideAndInvalidFace();
@@ -84,6 +84,8 @@ public static class ConveyorInputDragVerification
         GridPosition offset = GridDirectionUtility.ToOffset(incoming);
         GridPosition start = new(end.x - 2 * offset.x, end.z - 2 * offset.z);
         var receiver = PlaceReceiver(Asset<BuildingDefinition>("Buildings/BD_" + kind), end, output);
+        if (receiver.TryGetComponent(out RecipeProcessor machine))
+            Check(machine.TrySelectRecipe(0, machine.Definition.DefaultRecipe), "분리기 입고 전 제작법 선택");
         manager.EnterBuildMode(conveyor); Set(manager, "rotationSteps", rotation);
         Tick(start); Tick(start, true); Tick(end);
         Check(manager.IsConveyorEndSnapped, $"End snaps to {kind} input, rotation {rotation}, turn {turn}");
@@ -105,7 +107,7 @@ public static class ConveyorInputDragVerification
         var first = startObject.GetComponent<Conveyor>();
         foreach (var building in BuildingInstance.ActiveInstances.Where(b => b.GridSystem == grid))
             if (building.TryGetComponent(out Conveyor belt)) Set(belt, "transferInterval", 0.025f);
-        Check(first.TryReceive(ore, 1, first.GetComponent<BuildingInstance>().GetAdjacentCell(first.InputSide)) == 1, "Route accepts item");
+        Check(first.TryReceive(trasher, 1, first.GetComponent<BuildingInstance>().GetAdjacentCell(first.InputSide)) == 1, "Route accepts item");
         float deadline = Time.realtimeSinceStartup + 2f;
         while (Count(receiver) == 0 && Time.realtimeSinceStartup < deadline) await Task.Delay(10);
         Check(Count(receiver) == 1, "Auto-bent route delivers into receiver without losing item");
@@ -148,7 +150,7 @@ public static class ConveyorInputDragVerification
             var belt = building.GetComponent<Conveyor>();
             GridDirection input = GridDirectionUtility.Rotate(localInput, rotation), output = (GridDirection)rotation;
             belt.Configure(input, output);
-            belt.TryReceive(ore, 1, building.GetAdjacentCell(input));
+            belt.TryReceive(trasher, 1, building.GetAdjacentCell(input));
             var visual = Get<GameObject>(belt, "itemVisual");
             Quaternion initial = Quaternion.identity;
             foreach (float t in new[] { 0f, 0.25f, 0.5f, 0.75f, 1f })
@@ -215,7 +217,7 @@ public static class ConveyorInputDragVerification
         Object.DestroyImmediate(building.gameObject);
     }
 
-    private static int Count(BuildingInstance b) => b.TryGetComponent(out Storage s) ? s.StoredAmount : b.TryGetComponent(out Smelter f) ? f.InputAmount + f.OutputAmount : b.GetComponent<Conveyor>().StoredAmount;
+    private static int Count(BuildingInstance b) => b.TryGetComponent(out ItemContainer s) ? s.StoredAmount : b.TryGetComponent(out RecipeProcessor f) ? f.Inputs[0].Amount + f.OutputAmount : b.GetComponent<Conveyor>().StoredAmount;
     public static object CheckEditorPrefab()
     {
         if (Application.isPlaying) return new { error = "Edit Mode required for prefab connection metadata" };

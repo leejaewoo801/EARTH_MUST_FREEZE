@@ -30,8 +30,8 @@ public static class AuthorBuildingCatalogUI
         Directory.CreateDirectory("Assets/UI/BuildingPreviews"); AssetDatabase.Refresh();
         var catalog = AssetDatabase.LoadAssetAtPath<BuildingCatalog>(catalogPath);
         if (catalog == null) { catalog = ScriptableObject.CreateInstance<BuildingCatalog>(); AssetDatabase.CreateAsset(catalog, catalogPath); }
-        var catalogData = new SerializedObject(catalog); var entries = catalogData.FindProperty("entries"); entries.arraySize = 4;
-        string[] kinds = { "Extractor", "Smelter", "Storage", "Conveyor" }, names = { "추출기", "재련기", "창고", "컨베이어" };
+        string[] kinds = { "Miner", "MetalSeparatorMk1", "Conveyor", "Container", "MetalProcessor", "ComponentAssembler" };
+        var catalogData = new SerializedObject(catalog); var entries = catalogData.FindProperty("entries"); entries.arraySize = kinds.Length;
         for (int i = 0; i < kinds.Length; i++)
         {
             var definition = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_" + kinds[i] + ".asset");
@@ -50,7 +50,7 @@ public static class AuthorBuildingCatalogUI
             importer.SaveAndReimport();
             var entry = entries.GetArrayElementAtIndex(i);
             entry.FindPropertyRelative("building").objectReferenceValue = definition;
-            entry.FindPropertyRelative("displayName").stringValue = names[i];
+            entry.FindPropertyRelative("displayName").stringValue = string.Empty;
             entry.FindPropertyRelative("preview").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Sprite>(imagePath);
         }
         catalogData.ApplyModifiedPropertiesWithoutUndo();
@@ -59,7 +59,9 @@ public static class AuthorBuildingCatalogUI
         for (int i = 0; i < 10; i++)
         {
             bindings.GetArrayElementAtIndex(i).FindPropertyRelative("key").intValue = (int)BuildingPlacementManager.HotbarKey(i);
-            if (i >= oldCount) bindings.GetArrayElementAtIndex(i).FindPropertyRelative("building").objectReferenceValue = null;
+            if (i < kinds.Length)
+                bindings.GetArrayElementAtIndex(i).FindPropertyRelative("building").objectReferenceValue = catalog.Entries[i].building;
+            else if (i >= oldCount) bindings.GetArrayElementAtIndex(i).FindPropertyRelative("building").objectReferenceValue = null;
         }
         managerData.ApplyModifiedPropertiesWithoutUndo();
         StyleHotbarPrefab();
@@ -132,7 +134,7 @@ public static class AuthorBuildingCatalogUI
         PrefabUtility.RecordPrefabInstancePropertyModifications(ui); PrefabUtility.RecordPrefabInstancePropertyModifications(layer.gameObject);
         bar.transform.SetAsLastSibling();
         AssetDatabase.SaveAssets(); EditorSceneManager.MarkSceneDirty(canvas.scene); bool saved = EditorSceneManager.SaveScene(canvas.scene);
-        return new { saved, catalog = catalogPath, buildings = 4, quickslots = 10, columns = 3 };
+        return new { saved, catalog = catalogPath, buildings = kinds.Length, quickslots = 10, columns = 3 };
     }
     private static void WritePreview(Texture2D source, string path)
     {

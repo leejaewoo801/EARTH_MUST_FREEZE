@@ -18,6 +18,7 @@ public class BuildingInstance : MonoBehaviour
     private Conveyor conveyor;
     private int receiverRevision = -1;
     private ItemReceiver[] receivers;
+    private int nextOutput;
     private GridDirection cachedBeltDirection;
     public int InputPortCount => inputs.Length;
     public int OutputPortCount => outputs.Length;
@@ -83,12 +84,14 @@ public class BuildingInstance : MonoBehaviour
         receiverRevision = -1;
 
         // 프리팹을 공유해도 각 인스턴스는 자신에게 지정된 정의의 설정을 사용한다.
-        if (definition is StorageBuildingDefinition storageData && TryGetComponent(out Storage storage))
-            storage.InitializeInventory(storageData.Capacity);
-        if (definition is ProcessingBuildingDefinition processing && TryGetComponent(out Smelter smelter))
-            smelter.InitializeRecipe(processing.Recipe);
-        if (definition is ProductionBuildingDefinition production && TryGetComponent(out Extractor extractor))
-            extractor.InitializeProduction(production.ExtractionInterval);
+        if (definition is StorageBuildingDefinition { IsContainer: true } container && TryGetComponent(out ItemContainer inventory))
+            inventory.InitializeInventory(this, container);
+        if (definition is ProcessingBuildingDefinition processing && TryGetComponent(out RecipeProcessor processor))
+            processor.InitializeRecipe(this, processing);
+        if (definition is ProductionBuildingDefinition production && TryGetComponent(out Miner miner))
+            miner.InitializeProduction(this, production);
+        if (definition is LogisticsBuildingDefinition { Type: LogisticsType.Conveyor } belt && conveyor != null)
+            conveyor.InitializeRate(belt.BaseTransportPerMinute);
     }
 
     private PlacedBuildingPort[] ResolvePorts(IReadOnlyList<BuildingPort> ports)
@@ -135,9 +138,10 @@ public class BuildingInstance : MonoBehaviour
         return new GridPosition(edge.x + offset.x, edge.z + offset.z);
     }
 
-    public bool TryPushOne(ItemBuffer buffer, bool conveyorOnly = false)
+    public bool TryPushOne(ItemBuffer buffer, bool conveyorOnly = false, int outputIndex = -1)
     {
-        if (!HasOutput || GridSystem == null || buffer == null || buffer.IsEmpty)
+        if (!HasOutput || GridSystem == null || buffer == null || buffer.IsEmpty ||
+            outputIndex < -1 || outputIndex >= OutputPortCount)
             return false;
 
         // 설치·철거 또는 벨트 방향 변경 시에만 포트별 수신 대상을 다시 탐색한다.
@@ -154,14 +158,17 @@ public class BuildingInstance : MonoBehaviour
             }
         }
 
-        // 기존 호출당 한 개 전송을 유지한다. 분배 규칙은 두지 않고 전송 가능한 연결을 찾는다.
-        for (int i = 0; i < receivers.Length; i++)
+        // 포트 전용 생산품은 해당 포트가 막혀도 다른 경로로 우회하지 않는다.
+        int count = outputIndex >= 0 ? 1 : receivers.Length;
+        for (int offset = 0; offset < count; offset++)
         {
+            int i = outputIndex >= 0 ? outputIndex : (nextOutput + offset) % receivers.Length;
             var receiver = receivers[i];
             if (receiver == null || !receiver.isActiveAndEnabled) continue;
             if (conveyorOnly && receiver is not Conveyor) continue;
             if (receiver.TryReceive(buffer.Item, 1, GetOutputPort(i).Cell) <= 0) continue;
             buffer.Remove(1);
+            nextOutput = (i + 1) % receivers.Length;
             return true;
         }
         return false;

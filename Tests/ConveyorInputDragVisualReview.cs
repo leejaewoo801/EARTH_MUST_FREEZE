@@ -12,7 +12,7 @@ public static class ConveyorInputDragVisualReview
         if (!Application.isPlaying) throw new InvalidOperationException("Play Mode required");
         var root = new GameObject("Input snap visual review (temporary)");
         var grid = Object.FindFirstObjectByType<GridSystem>();
-        var definition = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Storage.asset");
+        var definition = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Container.asset");
         var origin = new GridPosition(14, 9);
         var go = Object.Instantiate(definition.BuildingPrefab, grid.GetBuildingCenterWorldPosition(origin, definition.Size), Quaternion.identity, root.transform);
         if (!grid.TryOccupy(origin, definition.Size, go)) throw new InvalidOperationException("Fixture area occupied");
@@ -31,11 +31,11 @@ public static class ConveyorInputDragVisualReview
         var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
         if (!manager.TryCompleteConveyor()) throw new InvalidOperationException("Preview commit failed");
         manager.ExitCurrentMode(); manager.enabled = true;
-        var storage = GameObject.Find("Input snap visual review (temporary)").GetComponentInChildren<Storage>();
+        var storage = GameObject.Find("Input snap visual review (temporary)").GetComponentInChildren<ItemContainer>();
         var building = storage.GetComponent<BuildingInstance>();
-        var ore = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/ScriptableObjects/Items/ID_IronOre.asset");
+        var trasher = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/ScriptableObjects/Items/ID_Trasher.asset");
         var ingot = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/ScriptableObjects/Items/ID_IronIngot.asset");
-        storage.TryReceive(ore, 285, building.GetAdjacentCell(GridDirection.West));
+        storage.TryReceive(trasher, 285, building.GetAdjacentCell(GridDirection.West));
         storage.TryReceive(ingot, 42, building.GetAdjacentCell(GridDirection.West));
         var ui = Object.FindFirstObjectByType<BuildingDetailsUI>(); ui.SelectBuilding(building);
         Canvas.ForceUpdateCanvases();

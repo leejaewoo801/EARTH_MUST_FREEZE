@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_CopperWire
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0021
+  craftPlanUuid: d0cfba53-496f-4cb9-aa1e-dee175b1ce0a
+  description: 
+  tier: 0
+  unlockMilestone: {fileID: 0}
+  recipeName: "\uAD6C\uB9AC\uC120"
+  category: 4
+  inputs:
+  - item: {fileID: 11400000, guid: 66b54a71bedfa894ba833b77e5383613, type: 2}
+    amount: 2
+  outputs:
+  - item: {fileID: 11400000, guid: dc6c10328ab23d54c90d1b03f5598a74, type: 2}
+    amount: 10
+  processingTime: 10
+  building: {fileID: 11400000, guid: 6cafc2215e050fc47ad167a8282973f7, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

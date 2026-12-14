@@ -12,7 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0e0c4c66bb3d39e428f3948646731c10, type: 3}
   m_Name: ID_IronIngot
   m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
-  itemName: Iron Ingot
+  m_ID: ITM-0003
+  craftPlanUuid: 2bcc27b4-38c9-4ce4-b65e-7bc20d085bd4
+  description: 
+  tier: 0
+  unlockMilestone: {fileID: 0}
+  category: 1
+  itemName: "\uCCA0 \uC8FC\uAD34"
   icon: {fileID: 0}
   worldVisualPrefab: {fileID: 5959815256477718328, guid: f8c672bf39b63804292378666854a0df, type: 3}
   maxStack: 100
+  tags: []
+  defaultRecipe: {fileID: 0}
+  raw: 1

@@ -16,5 +16,8 @@ public enum RecipeCategory
     [InspectorName("반도체 가공")] SemiconductorFabrication = 9, // 반도체 제조 공정
     [InspectorName("전자 장치 제조")] ElectronicsFabrication = 10, // 전자 장치 제조
     [InspectorName("정밀 조립")] PrecisionAssembly = 11, // 정밀 조립 공정
-    [InspectorName("종합 제조")] IntegratedFabrication = 12 // 여러 공정을 결합한 제조
+    [InspectorName("종합 제조")] IntegratedFabrication = 12, // 기존 번호 유지
+    [InspectorName("에너지 소자 제조")] EnergyComponentFabrication = 13, // 에너지 소자 생산
+    [InspectorName("극저온 가공")] CryogenicProcessing = 14, // 극저온 공정
+    [InspectorName("열역학 합성")] ThermodynamicSynthesis = 15 // 열역학 합성 공정
 }
