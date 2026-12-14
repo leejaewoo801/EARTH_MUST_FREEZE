@@ -162,8 +162,8 @@ public static class StackStorageUIVerification
         int accepted = separator.TryReceive(actualTrasher, int.MaxValue, new GridPosition(4, 5));
         Check(separator.Inputs[0].Amount == actualTrasher.MaxStack && output.Amount == actualIngot.MaxStack, "Both processor buffers use item limits");
         int before = separator.Inputs[0].Amount;
-        Set(separator, "elapsed", 100f); Invoke(separator, "Update");
-        Check(separator.Inputs[0].Amount == before && output.Amount == actualIngot.MaxStack, "Full output blocks processing without consuming input");
+        Invoke(separator, "Update");
+        Check(separator.GetProgress(0) == 0f && separator.Inputs[0].Amount == before && output.Amount == actualIngot.MaxStack, "Full output blocks processing without consuming input");
         Check(Mathf.Approximately(separator.ProcessingRate, separator.Recipe.OutputAmount / separator.Recipe.ProcessingTime), "UI rate uses output quantity per second");
         ui.SelectBuilding(separator.GetComponent<BuildingInstance>());
         Check(Get<TMP_Text>(ui, "inputName").text == actualTrasher.ItemName && Get<TMP_Text>(ui, "outputName").text == actualIngot.ItemName, "RecipeProcessor displays both recipe item types");

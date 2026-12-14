@@ -20,7 +20,7 @@ MonoBehaviour:
   category: 0
   buildingName: "\uCC44\uAD74\uAE30"
   buildingPrefab: {fileID: 5060030148578743416, guid: 1906d933410040149b3d1186f7e1bbbc, type: 3}
-  previewPrefab: {fileID: 5060030148578743416, guid: 46c265c528157db4ab02b85bee50907f, type: 3}
+  previewPrefab: {fileID: 5060030148578743416, guid: 61dbed63beb75cd44bdc48041b815fdb, type: 3}
   size: {x: 1, y: 1}
   icon: {fileID: 21300000, guid: 8418bf988afe83a4c85d2c3dce436901, type: 3}
   constructionCosts:

@@ -189,7 +189,7 @@ public sealed class BuildingDetailsUI : MonoBehaviour
         defaultTooltip = storage != null ? "칸에 마우스를 올리면 아이템과 최대 스택을 확인합니다." : "건물 선택 해제  /  Esc 또는 빈 바닥 클릭";
         if (processor != null)
             defaultTooltip = displayedRecipe == null ? "제작법을 선택하면 재료를 받습니다." :
-                processor.SlotCount > 1 ? "표시된 출력 순서대로 한 번에 한 슬롯씩 생산합니다." : "제작법을 바꾸면 진행 시간만 초기화됩니다.";
+                processor.SlotCount > 1 ? "동시 생산 중 재료가 부족하면 낮은 번호부터 배정합니다." : "제작법을 바꾸면 진행 시간만 초기화됩니다.";
         if (storage != null && storage.SlotCount > storageSlots.Length)
             defaultTooltip = "PgUp / PgDn   이전 / 다음 페이지";
         tooltip.text = defaultTooltip;

@@ -33,6 +33,7 @@ public sealed class RecipeSelectionUI : MonoBehaviour
     private readonly List<Row> choices = new();
     private readonly List<ProcessingRecipeDefinition> available = new();
     private BuildingDetailsUI details;
+    private BuildingSelectionOutline outline;
     private RecipeProcessor processor;
     private int selectedSlot, page;
     public bool IsPicking => picker.gameObject.activeSelf;
@@ -43,6 +44,7 @@ public sealed class RecipeSelectionUI : MonoBehaviour
     private void Awake()
     {
         details = GetComponent<BuildingDetailsUI>();
+        outline = GetComponent<BuildingSelectionOutline>();
         back.onClick.AddListener(ClosePicker);
         clear.onClick.AddListener(() => Apply(null));
         previous.onClick.AddListener(() => ShowPage(page - 1));
@@ -67,6 +69,7 @@ public sealed class RecipeSelectionUI : MonoBehaviour
 
     public void Bind(RecipeProcessor target, BuildingInstance building)
     {
+        outline.HighlightOutput(null);
         processor = target;
         picker.gameObject.SetActive(false);
         slots.gameObject.SetActive(processor != null);
@@ -85,6 +88,7 @@ public sealed class RecipeSelectionUI : MonoBehaviour
         {
             int index = slotRows.Count;
             var row = Clone(slotTemplate, index, "RecipeSlot");
+            row.button.gameObject.AddComponent<RecipeSlotHover>().Initialize(this, index);
             row.button.onClick.AddListener(() => OpenPicker(index));
             slotRows.Add(row);
         }
@@ -106,14 +110,32 @@ public sealed class RecipeSelectionUI : MonoBehaviour
         {
             var row = slotRows[i];
             var recipe = processor.GetRecipe(i);
-            row.marker.color = processor.ActiveSlot == i ? activeColor : idleColor;
+            float progress = processor.GetProgress(i);
+            bool multi = processor.SlotCount > 1;
+            row.marker.color = (multi ? progress > 0f : recipe != null) ? activeColor : idleColor;
             row.detail.text = recipe != null ? recipe.DisplayName : "미선택";
-            row.action.text = recipe == null ? "제작법 선택" : $"보관 {processor.GetOutput(i).Amount}개    변경";
+            if (recipe == null) row.action.text = "제작법 선택";
+            else if (multi)
+                row.action.text = $"<color=#DDEFEF>{Mathf.FloorToInt(progress * 100)}%  보관 {processor.GetOutput(i).Amount}개</color>  변경";
+            else row.action.text = $"보관 {processor.GetOutput(i).Amount}개    변경";
         }
+    }
+
+    internal void HoverSlot(int slot)
+    {
+        if (IsPicking) return;
+        Transform output = null;
+        if (processor != null && slot >= 0 && slot < processor.SlotCount)
+        {
+            string path = processor.Definition.RecipePerOutput ? $"Model/Output_{slot + 1}" : "Model/Output";
+            output = processor.transform.Find(path);
+        }
+        outline.HighlightOutput(output);
     }
 
     private void OpenPicker(int slot)
     {
+        HoverSlot(slot);
         selectedSlot = slot;
         pickerTitle.text = processor.Definition.RecipePerOutput ? $"출력 {slot + 1}   /   제작법 선택" : "제작법 선택";
         slots.gameObject.SetActive(false);
@@ -128,6 +150,7 @@ public sealed class RecipeSelectionUI : MonoBehaviour
 
     public void ClosePicker()
     {
+        outline.HighlightOutput(null);
         picker.gameObject.SetActive(false);
         slots.gameObject.SetActive(true);
         details.UpdateLayout();

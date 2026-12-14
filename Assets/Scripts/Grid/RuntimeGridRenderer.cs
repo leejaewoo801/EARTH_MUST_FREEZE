@@ -8,57 +8,55 @@ public class RuntimeGridRenderer : MonoBehaviour
     [SerializeField] private float lineWidth = 0.025f;
     [SerializeField] private float lineHeight = 0.015f;
 
+    [SerializeField, Tooltip("ê·¸ë¦¬ë“œ í¬ê¸°ì— ë§ì¶œ ë‹¨ìœ„ íë¸Œ ë°”ë‹¥")] private Transform ground;
+
     private Mesh gridMesh;
 
     private void Awake()
     {
-        GenerateGridMesh();
-    }
-
-    // ±×¸®µå ÀüÃ¼¸¦ ÇÏ³ªÀÇ ¸Ş½Ã·Î »ı¼º
-    private void GenerateGridMesh()
-    {
         if (gridSystem == null)
         {
-            Debug.LogError("GridSystemÀÌ ¿¬°áµÇÁö ¾Ê¾Ò½À´Ï´Ù.", this);
+            Debug.LogError("GridSystemì´ ì§€ì •ë˜ì§€ ì•Šì•˜ìŠµë‹ˆë‹¤.", this);
             return;
         }
-
-        List<Vector3> vertices = new();
-        List<int> triangles = new();
 
         float cellSize = gridSystem.CellSize;
         float width = gridSystem.Width * cellSize;
         float height = gridSystem.Height * cellSize;
+        Vector3 corner = gridSystem.GetWorldPosition(new GridPosition(gridSystem.MinX, gridSystem.MinZ));
+        if (ground != null)
+        {
+            float thickness = ground.localScale.y;
+            ground.localScale = new Vector3(width, thickness, height);
+            ground.position = corner + new Vector3(width, -thickness, height) * 0.5f;
+        }
 
-        // X ¹æÇâ ±âÁØ ¼¼·Î¼±
+        // ê·¸ë¦¬ë“œ ì˜¤ë¸Œì íŠ¸ì˜ ìœ„ì¹˜ì™€ ë¬´ê´€í•˜ê²Œ ì›”ë“œ ì¢Œí‘œë¡œ ì„ ì„ ê³„ì‚°í•œë‹¤.
+        corner.y = transform.position.y + lineHeight;
+        List<Vector3> vertices = new();
+        List<int> triangles = new();
         for (int x = 0; x <= gridSystem.Width; x++)
         {
-            float positionX = x * cellSize;
-
-            AddLine(vertices, triangles, new Vector3(positionX, lineHeight, 0f), new Vector3(positionX, lineHeight, height));
+            Vector3 start = corner + Vector3.right * (x * cellSize);
+            AddLine(vertices, triangles, start, start + Vector3.forward * height);
         }
-
-        // Z ¹æÇâ ±âÁØ °¡·Î¼±
         for (int z = 0; z <= gridSystem.Height; z++)
         {
-            float positionZ = z * cellSize;
-
-            AddLine(vertices, triangles, new Vector3(0f, lineHeight, positionZ), new Vector3(width, lineHeight, positionZ));
+            Vector3 start = corner + Vector3.forward * (z * cellSize);
+            AddLine(vertices, triangles, start, start + Vector3.right * width);
         }
 
-        gridMesh = new Mesh();
-        gridMesh.name = "RuntimeGridMesh";
+        for (int i = 0; i < vertices.Count; i++)
+            vertices[i] = transform.InverseTransformPoint(vertices[i]);
 
+        gridMesh = new Mesh { name = "RuntimeGridMesh" };
+        if (vertices.Count > ushort.MaxValue)
+            gridMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
         gridMesh.SetVertices(vertices);
         gridMesh.SetTriangles(triangles, 0);
-
-        gridMesh.RecalculateBounds();
-
         GetComponent<MeshFilter>().sharedMesh = gridMesh;
     }
 
-    // µÎ Á¡ »çÀÌ¿¡ ¾ãÀº »ç°¢Çü ¼± »ı¼º
     private void AddLine(List<Vector3> vertices, List<int> triangles, Vector3 start, Vector3 end)
     {
         Vector3 direction = (end - start).normalized;

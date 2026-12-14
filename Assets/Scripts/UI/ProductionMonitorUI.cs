@@ -40,12 +40,11 @@ public class ProductionMonitorUI : MonoBehaviour
                     var input = processor.Recipe.Inputs[i];
                     builder.AppendLine($"  입력  {input.Item.ItemName} {processor.Inputs[i].Amount}/{input.Item.MaxStack}");
                 }
-                builder.AppendLine($"  진행  {processor.ProcessingProgress:P0}");
                 for (int i = 0; i < processor.SlotCount; i++)
                 {
                     var recipe = processor.GetRecipe(i);
                     if (recipe == null) continue;
-                    builder.AppendLine($"  출력 {i + 1}  {recipe.OutputItem.ItemName} {processor.GetOutput(i).Amount}/{recipe.OutputItem.MaxStack}");
+                    builder.AppendLine($"  출력 {i + 1}  {recipe.OutputItem.ItemName} {processor.GetOutput(i).Amount}/{recipe.OutputItem.MaxStack}  진행 {processor.GetProgress(i):P0}");
                 }
             }
             else if (building.TryGetComponent(out ItemContainer container))

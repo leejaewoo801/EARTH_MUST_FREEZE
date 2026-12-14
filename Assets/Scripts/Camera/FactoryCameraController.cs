@@ -140,7 +140,7 @@ public class FactoryCameraController : MonoBehaviour
         transform.position +=
             movement *
             moveSpeed *
-            Time.deltaTime;
+            Time.unscaledDeltaTime;
     }
 
 

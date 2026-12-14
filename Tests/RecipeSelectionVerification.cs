@@ -94,8 +94,19 @@ public static class RecipeSelectionVerification
             ui.SelectBuilding(b);
             for (int i = 1; i <= 3; i++)
             {
+                var row = ui.GetComponentsInChildren<Button>().Single(t => t.name == "RecipeSlot" + i);
+                var shell = b.transform.Find($"Model/Output_{i}/Selection Outline").GetComponent<MeshRenderer>();
+                var original = shell.sharedMaterial;
+                var pointer = new PointerEventData(events);
+                ExecuteEvents.Execute(row.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+                Check(shell.sharedMaterial != original, "마우스 진입 시 출력 강조 " + i);
+                ExecuteEvents.Execute(row.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+                Check(shell.sharedMaterial == original, "마우스 이탈 시 강조 해제 " + i);
                 await Click("RecipeSlot" + i);
+                ExecuteEvents.Execute(row.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+                Check(shell.sharedMaterial != original, "제작법 목록에서 강조 유지 " + i);
                 await Click("RecipeOption" + i);
+                Check(shell.sharedMaterial == original, "지정 후 강조 해제 " + i);
             }
             Check(machine.GetRecipe(0) == iron && machine.GetRecipe(1) == copper && machine.GetRecipe(2) == aluminum, "슬롯별 선택");
             ui.ClearSelection();
@@ -104,16 +115,32 @@ public static class RecipeSelectionVerification
             await Until(() => entry.StoredAmount == 0, "선택 후 대기 아이템 입고");
             Check(machine.TryReceive(trasher, 7, source) == 7, "주괴 세 종류의 총 원료 8개");
             float started = Time.time;
-            await Until(() => exits[0].StoredAmount == 1, "첫 출구");
-            Check(exits[0].CurrentItem == iron.OutputItem && exits[1].StoredAmount + exits[2].StoredAmount == 0 &&
-                machine.GetStoredInput(trasher) == 6, "첫 회 철 주괴만 생산");
-            await Until(() => exits[1].StoredAmount == 1, "둘째 출구");
-            Check(exits[1].CurrentItem == copper.OutputItem && exits[2].StoredAmount == 0 &&
-                machine.GetStoredInput(trasher) == 4, "둘째 회 구리 주괴만 생산");
-            await Until(() => exits[2].StoredAmount == 1, "셋째 출구");
+            await Until(() => machine.GetProgress(0) > 0, "생산 시작");
+            Check(machine.GetProgress(0) == machine.GetProgress(1) && machine.GetProgress(1) == machine.GetProgress(2),
+                "세 출력 동시 진행");
+            await Until(() => exits.All(e => e.StoredAmount == 1), "세 출구 동시 배출");
             float duration = Time.time - started;
-            Check(exits[2].CurrentItem == aluminum.OutputItem && machine.GetStoredInput(trasher) == 0 &&
-                duration >= 28 && duration < 33, "세 회에 약 30초, 알루미늄 주괴 생산과 자원 보존");
+            Check(exits[0].CurrentItem == iron.OutputItem && exits[1].CurrentItem == copper.OutputItem &&
+                exits[2].CurrentItem == aluminum.OutputItem && machine.GetStoredInput(trasher) == 0 &&
+                duration >= 9.5f && duration < 12, "약 10초에 세 종류 생산과 자원 보존");
+
+            var otherPort = other.GetComponent<BuildingInstance>().GetInputPort(0).AdjacentCell;
+            for (int i = 2; i >= 0; i--) other.TrySelectRecipe(i, iron);
+            Check(other.TryReceive(trasher, 4, otherPort) == 4, "두 출력분만 투입");
+            await Until(() => other.GetProgress(0) > 0, "경합 시작");
+            Check(other.GetProgress(1) > 0 && other.GetProgress(2) == 0, "선택 순서와 무관하게 1, 2번 우선");
+            float previous = other.GetProgress(1);
+            other.TrySelectRecipe(0, aluminum);
+            await Until(() => other.GetProgress(2) > 0, "취소된 재료를 3번에 재배정");
+            Check(other.GetProgress(0) == 0 && other.GetProgress(1) > previous, "재료 부족과 제작법 변경은 다른 출력에 영향 없음");
+            other.TrySelectRecipe(0, iron);
+            await Until(() => other.GetOutput(2).Amount == 1, "예약된 3번 완료");
+            Check(other.GetOutput(0).Amount == 0 && other.GetOutput(1).Amount == 1 && other.GetStoredInput(trasher) == 0,
+                "나중에 요청한 1번은 진행 중인 재료를 가로채지 않음");
+            other.GetOutput(0).Add(iron.OutputItem, int.MaxValue);
+            other.TryReceive(trasher, 2, otherPort);
+            await Until(() => other.GetProgress(1) > 0, "1번이 가득 차도 2번 진행");
+            Check(other.GetProgress(0) == 0 && other.GetProgress(2) == 0, "가득 찬 출력은 예약에서 제외");
 
             // 철 출구만 막힌 상태에서 남는 구리 출구로 보내지 않는다.
             Object.DestroyImmediate(exits[1].gameObject);
@@ -136,7 +163,12 @@ public static class RecipeSelectionVerification
             var port = pressBuilding.GetInputPort(0).AdjacentCell;
             ui.SelectBuilding(pressBuilding);
             Check(machine2.TryReceive(iron.OutputItem, 2, port) == 0, "가공기 미지정 입고 거부");
-            await Click("RecipeSlot1"); await Click("RecipeOption1");
+            var pressShell = pressBuilding.transform.Find("Model/Output/Selection Outline").GetComponent<MeshRenderer>();
+            var pressOutline = pressShell.sharedMaterial;
+            await Click("RecipeSlot1");
+            Check(pressShell.sharedMaterial != pressOutline, "단일 출력 가공기 강조");
+            await Click("RecipeOption1");
+            Check(pressShell.sharedMaterial == pressOutline, "단일 출력 강조 해제");
             Check(machine2.TryReceive(iron.OutputItem, 3, port) == 3, "철판 제작법 입력");
             await Until(() => machine2.ProcessingProgress > 0, "철판 진행");
             await Click("RecipeSlot1"); await Click("RecipeOption3");

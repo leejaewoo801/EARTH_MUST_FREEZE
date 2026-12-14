@@ -35,7 +35,7 @@ MonoBehaviour:
   category: 8
   buildingName: "\uCEE8\uD14C\uC774\uB108"
   buildingPrefab: {fileID: 8954072414541697099, guid: f16d82c6fce3543469d123ef67320a2b, type: 3}
-  previewPrefab: {fileID: 8954072414541697099, guid: d2dfb730ee141c14498960c095808911, type: 3}
+  previewPrefab: {fileID: 8954072414541697099, guid: 5f84f6e6f4fa57d41a23d7fa1b5d276d, type: 3}
   size: {x: 2, y: 1}
   icon: {fileID: 21300000, guid: 3ad83e2fe4b23d449b91748830ec9a7a, type: 3}
   constructionCosts:

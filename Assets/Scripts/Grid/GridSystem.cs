@@ -3,41 +3,46 @@ using UnityEngine;
 
 public class GridSystem : MonoBehaviour
 {
-    [Header("Grid Settings")]
-    [SerializeField] private int width = 20;
-    [SerializeField] private int height = 20;
+    [Header("Grid Settings (inclusive cell coordinates)")]
+    [SerializeField] private int minX;
+    [SerializeField] private int maxX = 19;
+    [SerializeField] private int minZ;
+    [SerializeField] private int maxZ = 19;
     [SerializeField] private float cellSize = 1f;
     private readonly Dictionary<GridPosition, GameObject> occupiedCells = new();
     private readonly Dictionary<GameObject, RectInt> footprints = new();
     private readonly Dictionary<GridPosition, ResourceNode> resourceCells = new();
     private readonly List<GridPosition> resourceRemovalBuffer = new();
-    public int Width => width;
-    public int Height => height;
+    public int MinX => minX;
+    public int MaxX => maxX;
+    public int MinZ => minZ;
+    public int MaxZ => maxZ;
+    public int Width => maxX - minX + 1;
+    public int Height => maxZ - minZ + 1;
     public float CellSize => cellSize;
     public int OccupancyVersion { get; private set; }
 
     public GridPosition GetGridPosition(Vector3 worldPosition)
     {
-        Vector3 local = worldPosition - transform.position;
-        return new GridPosition(Mathf.FloorToInt(local.x / cellSize), Mathf.FloorToInt(local.z / cellSize));
+        return new GridPosition(Mathf.FloorToInt(worldPosition.x / cellSize), Mathf.FloorToInt(worldPosition.z / cellSize));
     }
-    public Vector3 GetWorldPosition(GridPosition position) => transform.position + new Vector3(position.x * cellSize, 0f, position.z * cellSize);
+    public Vector3 GetWorldPosition(GridPosition position) => new(position.x * cellSize, transform.position.y, position.z * cellSize);
     public Vector3 GetCellCenterWorldPosition(GridPosition position) => GetWorldPosition(position) + new Vector3(cellSize * 0.5f, 0f, cellSize * 0.5f);
     public Vector3 GetBuildingCenterWorldPosition(GridPosition origin, Vector2Int size) => GetWorldPosition(origin) + new Vector3(size.x * cellSize * 0.5f, 0f, size.y * cellSize * 0.5f);
 
     public GridPosition GetCenteredPlacementOrigin(Vector3 worldPosition, Vector2Int size)
     {
-        Vector3 local = worldPosition - transform.position;
-        return new GridPosition(Mathf.FloorToInt(local.x / cellSize - size.x * 0.5f + 0.5f),
-            Mathf.FloorToInt(local.z / cellSize - size.y * 0.5f + 0.5f));
+        return new GridPosition(Mathf.FloorToInt(worldPosition.x / cellSize - size.x * 0.5f + 0.5f),
+            Mathf.FloorToInt(worldPosition.z / cellSize - size.y * 0.5f + 0.5f));
     }
 
-    public bool IsValidGridPosition(GridPosition position) => position.x >= 0 && position.x < width && position.z >= 0 && position.z < height;
+    public bool IsValidGridPosition(GridPosition position) =>
+        position.x >= minX && position.x <= maxX && position.z >= minZ && position.z <= maxZ;
 
     public bool CanPlace(GridPosition origin, Vector2Int size)
     {
-        if (size.x <= 0 || size.y <= 0 || origin.x < 0 || origin.z < 0 ||
-            origin.x > width - size.x || origin.z > height - size.y)
+        if (size.x <= 0 || size.y <= 0 || !IsValidGridPosition(origin) ||
+            size.x > maxX - origin.x + 1 || size.y > maxZ - origin.z + 1)
             return false;
         for (int x = 0; x < size.x; x++)
             for (int z = 0; z < size.y; z++)
@@ -123,8 +128,8 @@ public class GridSystem : MonoBehaviour
 
     private void OnValidate()
     {
-        width = Mathf.Max(1, width);
-        height = Mathf.Max(1, height);
+        maxX = Mathf.Max(minX, maxX);
+        maxZ = Mathf.Max(minZ, maxZ);
         cellSize = Mathf.Max(0.01f, cellSize);
     }
 }

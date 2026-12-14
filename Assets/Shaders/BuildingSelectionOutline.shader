@@ -4,6 +4,7 @@ Shader "Factory/Building Selection Outline"
     {
         _OutlineColor("Selection Color", Color) = (0.12, 1, 0.28, 1)
         _OutlineWidth("Width in pixels", Range(1,8)) = 3
+        [Enum(UnityEngine.Rendering.CompareFunction)] _ZTest("Depth test", Float) = 4
     }
     SubShader
     {
@@ -14,7 +15,7 @@ Shader "Factory/Building Selection Outline"
             Tags { "LightMode"="SRPDefaultUnlit" }
             Cull Front
             ZWrite Off
-            ZTest LEqual
+            ZTest [_ZTest]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag

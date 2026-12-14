@@ -7,12 +7,16 @@ public sealed class BuildingSelectionOutline : MonoBehaviour
 {
     private readonly List<GameObject> shells = new();
     private readonly List<Mesh> meshes = new();
+    private Material selectionMaterial;
+    private Material outputMaterial;
+    private MeshRenderer highlighted;
     public int ShellCount => shells.Count;
 
     public void Show(BuildingInstance building, Material material)
     {
         Clear();
         if (building == null || material == null) return;
+        selectionMaterial = material;
         foreach (MeshFilter source in building.GetComponentsInChildren<MeshFilter>())
         {
             if (source.sharedMesh == null || !source.TryGetComponent(out MeshRenderer renderer) || !renderer.enabled)
@@ -55,6 +59,29 @@ public sealed class BuildingSelectionOutline : MonoBehaviour
         }
     }
 
+    public void HighlightOutput(Transform output)
+    {
+        if (highlighted != null) highlighted.sharedMaterial = selectionMaterial;
+        highlighted = null;
+        if (output == null) return;
+
+        foreach (GameObject shell in shells)
+        {
+            if (shell == null || shell.transform.parent != output) continue;
+            // 반대쪽에 가려진 출력도 보이도록 해당 모델의 선택 메시만 덧그린다.
+            if (outputMaterial == null)
+            {
+                outputMaterial = new Material(selectionMaterial) { renderQueue = (int)RenderQueue.Overlay };
+                outputMaterial.SetFloat("_ZTest", (float)CompareFunction.Always);
+                outputMaterial.SetColor("_OutlineColor", new Color(1f, 0.72f, 0.08f));
+                outputMaterial.SetFloat("_OutlineWidth", 4f);
+            }
+            highlighted = shell.GetComponent<MeshRenderer>();
+            highlighted.sharedMaterial = outputMaterial;
+            break;
+        }
+    }
+
     private static bool IsItemVisual(Transform child, Transform root)
     {
         for (Transform t = child; t != null && t != root; t = t.parent)
@@ -64,6 +91,9 @@ public sealed class BuildingSelectionOutline : MonoBehaviour
 
     public void Clear()
     {
+        highlighted = null;
+        if (outputMaterial != null) Destroy(outputMaterial);
+        outputMaterial = null;
         foreach (GameObject shell in shells)
             if (shell != null) { shell.SetActive(false); Destroy(shell); }
         foreach (Mesh mesh in meshes) if (mesh != null) Destroy(mesh);
