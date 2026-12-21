@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_Fluorine
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0017
+  craftPlanUuid: 47ede426-c145-4c22-9058-3ddb300b04a1
+  description: 
+  tier: 2
+  unlockMilestone: {fileID: 11400000, guid: 536292da7fe000e44b1852e85fdf190d, type: 2}
+  recipeName: "\uBD88\uC18C"
+  category: 3
+  inputs:
+  - item: {fileID: 11400000, guid: f0b57894ed3216148b7c652d939dff61, type: 2}
+    amount: 6
+  outputs:
+  - item: {fileID: 11400000, guid: 7d95f34e5b6065d49b7571ee916cd670, type: 2}
+    amount: 1
+  processingTime: 15
+  building: {fileID: 11400000, guid: 93ec65c5eb370f64abd52d2fa3c90883, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

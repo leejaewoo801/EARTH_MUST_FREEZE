@@ -44,7 +44,8 @@ public static class ConveyorVerification
             if (original != null) original.enabled = false;
             if (eventSystem != null) eventSystem.enabled = false;
             root = new GameObject("Conveyor Verification (temporary)");
-            root.transform.position = new Vector3(1000f, 0f, 1000f);
+            // 그리드의 X/Z 원점은 월드 (0, 0)이므로 테스트 지면은 높이로 분리한다.
+            root.transform.position = Vector3.up * 1000f;
             grid = root.AddComponent<GridSystem>();
             conveyor = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_ConveyorBelt.asset");
             storage = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Container.asset");

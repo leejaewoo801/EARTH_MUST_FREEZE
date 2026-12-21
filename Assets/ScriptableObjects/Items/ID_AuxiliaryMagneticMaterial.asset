@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e0c4c66bb3d39e428f3948646731c10, type: 3}
+  m_Name: ID_AuxiliaryMagneticMaterial
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  m_ID: ITM-0034
+  craftPlanUuid: 3f45c40b-1c5b-42a0-b628-7467499d92f2
+  description: 
+  tier: 2
+  unlockMilestone: {fileID: 11400000, guid: 536292da7fe000e44b1852e85fdf190d, type: 2}
+  category: 3
+  itemName: "\uC790\uC131 \uBCF4\uC870 \uC18C\uC7AC"
+  icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 294950449111335063, guid: 7bb4a1fb89a9a314c833d1e63008e10a, type: 3}
+  maxStack: 100
+  tags: []
+  defaultRecipe: {fileID: 0}
+  raw: 1

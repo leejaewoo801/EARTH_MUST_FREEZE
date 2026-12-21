@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a5f4dd584a72fd4cb9c2d88b65201ba, type: 3}
+  m_Name: RSC_MiningEfficiency
+  m_EditorClassIdentifier: Assembly-CSharp::ResearchDefinition
+  m_ID: RSC-0001
+  craftPlanUuid: 84a63e91-bb4c-4531-ad32-c0eb85f71107
+  description: 
+  researchName: "\uCC44\uAD74 \uD6A8\uC728"
+  icon: {fileID: 0}
+  category: -1
+  researchBuilding: {fileID: 11400000, guid: 5242ca8fc1f2d874ebc7f1dc9257d3ca, type: 2}
+  targetBuildings:
+  - {fileID: 11400000, guid: 789cbaefedb708e499b69705f4839bb6, type: 2}
+  levels:
+  - level: 0
+    tier: 0
+    unlockMilestone: {fileID: 0}
+    requirements: []
+    effects:
+    - type: 0
+      value: 1
+  - level: 1
+    tier: 1
+    unlockMilestone: {fileID: 11400000, guid: d825344d90bf3b348a1657dd36c8e102, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: 93cabba3d1c681a4b880560d36bbb092, type: 2}
+      amount: 200
+    - item: {fileID: 11400000, guid: e0932d37357acce438e2ccafdc52299c, type: 2}
+      amount: 500
+    - item: {fileID: 11400000, guid: 9f44eb58ad14685448fc0a64500a0653, type: 2}
+      amount: 50
+    effects:
+    - type: 0
+      value: 1.25
+  - level: 2
+    tier: 2
+    unlockMilestone: {fileID: 11400000, guid: df73cc35f032b8149833d5d7c77341fc, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: c30d414e5653ee6459204f58dd7bf17e, type: 2}
+      amount: 300
+    - item: {fileID: 11400000, guid: 343d590f7f9595143b23e4587777f1b3, type: 2}
+      amount: 500
+    - item: {fileID: 11400000, guid: b75fb8389302fe242924ba7e94f5aa5e, type: 2}
+      amount: 150
+    effects:
+    - type: 0
+      value: 1.5
+  - level: 3
+    tier: 3
+    unlockMilestone: {fileID: 11400000, guid: 1977af3cd4967f6478167956ed262e66, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: dc4dc5de141523b4abe194ee54ab5b09, type: 2}
+      amount: 100
+    - item: {fileID: 11400000, guid: 9ce18053b4f89cc4dbae8074653e67d6, type: 2}
+      amount: 50
+    - item: {fileID: 11400000, guid: a5dc989323be8c74b9cbb89af8480fcd, type: 2}
+      amount: 150
+    effects:
+    - type: 0
+      value: 2
+  - level: 4
+    tier: 4
+    unlockMilestone: {fileID: 11400000, guid: f0fc8a39e03fd9f47bb2a7e6c7e071c1, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: 3639f89d693660e46810ad580d27e93e, type: 2}
+      amount: 20
+    - item: {fileID: 11400000, guid: c6f949a09abc0b74189734e615da3c32, type: 2}
+      amount: 500
+    - item: {fileID: 11400000, guid: 020c2df2692819247abf22b2041d3f70, type: 2}
+      amount: 100
+    effects:
+    - type: 0
+      value: 2.5
+  - level: 5
+    tier: 5
+    unlockMilestone: {fileID: 11400000, guid: 47309b48ab0982a40b37a1b4890ddda7, type: 2}
+    requirements:
+    - item: {fileID: 11400000, guid: 3639f89d693660e46810ad580d27e93e, type: 2}
+      amount: 40
+    - item: {fileID: 11400000, guid: 9fef345fff7951149b012f9c750bb77b, type: 2}
+      amount: 500
+    - item: {fileID: 11400000, guid: 5b5f7b916b7583c4dab0cd9bd668ef9b, type: 2}
+      amount: 200
+    effects:
+    - type: 0
+      value: 3

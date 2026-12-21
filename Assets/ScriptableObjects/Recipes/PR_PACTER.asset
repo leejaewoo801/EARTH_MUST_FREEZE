@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_PACTER
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-1004
+  craftPlanUuid: bb5340d0-c016-4faa-b33e-79ef60819a55
+  description: 
+  tier: 7
+  unlockMilestone: {fileID: 11400000, guid: 44745b8fb7256e34c95daf3617f20a95, type: 2}
+  recipeName: P.A.C.T.E.R.
+  category: 12
+  inputs:
+  - item: {fileID: 11400000, guid: d1782ff9455736b4490d9258d4709a8e, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: a7b2075fe74387b4fb8da67d3cdb070f, type: 2}
+    amount: 20
+  - item: {fileID: 11400000, guid: 2c0972a9b1edfd748af7ded15e86ecc2, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: 788cacd65838f3142a35c120fe3c1948, type: 2}
+    amount: 10
+  outputs:
+  - item: {fileID: 11400000, guid: 06cce30f6b4edb34f89eb57b45bc55aa, type: 2}
+    amount: 1
+  processingTime: 1800
+  building: {fileID: 11400000, guid: 1ca3d721f5462e447ad459a167686ce0, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

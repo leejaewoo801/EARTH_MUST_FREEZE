@@ -77,7 +77,8 @@ public class BuildingInstance : MonoBehaviour
         Size = size;
         RotationSteps = ((rotationSteps % 4) + 4) % 4;
         ResourceNode = resourceNode;
-        TryGetComponent(out conveyor);
+        TryGetComponent(out Conveyor transport);
+        conveyor = definition.UsesConveyorPath ? transport : null;
         inputs = ResolvePorts(definition.InputPorts);
         outputs = ResolvePorts(definition.OutputPorts);
         receivers = new ItemReceiver[outputs.Length];
@@ -90,8 +91,8 @@ public class BuildingInstance : MonoBehaviour
             processor.InitializeRecipe(this, processing);
         if (definition is ProductionBuildingDefinition production && TryGetComponent(out Miner miner))
             miner.InitializeProduction(this, production);
-        if (definition is LogisticsBuildingDefinition { Type: LogisticsType.Conveyor } belt && conveyor != null)
-            conveyor.InitializeRate(belt.BaseTransportPerMinute);
+        if (definition is LogisticsBuildingDefinition { UsesTransportRate: true } logistics && transport != null)
+            transport.InitializeRate(logistics.BaseTransportPerMinute);
     }
 
     private PlacedBuildingPort[] ResolvePorts(IReadOnlyList<BuildingPort> ports)

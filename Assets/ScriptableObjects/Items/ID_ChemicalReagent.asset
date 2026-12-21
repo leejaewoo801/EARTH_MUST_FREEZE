@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e0c4c66bb3d39e428f3948646731c10, type: 3}
+  m_Name: ID_ChemicalReagent
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  m_ID: ITM-0032
+  craftPlanUuid: c8edfa1e-cd8c-476a-89dd-d1cae59403db
+  description: 
+  tier: 1
+  unlockMilestone: {fileID: 11400000, guid: e7ab2062cccacbe48833e4f25f47051b, type: 2}
+  category: 3
+  itemName: "\uD654\uD559 \uC2DC\uC57D"
+  icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 294950449111335063, guid: 7bb4a1fb89a9a314c833d1e63008e10a, type: 3}
+  maxStack: 100
+  tags: []
+  defaultRecipe: {fileID: 0}
+  raw: 1

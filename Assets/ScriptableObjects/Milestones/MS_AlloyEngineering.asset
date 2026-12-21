@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 127233e197ca84149a2fe00122c093fb, type: 3}
+  m_Name: MS_AlloyEngineering
+  m_EditorClassIdentifier: Assembly-CSharp::MilestoneDefinition
+  m_ID: 
+  craftPlanUuid: d2c9ed63-498e-414c-8fa7-ed9fb66ebc8f
+  description: 
+  milestoneName: "\uD569\uAE08 \uACF5\uD559"
+  tier: 1
+  subTier: 3
+  isTierEntry: 0
+  unlockedByDefault: 0
+  parent: {fileID: 11400000, guid: a08c5956a9fd77c45a869dc6219a88a4, type: 2}
+  prerequisites:
+  - {fileID: 11400000, guid: a08c5956a9fd77c45a869dc6219a88a4, type: 2}
+  - {fileID: 11400000, guid: e7ab2062cccacbe48833e4f25f47051b, type: 2}
+  requirements:
+  - type: 0
+    item: {fileID: 11400000, guid: 610e2185cea84714ba9f8ac3c2a319db, type: 2}
+    amount: 150
+  - type: 0
+    item: {fileID: 11400000, guid: 4e257d944e7785e47acce4c766bf625c, type: 2}
+    amount: 100
+  - type: 0
+    item: {fileID: 11400000, guid: 261d1e2d0e5349c4cbe692bae216af34, type: 2}
+    amount: 50
+  - type: 0
+    item: {fileID: 11400000, guid: 1479966ad438517408076f34dc5668be, type: 2}
+    amount: 50

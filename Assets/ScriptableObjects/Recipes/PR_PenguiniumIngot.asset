@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_PenguiniumIngot
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0002
+  craftPlanUuid: e1de6959-ccae-43ad-97f4-69e48120e5a0
+  description: 
+  tier: 4
+  unlockMilestone: {fileID: 11400000, guid: f0fc8a39e03fd9f47bb2a7e6c7e071c1, type: 2}
+  recipeName: "\uD3AD\uADC0\uB284 \uC8FC\uAD34"
+  category: 0
+  inputs: []
+  outputs:
+  - item: {fileID: 11400000, guid: c6f949a09abc0b74189734e615da3c32, type: 2}
+    amount: 1
+  processingTime: 1
+  building: {fileID: 11400000, guid: 789cbaefedb708e499b69705f4839bb6, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 127233e197ca84149a2fe00122c093fb, type: 3}
+  m_Name: MS_BasicEnvironmentalProtectionTechnology
+  m_EditorClassIdentifier: Assembly-CSharp::MilestoneDefinition
+  m_ID: 
+  craftPlanUuid: 351aeb49-a1ba-4e28-aa9e-34e1e441ff00
+  description: "T1-5. \uD658\uACBD \uAC1C\uCC99 \uAE30\uC220 \uD574\uAE08. \uC694\uAD6C
+    \uC7AC\uB8CC\uB294 1\uCC28 \uBC38\uB7F0\uC2F1\uC548."
+  milestoneName: "\uAE30\uCD08 \uD658\uACBD \uBC29\uD638 \uAE30\uC220"
+  tier: 1
+  subTier: 5
+  isTierEntry: 0
+  unlockedByDefault: 0
+  parent: {fileID: 0}
+  prerequisites:
+  - {fileID: 11400000, guid: 893fe83b34aa3444497baf1e36a53fc1, type: 2}
+  requirements:
+  - type: 0
+    item: {fileID: 11400000, guid: 88466c2d5607db34bb1e4202ebed8b78, type: 2}
+    amount: 50
+  - type: 0
+    item: {fileID: 11400000, guid: 9f44eb58ad14685448fc0a64500a0653, type: 2}
+    amount: 50
+  - type: 0
+    item: {fileID: 11400000, guid: e63c0957731b43f4d903685bce54a85c, type: 2}
+    amount: 100

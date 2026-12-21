@@ -32,6 +32,8 @@ public abstract class BuildingDefinition : UnlockableDefinition
     public override string DisplayName => buildingName;
     public string BuildingName => buildingName;
     public GameObject BuildingPrefab => buildingPrefab;
+    // 병합기와 분배기도 Conveyor로 운송하지만 포트는 건물 정의에 고정된다.
+    public bool UsesConveyorPath => this is LogisticsBuildingDefinition { Type: LogisticsType.Conveyor };
     public GameObject PreviewPrefab => previewPrefab;
     public Vector2Int Size => size;
     public Sprite Icon => icon;
@@ -95,7 +97,12 @@ public abstract class BuildingDefinition : UnlockableDefinition
         if (error != null) return false;
 
         // 기존 벨트 경로는 1×1 직선 포트를 기준으로 시작한 뒤 코너를 결정한다.
-        if (buildingPrefab != null && buildingPrefab.TryGetComponent<Conveyor>(out _) &&
+        if (UsesConveyorPath && buildingPrefab != null && !buildingPrefab.TryGetComponent<Conveyor>(out _))
+        {
+            error = "컨베이어 벨트 프리팹에는 Conveyor 컴포넌트가 필요합니다.";
+            return false;
+        }
+        if (UsesConveyorPath &&
             (size != Vector2Int.one || InputPorts.Count != 1 || OutputPorts.Count != 1 ||
              InputPorts[0].Direction != GridDirection.West || OutputPorts[0].Direction != GridDirection.East))
         {

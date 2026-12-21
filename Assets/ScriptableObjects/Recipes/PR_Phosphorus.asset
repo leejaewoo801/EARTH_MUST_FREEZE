@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_Phosphorus
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0018
+  craftPlanUuid: d8da31c8-b039-4d45-8d30-b039adace8a2
+  description: 
+  tier: 2
+  unlockMilestone: {fileID: 11400000, guid: 536292da7fe000e44b1852e85fdf190d, type: 2}
+  recipeName: "\uC778"
+  category: 3
+  inputs:
+  - item: {fileID: 11400000, guid: f0b57894ed3216148b7c652d939dff61, type: 2}
+    amount: 10
+  outputs:
+  - item: {fileID: 11400000, guid: 791c0e4e826d1074ab0f217d70086700, type: 2}
+    amount: 1
+  processingTime: 15
+  building: {fileID: 11400000, guid: 93ec65c5eb370f64abd52d2fa3c90883, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

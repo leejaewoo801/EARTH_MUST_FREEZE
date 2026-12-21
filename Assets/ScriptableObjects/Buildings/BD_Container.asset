@@ -31,7 +31,7 @@ MonoBehaviour:
     \uC785\uCD9C\uACE0 \uC18D\uB3C4\uB294 \uAC01\uAC01 \uC5F0\uACB0\uB41C \uCEE8\uBCA0\uC774\uC5B4\uC758
     \uC6B4\uC1A1 \uC18D\uB3C4\uB97C \uB530\uB978\uB2E4."
   tier: 0
-  unlockMilestone: {fileID: 0}
+  unlockMilestone: {fileID: 11400000, guid: cd7d27ada7e7e3941995b2e1b5a6e341, type: 2}
   category: 8
   buildingName: "\uCEE8\uD14C\uC774\uB108"
   buildingPrefab: {fileID: 8954072414541697099, guid: f16d82c6fce3543469d123ef67320a2b, type: 3}

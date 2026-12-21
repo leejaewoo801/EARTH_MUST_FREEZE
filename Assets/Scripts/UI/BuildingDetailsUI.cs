@@ -291,6 +291,12 @@ public sealed class BuildingDetailsUI : MonoBehaviour
         outputName.text = NameOf(outgoing);
         outputCount.text = $"{outputAmount:N0} / {outputMax:N0}";
         outputCaption.text = miner != null ? "채굴 자원 / 출력 보관" : conveyor != null ? "운송 중인 아이템" : "출력 보관";
+        if (processor != null && !processor.Definition.UsesOutputPorts)
+        {
+            outputCaption.text = "완성품 / 내부 보관";
+            metricCaption.text = "제작 시간";
+            metric.text = processor.Recipe != null ? $"{processor.Recipe.ProcessingTime:0.##}초" : "—";
+        }
         outputSlot.SetItem(outgoing, outputAmount, outputMax);
         progress.fillAmount = processor != null ? processor.ProcessingProgress : conveyor != null ? conveyor.TransferProgress : miner != null ? miner.Progress : 0f;
         if (progressTrack != null)

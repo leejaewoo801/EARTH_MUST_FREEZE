@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_CryogenicInsulationPenguiniumReinforced
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0082
+  craftPlanUuid: 9dfc21a8-ad9b-4906-b927-72620c677b18
+  description: "\uD3AD\uADC0\uB284\uC744 \uC774\uC6A9\uD55C \uACE0\uD6A8\uC728 \uB300\uCCB4
+    \uC81C\uC791\uBC95. \uAE30\uC874 \uC81C\uC791\uBC95\uC740 \uC720\uC9C0\uD55C\uB2E4."
+  tier: 4
+  unlockMilestone: {fileID: 11400000, guid: f0fc8a39e03fd9f47bb2a7e6c7e071c1, type: 2}
+  recipeName: "\uADF9\uC800\uC628 \uB2E8\uC5F4\uC7AC (\uD3AD\uADC0\uB284 \uBCF4\uAC15)"
+  category: 6
+  inputs:
+  - item: {fileID: 11400000, guid: cfcf1ba1b6ad17345aa72fbe6ad798ee, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: 88466c2d5607db34bb1e4202ebed8b78, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: c6f949a09abc0b74189734e615da3c32, type: 2}
+    amount: 1
+  outputs:
+  - item: {fileID: 11400000, guid: f83b03faac8a22d44a4be1fc3f82fa40, type: 2}
+    amount: 3
+  processingTime: 5
+  building: {fileID: 11400000, guid: 102cd2068021d6d44889edc75adb1a6b, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

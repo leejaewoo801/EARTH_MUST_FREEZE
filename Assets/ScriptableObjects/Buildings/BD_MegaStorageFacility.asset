@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8928a111a1293ec439611deddd5680fe, type: 3}
+  m_Name: BD_MegaStorageFacility
+  m_EditorClassIdentifier: Assembly-CSharp::StorageBuildingDefinition
+  m_ID: BLD-0027
+  craftPlanUuid: 786cd00d-921e-427c-903f-59979a0baf11
+  description: "\uD654\uBB3C \uB124\uD2B8\uC6CC\uD06C\uC5D0 \uC5F0\uACB0\uB418\uC5B4
+    \uD65C\uC131\uD654\uB418\uBA74 \uC8FC \uC778\uBCA4\uD1A0\uB9AC \uCD5C\uB300 \uC6A9\uB7C9\uC744
+    40,000\uAC1C \uC99D\uAC00\uC2DC\uD0A8\uB2E4(\uC77C\uBC18 \uC800\uC7A5\uC18C\uC758
+    4\uBC30). \uC77C\uBC18 \uC800\uC7A5\uC18C\uBCF4\uB2E4 \uD070 \uBA74\uC801\uC744
+    \uCC28\uC9C0\uD558\uC9C0\uB9CC \uACF5\uAC04 \uD6A8\uC728\uC774 \uB192\uC740 \uC0C1\uC704
+    \uAC74\uBB3C. \uC77C\uBC18 \uC800\uC7A5\uC18C\uC640 \uB3D9\uC77C\uD55C \uC5F0\uACB0
+    \uBC0F \uC6A9\uB7C9 \uAC10\uC18C \uADDC\uCE59\uC744 \uC801\uC6A9\uD55C\uB2E4.
+    \uB3C5\uB9BD \uC800\uC7A5 \uACF5\uAC04 \uBC0F \uCEE8\uBCA0\uC774\uC5B4 \uC9C1\uC811
+    \uC5F0\uACB0 \uC5C6\uC74C. \uCCA0\uAC70 \uB610\uB294 \uC5F0\uACB0 \uB2E8\uC808
+    \uC2DC \uAE30\uC874 \uC544\uC774\uD15C\uC740 \uBCF4\uC874\uD558\uBA70, \uC6A9\uB7C9
+    \uCD08\uACFC \uC0C1\uD0DC\uC5D0\uC11C\uB294 \uCD94\uAC00 \uC785\uACE0\uB97C \uC911\uB2E8\uD55C\uB2E4."
+  tier: 3
+  unlockMilestone: {fileID: 11400000, guid: f12c4d3daa5036245a05d6b337d381ff, type: 2}
+  category: 8
+  buildingName: "\uCD08\uB300\uD615 \uC800\uC7A5\uC18C"
+  buildingPrefab: {fileID: 5060030148578743416, guid: f0400becdc64b5d4c90aa51ec8f311ee, type: 3}
+  previewPrefab: {fileID: 5060030148578743416, guid: f0400becdc64b5d4c90aa51ec8f311ee, type: 3}
+  size: {x: 4, y: 4}
+  icon: {fileID: 0}
+  constructionCosts:
+  - item: {fileID: 11400000, guid: f3f3b161946061c4697f784a42afd61e, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: 017c3123b5e2a5443a9563a3a441c43c, type: 2}
+    amount: 30
+  - item: {fileID: 11400000, guid: 9f44eb58ad14685448fc0a64500a0653, type: 2}
+    amount: 15
+  playerBuildable: 1
+  limitWorldCount: 0
+  maxWorldCount: 1
+  limitNewConstruction: 1
+  penalizeExistingFacilities: 0
+  inputPorts: []
+  outputPorts: []
+  logisticsType: 8
+  baseTransportPerMinute: 60
+  requiresCargoNetwork: 1
+  canConnectCargoNetwork: 1
+  canRelayCargo: 0
+  addedInventoryCapacity: 40000
+  storageType: 1
+  capacity: 10
+  maxItemsPerSlot: 100

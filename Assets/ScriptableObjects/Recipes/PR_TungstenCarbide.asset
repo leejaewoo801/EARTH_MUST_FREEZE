@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_TungstenCarbide
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0039
+  craftPlanUuid: b04842c8-2cf8-4744-92b0-7525dcc8ee21
+  description: 
+  tier: 2
+  unlockMilestone: {fileID: 11400000, guid: 850e9e15e4974824a80243a1b6d3ac57, type: 2}
+  recipeName: "\uD0C4\uD654 \uD145\uC2A4\uD150"
+  category: 7
+  inputs:
+  - item: {fileID: 11400000, guid: b75fb8389302fe242924ba7e94f5aa5e, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: 4e257d944e7785e47acce4c766bf625c, type: 2}
+    amount: 1
+  outputs:
+  - item: {fileID: 11400000, guid: 9fef345fff7951149b012f9c750bb77b, type: 2}
+    amount: 1
+  processingTime: 10
+  building: {fileID: 11400000, guid: 942cec3f2963ff94e82d1695cf032527, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

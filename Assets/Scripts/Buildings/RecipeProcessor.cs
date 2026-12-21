@@ -146,7 +146,7 @@ public sealed class RecipeProcessor : ItemReceiver
         {
             Slot slot = slots[i];
             if (slot.recipe == null) continue;
-            if (!slot.output.IsEmpty)
+            if (building.HasOutput && !slot.output.IsEmpty)
                 building.TryPushOne(slot.output, outputIndex: Definition.RecipePerOutput ? i : -1);
             Advance(slot, Time.deltaTime);
         }

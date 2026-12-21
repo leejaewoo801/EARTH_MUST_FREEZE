@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c145dab609efc24c8d7748e07bd2cb0, type: 3}
+  m_Name: RS_Penguinum
+  m_EditorClassIdentifier: Assembly-CSharp::ResourceDefinition
+  resourceName: "\uD3AD\uADC0\uB284"
+  extractedItem: {fileID: 11400000, guid: c6f949a09abc0b74189734e615da3c32, type: 2}

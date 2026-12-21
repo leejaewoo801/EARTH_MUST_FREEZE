@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25090024bcdd3a74ea9edd471f57ab52, type: 3}
+  m_Name: BD_IntegratedManufacturingPlatform
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingBuildingDefinition
+  m_ID: BLD-9999
+  craftPlanUuid: 8a96a0ee-7b03-42f9-a21b-bd975a14cc5a
+  description: 
+  tier: 7
+  unlockMilestone: {fileID: 11400000, guid: 44745b8fb7256e34c95daf3617f20a95, type: 2}
+  category: 6
+  buildingName: "\uC885\uD569 \uC81C\uC870 \uD50C\uB7AB\uD3FC"
+  buildingPrefab: {fileID: 5060030148578743416, guid: 47a69c4efe92a84429e864f74e2a8bae, type: 3}
+  previewPrefab: {fileID: 5060030148578743416, guid: 47a69c4efe92a84429e864f74e2a8bae, type: 3}
+  size: {x: 6, y: 6}
+  icon: {fileID: 0}
+  constructionCosts:
+  - item: {fileID: 11400000, guid: f3f3b161946061c4697f784a42afd61e, type: 2}
+    amount: 50
+  - item: {fileID: 11400000, guid: c6a94425d42826e4a9ce5a9677c0663d, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: 7ab2eee469a4f044b9fe0c6efc459f0b, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: 5fa62fc265aec0347beb446932774a72, type: 2}
+    amount: 2
+  playerBuildable: 1
+  limitWorldCount: 0
+  maxWorldCount: 1
+  limitNewConstruction: 1
+  penalizeExistingFacilities: 1
+  inputPorts:
+  - localCell:
+      x: 0
+      z: 2
+    direction: 2
+  - localCell:
+      x: 3
+      z: 0
+    direction: 1
+  - localCell:
+      x: 5
+      z: 3
+    direction: 0
+  - localCell:
+      x: 2
+      z: 5
+    direction: 3
+  outputPorts: []
+  supportedRecipes:
+  - {fileID: 11400000, guid: 610eb55003e390c4299f3bab12547777, type: 2}
+  recipe: {fileID: 0}
+  storeOutputInternally: 1
+  recipePerOutput: 0

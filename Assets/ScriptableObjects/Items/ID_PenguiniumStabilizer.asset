@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e0c4c66bb3d39e428f3948646731c10, type: 3}
+  m_Name: ID_PenguiniumStabilizer
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  m_ID: ITM-0092
+  craftPlanUuid: 24d07f73-c1fa-43dc-ad95-a77f64eb2b09
+  description: "\uD658\uACBD \uC548\uC815\uD654 \uC7A5\uCE58\uC5D0\uC11C \uC9C0\uC18D
+    \uC18C\uBE44\uD558\uB294 \uD3AD\uADC0\uB284 \uAE30\uBC18 \uC548\uC815\uD654\uC81C.
+    \uAE30\uC874 \uBA85\uCE6D: \uD658\uACBD \uC548\uC815\uD654 \uCD09\uB9E4."
+  tier: 4
+  unlockMilestone: {fileID: 11400000, guid: 478584f8864d6a345b60cf11596c4af4, type: 2}
+  category: 3
+  itemName: "\uD3AD\uADC0\uB284 \uC548\uC815\uD654\uC81C"
+  icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 294950449111335063, guid: 7bb4a1fb89a9a314c833d1e63008e10a, type: 3}
+  maxStack: 100
+  tags: []
+  defaultRecipe: {fileID: 11400000, guid: 17dff16805e723d4fbed2a56185fb92a, type: 2}
+  raw: 0

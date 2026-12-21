@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_PlanetaryObservationUnit
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0058
+  craftPlanUuid: 7b30281f-add6-4b07-8a1e-f68533d71240
+  description: 
+  tier: 4
+  unlockMilestone: {fileID: 11400000, guid: 7c3b842da3409d84a8489ae380aa725d, type: 2}
+  recipeName: "\uD589\uC131 \uAD00\uCE21 \uC7A5\uCE58"
+  category: 11
+  inputs:
+  - item: {fileID: 11400000, guid: 6c1cb20ae5bd01548a7310cf68bbc78c, type: 2}
+    amount: 20
+  - item: {fileID: 11400000, guid: 3b26941c056397744b55101e996ca3c3, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: 9076346d3309b994fb92a2c28ef824a3, type: 2}
+    amount: 3
+  outputs:
+  - item: {fileID: 11400000, guid: e69b2bcd1720d254b90568dc9937dc22, type: 2}
+    amount: 1
+  processingTime: 60
+  building: {fileID: 11400000, guid: ac0b34594bb993246bd9b83b81593da4, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_StructuralModule
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-1000
+  craftPlanUuid: 2991d523-ec19-4448-8faf-8d28b93416a5
+  description: 
+  tier: 6
+  unlockMilestone: {fileID: 11400000, guid: 0958d3809b5516d4fb28ea2766374b5b, type: 2}
+  recipeName: "\uAD6C\uC870 \uBAA8\uB4C8"
+  category: 11
+  inputs:
+  - item: {fileID: 11400000, guid: 7779e356b5babac44a8eb095f8102faf, type: 2}
+    amount: 100
+  - item: {fileID: 11400000, guid: c6a94425d42826e4a9ce5a9677c0663d, type: 2}
+    amount: 100
+  - item: {fileID: 11400000, guid: 3639f89d693660e46810ad580d27e93e, type: 2}
+    amount: 100
+  outputs:
+  - item: {fileID: 11400000, guid: d1782ff9455736b4490d9258d4709a8e, type: 2}
+    amount: 1
+  processingTime: 100
+  building: {fileID: 11400000, guid: ac0b34594bb993246bd9b83b81593da4, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

@@ -36,6 +36,8 @@ public static class BuildingDefinitionVerification
             trasher = Asset<ItemDefinition>("Items/ID_Trasher");
             ingot = Asset<ItemDefinition>("Items/ID_IronIngot");
             CheckAssets();
+            CheckModels();
+            CheckProductionRecipes();
             CheckRotation();
             CheckWarehouse();
             CheckMachines();
@@ -121,6 +123,135 @@ public static class BuildingDefinitionVerification
             Object.DestroyImmediate(segment);
         }
         manager.ExitCurrentMode();
+    }
+
+    private static void CheckModels()
+    {
+        var buildings = AssetDatabase.FindAssets("t:BuildingDefinition", new[] { "Assets/ScriptableObjects/Buildings" })
+            .Select(guid => AssetDatabase.LoadAssetAtPath<BuildingDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
+            .ToDictionary(d => d.ID);
+        // 바닥, 벽, 기둥(BLD-0036~0038)은 건설 구조물로 별도 관리한다.
+        foreach (int id in Enumerable.Range(1, 35).Concat(new[] { 39, 40, 9999 }))
+        {
+            var d = buildings[$"BLD-{id:0000}"];
+            Check(d.BuildingPrefab && d.PreviewPrefab && d.GetValidationError() == null, d.ID + " 모델 연결");
+            manager.EnterBuildMode(d);
+            Check(manager.IsBuildMode == (id != 22), d.ID + " 직접 건설 가능 여부");
+            Check(Field<bool>(manager, "selectedConveyor") == (id == 19), d.ID + " 벨트 경로 모드");
+            if (manager.IsBuildMode) Call(manager, "GetPreview", 0);
+            manager.ExitCurrentMode();
+
+            for (int turn = 0; turn < 4; turn++)
+            {
+                var building = Place(d, new GridPosition(5, 5), turn);
+                var markers = building.GetComponentsInChildren<Transform>(true);
+                if (d is ProcessingBuildingDefinition processing)
+                    Check(building.GetComponent<RecipeProcessor>().SlotCount == (processing.RecipePerOutput ? d.OutputPorts.Count : 1),
+                        d.ID + " 제작 슬롯");
+                else Check(!building.TryGetComponent<RecipeProcessor>(out _), d.ID + " 비가공 건물");
+                if (turn == 0)
+                {
+                    details.SelectBuilding(building);
+                    Check(details.IsOpen && details.SelectedBuilding == building, d.ID + " 시설 정보");
+                    details.ClearSelection();
+                }
+                CheckPorts("Input", building.InputPortCount, building.GetInputPort);
+                CheckPorts("Output", building.OutputPortCount, building.GetOutputPort);
+                Object.DestroyImmediate(building.gameObject);
+
+                void CheckPorts(string prefix, int count, Func<int, PlacedBuildingPort> getPort)
+                {
+                    if (d is LogisticsBuildingDefinition && d is not StorageBuildingDefinition) prefix += "Point";
+                    for (int i = 0; i < count; i++)
+                    {
+                        string name = count == 1 ? prefix : $"{prefix}_{i + 1}";
+                        var port = getPort(i);
+                        Vector3 point;
+                        if (d is StorageBuildingDefinition { IsContainer: true })
+                        {
+                            // 컨테이너는 하나의 메시가 양쪽 입출구를 가로지른다.
+                            var through = markers.Single(t => t.name == "Input");
+                            point = through.TransformPoint(Vector3.right * (prefix == "Input" ? -0.5f : 0.5f));
+                        }
+                        else point = markers.Single(t => t.name.Equals(name, StringComparison.OrdinalIgnoreCase)).position;
+                        Vector3 offset = point - grid.GetCellCenterWorldPosition(port.Cell);
+                        offset.y = 0;
+                        Vector3 direction = ConveyorGeometry.ToVector(port.Direction);
+                        // 6×6 플랫폼은 각 면 중앙의 두 칸 사이에 포트가 있다.
+                        float tolerance = id == 9999 ? 0.501f : 0.001f;
+                        Check(Vector3.Dot(offset, direction) > 0 && Vector3.Cross(offset, direction).magnitude < tolerance,
+                            $"{d.ID} {turn * 90}도 {name} 모델과 포트 방향");
+                    }
+                }
+            }
+        }
+    }
+
+    private static void CheckProductionRecipes()
+    {
+        var recipes = AssetDatabase.FindAssets("t:ProcessingRecipeDefinition", new[] { "Assets/ScriptableObjects/Recipes" })
+            .Select(guid => AssetDatabase.LoadAssetAtPath<ProcessingRecipeDefinition>(AssetDatabase.GUIDToAssetPath(guid)))
+            .ToDictionary(r => r.ID);
+        var origin = new GridPosition(5, 5);
+        foreach (var (vein, code) in new[] { ("Trasher", "RCP-0001"), ("Penguinum", "RCP-0002") })
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Prefabs/Resources/PF_{vein}Vein.prefab");
+            var node = Object.Instantiate(prefab, root.transform).GetComponent<ResourceNode>();
+            node.Initialize(grid, origin);
+            Call(node, "Start");
+            var d = recipes[code].Building;
+            Check(grid.CanPlaceBuilding(origin, d.Size, d, out var found) && found == node, vein + " 광맥 배치");
+            var miner = Place(d, origin, 0, node).GetComponent<Miner>();
+            Check(miner.Recipe == recipes[code] && miner.OutputItem == node.Definition.ExtractedItem, vein + " 자동 선택");
+            Set(miner, "elapsed", miner.Recipe.ProcessingTime);
+            Call(miner, "Update");
+            Check(miner.StoredAmount == miner.Recipe.OutputAmount, vein + " 채굴");
+            Object.DestroyImmediate(miner.gameObject);
+            Object.DestroyImmediate(node.gameObject);
+        }
+
+        foreach (var recipe in recipes.Values.Where(r => r.Category != RecipeCategory.Mining))
+        {
+            bool platform = recipe.ID == "RCP-1004";
+            for (int turn = 0; turn < (platform ? 4 : 1); turn++)
+            {
+                var d = recipe.Building;
+                Check(d.SupportsRecipe(recipe) && recipe.CanProcess, recipe.ID + " 제작법 연결");
+                var building = Place(d, origin, turn);
+                var machine = building.GetComponent<RecipeProcessor>();
+                if (platform)
+                {
+                    Check(d.ID == "BLD-9999" && building.InputPortCount == 4 && !building.HasOutput &&
+                        machine.SlotCount == 1, "종합 제조 플랫폼 4입력, 내부 보관");
+                    details.SelectBuilding(building);
+                    Check(!Field<TMPro.TMP_Text>(details, "ports").text.Contains("출력"), "가상 출력 포트 없음");
+                    void Select(string name) => details.GetComponentsInChildren<UnityEngine.UI.Button>()
+                        .Single(b => b.name == name).onClick.Invoke();
+                    Select("RecipeSlot1");
+                    Select("RecipeOption1");
+                    Check(machine.Recipe == recipe, "시설 정보에서 P.A.C.T.E.R. 선택");
+                }
+                else Check(machine.TrySelectRecipe(0, recipe), recipe.ID + " 선택");
+                for (int i = 0; i < recipe.Inputs.Count; i++)
+                {
+                    var input = recipe.Inputs[i];
+                    var cell = building.GetInputPort(i).AdjacentCell;
+                    Check(machine.TryReceive(input.Item, input.Amount, cell) == input.Amount, recipe.ID + " 재료 입고");
+                }
+                // 실제 제작 시간과 에셋을 바꾸지 않고 해당 시간만큼 한 번 진행한다.
+                Call(machine, "Advance", Field<Array>(machine, "slots").GetValue(0), recipe.ProcessingTime);
+                Check(machine.Inputs.All(b => b.IsEmpty) && machine.GetOutput(0).Item == recipe.OutputItem &&
+                    machine.OutputAmount == recipe.OutputAmount, recipe.ID + " 재료 소모 및 생산");
+                if (platform)
+                {
+                    Call(machine, "Update");
+                    Check(machine.OutputAmount == 1 && Field<TMPro.TMP_Text>(details, "outputCaption").text.Contains("내부 보관"),
+                        "완성품 내부 보관");
+                    details.ClearSelection();
+                }
+                Object.DestroyImmediate(building.gameObject);
+            }
+        }
     }
 
     private static void CheckRotation()
@@ -244,7 +375,7 @@ public static class BuildingDefinitionVerification
         node.Initialize(grid, pos);
         // 한 프레임 안에서 실행하는 검사이므로 다음 프레임에 일어날 노드 등록을 먼저 실행한다.
         Call(node, "Start");
-        Check(grid.CanPlaceBuilding(pos, miner.Size, miner, out var found) && found == node, "트래셔 노드에만 배치 허용");
+        Check(grid.CanPlaceBuilding(pos, miner.Size, miner, out var found) && found == node, "트래셔 노드에 배치 허용");
         var source = Place(miner, pos, 1, node);
         var separator = Copy<ProcessingBuildingDefinition>("MetalSeparatorMk1");
         Set(separator, "size", new Vector2Int(2, 2));

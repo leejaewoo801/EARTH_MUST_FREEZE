@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_Stator
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0062
+  craftPlanUuid: 249a863f-5873-4828-b9b7-19cf81061e3a
+  description: 
+  tier: 4
+  unlockMilestone: {fileID: 11400000, guid: 1d8ea2db0e2b34b41bd257692d07d5af, type: 2}
+  recipeName: "\uACE0\uC815\uC790"
+  category: 8
+  inputs:
+  - item: {fileID: 11400000, guid: dc6c10328ab23d54c90d1b03f5598a74, type: 2}
+    amount: 30
+  - item: {fileID: 11400000, guid: 93cabba3d1c681a4b880560d36bbb092, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: 36b8e1fcf67829a4590a4960661d9418, type: 2}
+    amount: 2
+  outputs:
+  - item: {fileID: 11400000, guid: 082246806b0baae488e7c996e7297994, type: 2}
+    amount: 1
+  processingTime: 30
+  building: {fileID: 11400000, guid: db805d0f979d8d64483fb50590145d3d, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

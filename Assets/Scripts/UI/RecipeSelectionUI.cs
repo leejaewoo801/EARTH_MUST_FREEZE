@@ -97,8 +97,12 @@ public sealed class RecipeSelectionUI : MonoBehaviour
             var row = slotRows[i];
             row.button.gameObject.SetActive(i < processor.SlotCount);
             if (i >= processor.SlotCount) continue;
-            var cell = building.GetOutputPort(i).Cell;
-            row.label.text = definition.RecipePerOutput ? $"출력 {i + 1}   ({cell.x:00}, {cell.z:00})" : "제작법";
+            if (definition.RecipePerOutput)
+            {
+                var cell = building.GetOutputPort(i).Cell;
+                row.label.text = $"출력 {i + 1}   ({cell.x:00}, {cell.z:00})";
+            }
+            else row.label.text = "제작법";
         }
         RefreshSlots();
     }
@@ -125,7 +129,7 @@ public sealed class RecipeSelectionUI : MonoBehaviour
     {
         if (IsPicking) return;
         Transform output = null;
-        if (processor != null && slot >= 0 && slot < processor.SlotCount)
+        if (processor != null && processor.Definition.UsesOutputPorts && slot >= 0 && slot < processor.SlotCount)
         {
             string path = processor.Definition.RecipePerOutput ? $"Model/Output_{slot + 1}" : "Model/Output";
             output = processor.transform.Find(path);

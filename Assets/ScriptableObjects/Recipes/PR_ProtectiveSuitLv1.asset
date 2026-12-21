@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_ProtectiveSuitLv1
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0083
+  craftPlanUuid: de35ab69-2f74-4928-aa9b-8f54c6819561
+  description: "\uC2E0\uADDC \uC81C\uC791\uBC95 1\uCC28 \uBC38\uB7F0\uC2F1\uC548."
+  tier: 1
+  unlockMilestone: {fileID: 11400000, guid: 251f841f68de43c40a3eb7ad4adf7a1d, type: 2}
+  recipeName: "\uBC29\uD638\uBCF5 Lv.1"
+  category: 8
+  inputs:
+  - item: {fileID: 11400000, guid: 88466c2d5607db34bb1e4202ebed8b78, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: 9f44eb58ad14685448fc0a64500a0653, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: e63c0957731b43f4d903685bce54a85c, type: 2}
+    amount: 5
+  outputs:
+  - item: {fileID: 11400000, guid: a5331793a36a6a74d8eef137a10c92ca, type: 2}
+    amount: 1
+  processingTime: 20
+  building: {fileID: 11400000, guid: db805d0f979d8d64483fb50590145d3d, type: 2}
+  isDefault: 1
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

@@ -1,0 +1,42 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 127233e197ca84149a2fe00122c093fb, type: 3}
+  m_Name: MS_PrecisionEngineering
+  m_EditorClassIdentifier: Assembly-CSharp::MilestoneDefinition
+  m_ID: 
+  craftPlanUuid: 4c1920ff-4b03-4721-8558-8edd0c36b527
+  description: 
+  milestoneName: "\uC815\uBC00 \uACF5\uD559"
+  tier: 2
+  subTier: 0
+  isTierEntry: 1
+  unlockedByDefault: 0
+  parent: {fileID: 0}
+  prerequisites:
+  - {fileID: 11400000, guid: d825344d90bf3b348a1657dd36c8e102, type: 2}
+  - {fileID: 11400000, guid: e7ab2062cccacbe48833e4f25f47051b, type: 2}
+  - {fileID: 11400000, guid: 8d54a5fc5d4a9af47b37b4f65ff60c22, type: 2}
+  - {fileID: 11400000, guid: 893fe83b34aa3444497baf1e36a53fc1, type: 2}
+  - {fileID: 11400000, guid: 251f841f68de43c40a3eb7ad4adf7a1d, type: 2}
+  requirements:
+  - type: 0
+    item: {fileID: 11400000, guid: 017c3123b5e2a5443a9563a3a441c43c, type: 2}
+    amount: 200
+  - type: 0
+    item: {fileID: 11400000, guid: 70aa05cd260dd3045a3bc8e419791c69, type: 2}
+    amount: 50
+  - type: 0
+    item: {fileID: 11400000, guid: c30d414e5653ee6459204f58dd7bf17e, type: 2}
+    amount: 100
+  - type: 0
+    item: {fileID: 11400000, guid: 343d590f7f9595143b23e4587777f1b3, type: 2}
+    amount: 300

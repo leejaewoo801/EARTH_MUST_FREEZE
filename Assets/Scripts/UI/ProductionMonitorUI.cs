@@ -44,7 +44,8 @@ public class ProductionMonitorUI : MonoBehaviour
                 {
                     var recipe = processor.GetRecipe(i);
                     if (recipe == null) continue;
-                    builder.AppendLine($"  출력 {i + 1}  {recipe.OutputItem.ItemName} {processor.GetOutput(i).Amount}/{recipe.OutputItem.MaxStack}  진행 {processor.GetProgress(i):P0}");
+                    string label = building.HasOutput ? $"출력 {i + 1}" : "내부 보관";
+                    builder.AppendLine($"  {label}  {recipe.OutputItem.ItemName} {processor.GetOutput(i).Amount}/{recipe.OutputItem.MaxStack}  진행 {processor.GetProgress(i):P0}");
                 }
             }
             else if (building.TryGetComponent(out ItemContainer container))

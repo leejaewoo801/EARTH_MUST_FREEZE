@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_Ceramic
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0027
+  craftPlanUuid: 78b572cd-7d50-4bfa-bf19-19eeabd13379
+  description: 
+  tier: 2
+  unlockMilestone: {fileID: 11400000, guid: 536292da7fe000e44b1852e85fdf190d, type: 2}
+  recipeName: "\uC138\uB77C\uBBF9"
+  category: 5
+  inputs:
+  - item: {fileID: 11400000, guid: 919658bc011529e4cb604f75e4acf343, type: 2}
+    amount: 2
+  outputs:
+  - item: {fileID: 11400000, guid: cfcf1ba1b6ad17345aa72fbe6ad798ee, type: 2}
+    amount: 1
+  processingTime: 5
+  building: {fileID: 11400000, guid: 4b360f88feac5da4eacab1a21d573e81, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

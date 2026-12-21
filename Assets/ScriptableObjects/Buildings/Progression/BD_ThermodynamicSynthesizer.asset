@@ -16,11 +16,11 @@ MonoBehaviour:
   craftPlanUuid: 124c7196-26a3-44a0-81d0-3bf19e1cfd7d
   description: 
   tier: 5
-  unlockMilestone: {fileID: 0}
+  unlockMilestone: {fileID: 11400000, guid: 26ddeb39c74c369419990ae00a9c95fb, type: 2}
   category: 6
   buildingName: "\uC5F4\uC5ED\uD559 \uD569\uC131\uAE30"
-  buildingPrefab: {fileID: 0}
-  previewPrefab: {fileID: 0}
+  buildingPrefab: {fileID: 5060030148578743416, guid: 51173f49578b7e04cacdb124f0784b4a, type: 3}
+  previewPrefab: {fileID: 5060030148578743416, guid: 51173f49578b7e04cacdb124f0784b4a, type: 3}
   size: {x: 4, y: 3}
   icon: {fileID: 0}
   constructionCosts:
@@ -30,7 +30,7 @@ MonoBehaviour:
     amount: 2
   - item: {fileID: 11400000, guid: 851c7a3155e21714891779dd5a60efaf, type: 2}
     amount: 2
-  playerBuildable: 0
+  playerBuildable: 1
   limitWorldCount: 0
   maxWorldCount: 1
   limitNewConstruction: 1
@@ -53,6 +53,11 @@ MonoBehaviour:
       x: 3
       z: 1
     direction: 0
-  supportedRecipes: []
+  supportedRecipes:
+  - {fileID: 11400000, guid: 531ecd0d67c128644a96420f1bf4dac7, type: 2}
+  - {fileID: 11400000, guid: 17805fb1905cf4f46a047dfff325bfcf, type: 2}
+  - {fileID: 11400000, guid: 178f8355ed8977b4da76088482907286, type: 2}
+  - {fileID: 11400000, guid: 20e6db1808f8a65419e396e785cc453f, type: 2}
   recipe: {fileID: 0}
+  storeOutputInternally: 0
   recipePerOutput: 0

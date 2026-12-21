@@ -19,11 +19,11 @@ MonoBehaviour:
     \uB0A9\uD488 \uD6C4 \uC218\uB3D9 \uC2B9\uC778. \uAE30\uC874 \uC2DC\uC124 \uC791\uB3D9\uC740
     \uD658\uACBD \uD398\uB110\uD2F0 \uBA74\uC5ED."
   tier: 4
-  unlockMilestone: {fileID: 0}
+  unlockMilestone: {fileID: 11400000, guid: 478584f8864d6a345b60cf11596c4af4, type: 2}
   category: 11
   buildingName: "\uD658\uACBD \uACF5\uD559 \uC13C\uD130"
-  buildingPrefab: {fileID: 0}
-  previewPrefab: {fileID: 0}
+  buildingPrefab: {fileID: 5060030148578743416, guid: 1d086ba54745b424293a8d0fc7d3b230, type: 3}
+  previewPrefab: {fileID: 5060030148578743416, guid: 1d086ba54745b424293a8d0fc7d3b230, type: 3}
   size: {x: 5, y: 5}
   icon: {fileID: 0}
   constructionCosts:
@@ -33,7 +33,7 @@ MonoBehaviour:
     amount: 30
   - item: {fileID: 11400000, guid: c6f949a09abc0b74189734e615da3c32, type: 2}
     amount: 50
-  playerBuildable: 0
+  playerBuildable: 1
   limitWorldCount: 1
   maxWorldCount: 1
   limitNewConstruction: 1

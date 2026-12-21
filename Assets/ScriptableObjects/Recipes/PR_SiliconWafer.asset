@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_SiliconWafer
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0025
+  craftPlanUuid: 0a5c5c1a-bf1d-4fdf-9343-9ac6188f7677
+  description: 
+  tier: 3
+  unlockMilestone: {fileID: 11400000, guid: 1977af3cd4967f6478167956ed262e66, type: 2}
+  recipeName: "\uC2E4\uB9AC\uCF58 \uC6E8\uC774\uD37C"
+  category: 5
+  inputs:
+  - item: {fileID: 11400000, guid: 69cea22d9fface540bd9dcc781532b82, type: 2}
+    amount: 2
+  outputs:
+  - item: {fileID: 11400000, guid: 65bdba906587b9c45ae089deb7815361, type: 2}
+    amount: 5
+  processingTime: 10
+  building: {fileID: 11400000, guid: 4b360f88feac5da4eacab1a21d573e81, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

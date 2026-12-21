@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7e21ed5e88d32a45b6fca7aa9512868, type: 3}
+  m_Name: BD_Splitter
+  m_EditorClassIdentifier: Assembly-CSharp::LogisticsBuildingDefinition
+  m_ID: BLD-0021
+  craftPlanUuid: 1b764b94-c03f-4b71-984f-3522217bce84
+  description: "\uD55C \uC785\uB825 \uB77C\uC778\uC744 \uC138 \uCD9C\uB825 \uB77C\uC778\uC73C\uB85C
+    \uBD84\uBC30."
+  tier: 0
+  unlockMilestone: {fileID: 11400000, guid: cd7d27ada7e7e3941995b2e1b5a6e341, type: 2}
+  category: 7
+  buildingName: "\uBD84\uBC30\uAE30"
+  buildingPrefab: {fileID: 886940421051700262, guid: f5a5c32ed991f474da8c9321ac49f5d6, type: 3}
+  previewPrefab: {fileID: 886940421051700262, guid: f5a5c32ed991f474da8c9321ac49f5d6, type: 3}
+  size: {x: 1, y: 1}
+  icon: {fileID: 0}
+  constructionCosts:
+  - item: {fileID: 11400000, guid: 93cabba3d1c681a4b880560d36bbb092, type: 2}
+    amount: 1
+  - item: {fileID: 11400000, guid: e0932d37357acce438e2ccafdc52299c, type: 2}
+    amount: 5
+  playerBuildable: 1
+  limitWorldCount: 0
+  maxWorldCount: 1
+  limitNewConstruction: 1
+  penalizeExistingFacilities: 0
+  inputPorts:
+  - localCell:
+      x: 0
+      z: 0
+    direction: 2
+  outputPorts:
+  - localCell:
+      x: 0
+      z: 0
+    direction: 3
+  - localCell:
+      x: 0
+      z: 0
+    direction: 0
+  - localCell:
+      x: 0
+      z: 0
+    direction: 1
+  logisticsType: 3
+  baseTransportPerMinute: 60
+  requiresCargoNetwork: 0
+  canConnectCargoNetwork: 0
+  canRelayCargo: 0
+  addedInventoryCapacity: 20000

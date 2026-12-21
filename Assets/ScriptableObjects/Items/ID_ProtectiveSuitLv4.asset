@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e0c4c66bb3d39e428f3948646731c10, type: 3}
+  m_Name: ID_ProtectiveSuitLv4
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  m_ID: ITM-0089
+  craftPlanUuid: 7cd71077-0cc5-4628-aab0-b7ac78c6e354
+  description: "\uAE30\uBCF8 \uC704\uD5D8\uB3C4 4 \uC774\uD558 \uC9C0\uC0C1 \uC9C0\uC5ED
+    \uAC1C\uBC29 \uC2DC \uC77C\uD68C\uC131 \uB0A9\uD488. \uC7AC\uC9C4\uC785 \uBC0F
+    \uC6B4\uC601 \uC2DC \uCD94\uAC00 \uC18C\uBE44 \uC5C6\uC74C. \uC9C0\uC5ED\uBCC4
+    \uB0A9\uD488\uB7C9 \uBBF8\uC815."
+  tier: 4
+  unlockMilestone: {fileID: 11400000, guid: 478584f8864d6a345b60cf11596c4af4, type: 2}
+  category: 15
+  itemName: "\uBC29\uD638\uBCF5 Lv.4"
+  icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 294950449111335063, guid: 7bb4a1fb89a9a314c833d1e63008e10a, type: 3}
+  maxStack: 100
+  tags: []
+  defaultRecipe: {fileID: 11400000, guid: 962ced9463453f947aa0f33e6b0bcfa6, type: 2}
+  raw: 0

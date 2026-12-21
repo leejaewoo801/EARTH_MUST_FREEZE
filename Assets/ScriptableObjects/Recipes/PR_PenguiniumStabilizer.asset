@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_PenguiniumStabilizer
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0089
+  craftPlanUuid: ce4f7efe-41ac-4d28-b28b-5929af090336
+  description: "\uC2E0\uADDC \uC81C\uC791\uBC95 1\uCC28 \uBC38\uB7F0\uC2F1\uC548."
+  tier: 4
+  unlockMilestone: {fileID: 11400000, guid: 478584f8864d6a345b60cf11596c4af4, type: 2}
+  recipeName: "\uD3AD\uADC0\uB284 \uC548\uC815\uD654\uC81C"
+  category: 6
+  inputs:
+  - item: {fileID: 11400000, guid: c6f949a09abc0b74189734e615da3c32, type: 2}
+    amount: 2
+  - item: {fileID: 11400000, guid: e63c0957731b43f4d903685bce54a85c, type: 2}
+    amount: 5
+  - item: {fileID: 11400000, guid: cfcf1ba1b6ad17345aa72fbe6ad798ee, type: 2}
+    amount: 2
+  outputs:
+  - item: {fileID: 11400000, guid: d9d147ce309394a499be3f8462614501, type: 2}
+    amount: 5
+  processingTime: 15
+  building: {fileID: 11400000, guid: 102cd2068021d6d44889edc75adb1a6b, type: 2}
+  isDefault: 1
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

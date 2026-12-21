@@ -16,7 +16,7 @@ MonoBehaviour:
   craftPlanUuid: af6aee1a-6ef1-49f0-87b7-9b52c8b744f9
   description: 
   tier: 0
-  unlockMilestone: {fileID: 0}
+  unlockMilestone: {fileID: 11400000, guid: cd835c52b7e2f4e45919bc1601b3b23c, type: 2}
   recipeName: "\uAD6C\uB9AC \uC8FC\uAD34"
   category: 1
   inputs:

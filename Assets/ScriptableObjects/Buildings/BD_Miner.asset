@@ -16,7 +16,7 @@ MonoBehaviour:
   craftPlanUuid: ad526b16-c8ad-427d-9db5-4d09ad744535
   description: 
   tier: 0
-  unlockMilestone: {fileID: 0}
+  unlockMilestone: {fileID: 11400000, guid: cd835c52b7e2f4e45919bc1601b3b23c, type: 2}
   category: 0
   buildingName: "\uCC44\uAD74\uAE30"
   buildingPrefab: {fileID: 5060030148578743416, guid: 1906d933410040149b3d1186f7e1bbbc, type: 3}
@@ -35,9 +35,11 @@ MonoBehaviour:
   penalizeExistingFacilities: 1
   requiresResourceNode: 1
   requiredResource: {fileID: 11400000, guid: 42670aa0b6f3bac4faf39afc64c04200, type: 2}
-  additionalResources: []
+  additionalResources:
+  - {fileID: 11400000, guid: 1fb24d183fb607a4e93aeb245035ba78, type: 2}
   supportedRecipes:
   - {fileID: 11400000, guid: 19c4b01f76ece1549860ad9d7917a913, type: 2}
+  - {fileID: 11400000, guid: b5570cea307ba974c824145c047f3125, type: 2}
   outputPorts:
   - localCell:
       x: 0

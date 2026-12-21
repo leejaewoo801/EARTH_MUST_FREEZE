@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_RefrigerantPrecursor
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0029
+  craftPlanUuid: e64f181d-06cb-4f6a-93f2-b3ccc077eef5
+  description: 
+  tier: 5
+  unlockMilestone: {fileID: 11400000, guid: 463a75b7698177e4fb8936a470e82d4c, type: 2}
+  recipeName: "\uB0C9\uB9E4 \uC804\uAD6C\uCCB4"
+  category: 5
+  inputs:
+  - item: {fileID: 11400000, guid: 7d95f34e5b6065d49b7571ee916cd670, type: 2}
+    amount: 2
+  outputs:
+  - item: {fileID: 11400000, guid: 772c189a7e9dec5459c4eb18690f2700, type: 2}
+    amount: 1
+  processingTime: 5
+  building: {fileID: 11400000, guid: 4b360f88feac5da4eacab1a21d573e81, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

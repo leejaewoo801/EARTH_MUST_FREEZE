@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e0c4c66bb3d39e428f3948646731c10, type: 3}
+  m_Name: ID_EnergyControlUnit
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDefinition
+  m_ID: ITM-0046
+  craftPlanUuid: 33428e3b-a9b1-437b-8f35-69ccbc1b3923
+  description: 
+  tier: 5
+  unlockMilestone: {fileID: 11400000, guid: 26ddeb39c74c369419990ae00a9c95fb, type: 2}
+  category: 10
+  itemName: "\uC5D0\uB108\uC9C0 \uC81C\uC5B4 \uC7A5\uCE58"
+  icon: {fileID: 0}
+  worldVisualPrefab: {fileID: 294950449111335063, guid: 7bb4a1fb89a9a314c833d1e63008e10a, type: 3}
+  maxStack: 100
+  tags: []
+  defaultRecipe: {fileID: 0}
+  raw: 1

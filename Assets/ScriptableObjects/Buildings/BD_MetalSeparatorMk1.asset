@@ -16,11 +16,11 @@ MonoBehaviour:
   craftPlanUuid: b92ffada-35ea-4ea3-bd6f-d3a7a1fa4a2b
   description: 
   tier: 0
-  unlockMilestone: {fileID: 0}
+  unlockMilestone: {fileID: 11400000, guid: cd835c52b7e2f4e45919bc1601b3b23c, type: 2}
   category: 1
   buildingName: "\uAE08\uC18D \uBD84\uB9AC\uAE30 mk.1"
   buildingPrefab: {fileID: 5060030148578743416, guid: 6082d70e172653b4eaeaaba8c29b57b4, type: 3}
-  previewPrefab: {fileID: 5060030148578743416, guid: 39758fa97a61cff44a94c993fcd018f7, type: 3}
+  previewPrefab: {fileID: 5060030148578743416, guid: 6082d70e172653b4eaeaaba8c29b57b4, type: 3}
   size: {x: 3, y: 3}
   icon: {fileID: 21300000, guid: fd589141b91d71b4e9a7158508d07963, type: 3}
   constructionCosts:

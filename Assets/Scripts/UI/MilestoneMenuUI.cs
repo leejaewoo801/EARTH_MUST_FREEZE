@@ -51,9 +51,8 @@ public sealed class MilestoneMenuUI : MonoBehaviour
         if (tiers.Length == 0) return;
         unlockedTier = tier;
         unlockedSubTier = subTier;
-        bool inProgress = subTier > 0 && catalog.GetMilestones(tier).Any(m => m.SubTier > subTier);
-        int next = System.Array.FindIndex(tiers, t => t > tier || (inProgress && t == tier));
-        SelectTier(next < 0 ? tiers.Length - 1 : next, false);
+        int index = System.Array.FindLastIndex(tiers, t => t <= unlockedTier);
+        SelectTier(Mathf.Max(0, index), false);
     }
 
     private void BuildStrip()

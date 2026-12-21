@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_SteelIngot
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0032
+  craftPlanUuid: 7e7ccfd5-7e04-4b12-91e0-390f4ef4a954
+  description: 
+  tier: 1
+  unlockMilestone: {fileID: 11400000, guid: 8d54a5fc5d4a9af47b37b4f65ff60c22, type: 2}
+  recipeName: "\uAC15\uCCA0 \uC8FC\uAD34"
+  category: 7
+  inputs:
+  - item: {fileID: 11400000, guid: 610e2185cea84714ba9f8ac3c2a319db, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: 4e257d944e7785e47acce4c766bf625c, type: 2}
+    amount: 1
+  outputs:
+  - item: {fileID: 11400000, guid: 017c3123b5e2a5443a9563a3a441c43c, type: 2}
+    amount: 1
+  processingTime: 5
+  building: {fileID: 11400000, guid: 942cec3f2963ff94e82d1695cf032527, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

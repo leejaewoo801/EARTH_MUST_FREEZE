@@ -37,6 +37,7 @@ public sealed class BuildingDefinitionEditor : FactoryDefinitionEditor
             {
                 if (!ports.UsesInputPorts) hidden.Add("inputPorts");
                 if (!ports.UsesOutputPorts) hidden.Add("outputPorts");
+                if (ports is ProcessingBuildingDefinition && !ports.UsesOutputPorts) hidden.Add("recipePerOutput");
             }
             if (definition is LogisticsBuildingDefinition logistics)
             {
@@ -69,7 +70,7 @@ public sealed class BuildingDefinitionEditor : FactoryDefinitionEditor
         DrawValidation();
         if (building is StorageBuildingDefinition { IsContainer: false })
             EditorGUILayout.HelpBox("통합 인벤토리 확장 시설은 화물망 연결이 필수이며 컨베이어 포트가 없습니다.", MessageType.Info);
-        if (building.BuildingPrefab != null && building.BuildingPrefab.TryGetComponent<Conveyor>(out _))
+        if (building.UsesConveyorPath)
             EditorGUILayout.HelpBox("컨베이어는 제작법 없이 경로에 따라 포트가 꺾입니다.", MessageType.Info);
     }
 }

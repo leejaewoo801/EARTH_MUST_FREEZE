@@ -22,11 +22,11 @@ MonoBehaviour:
     \uC8FC \uC778\uBCA4\uD1A0\uB9AC\uB85C \uC785\uACE0(\uC800\uC7A5 \uC81C\uD55C
     \uC801\uC6A9). \uC785\uB825\uBD80 \uAC1C\uC218\uB294 \uC784\uC2DC\uAC12."
   tier: 0
-  unlockMilestone: {fileID: 0}
+  unlockMilestone: {fileID: 11400000, guid: cd835c52b7e2f4e45919bc1601b3b23c, type: 2}
   category: 11
   buildingName: "\uC911\uC559 \uAE30\uC220 \uAC1C\uBC1C \uC13C\uD130"
-  buildingPrefab: {fileID: 0}
-  previewPrefab: {fileID: 0}
+  buildingPrefab: {fileID: 5060030148578743416, guid: 1422cbc8b6602a747a75517b8e3500c8, type: 3}
+  previewPrefab: {fileID: 5060030148578743416, guid: 1422cbc8b6602a747a75517b8e3500c8, type: 3}
   size: {x: 5, y: 5}
   icon: {fileID: 0}
   constructionCosts:
@@ -36,7 +36,7 @@ MonoBehaviour:
     amount: 30
   - item: {fileID: 11400000, guid: 5585c509f0a6e57429aa3fbea402a9a3, type: 2}
     amount: 20
-  playerBuildable: 0
+  playerBuildable: 1
   limitWorldCount: 1
   maxWorldCount: 1
   limitNewConstruction: 1
@@ -46,10 +46,6 @@ MonoBehaviour:
   supportedResearch: []
   sendSurplusToCargoNetwork: 1
   inputPorts:
-  - localCell:
-      x: 0
-      z: 4
-    direction: 2
   - localCell:
       x: 0
       z: 3
@@ -63,10 +59,14 @@ MonoBehaviour:
       z: 1
     direction: 2
   - localCell:
-      x: 0
-      z: 0
-    direction: 2
+      x: 4
+      z: 3
+    direction: 0
   - localCell:
-      x: 2
-      z: 0
-    direction: 1
+      x: 4
+      z: 2
+    direction: 0
+  - localCell:
+      x: 4
+      z: 1
+    direction: 0

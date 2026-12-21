@@ -111,15 +111,23 @@ public static class GameMenuVerification
             Check(!menu.IsOpen && !manager.UIBlocksInput && Time.timeScale == 2, "2배속 복귀");
             await Click("GameSpeedButton");
             await Click("MilestoneButton");
-            Check(milestones.SelectedTier == TechnologyTier.Tier1 && !milestones.HasDetails, "다음 티어 자동 선택");
+            Check(milestones.SelectedTier == TechnologyTier.Tier0 && !milestones.HasDetails, "초기 해금 티어 선택");
             await Frame();
             TMP_Text Tier(int n) => GameObject.Find("Tier" + n).GetComponentInChildren<TMP_Text>();
-            Check(Tier(1).fontSize > Tier(2).fontSize && Tier(2).fontSize > Tier(3).fontSize &&
-                Tier(1).alpha > Tier(2).alpha && Tier(2).alpha > Tier(3).alpha, "거리별 크기와 투명도");
+            Check(Tier(0).fontSize > Tier(1).fontSize && Tier(1).fontSize > Tier(2).fontSize &&
+                Tier(0).alpha > Tier(1).alpha && Tier(1).alpha > Tier(2).alpha, "거리별 크기와 투명도");
+            await Click("Tier1");
+            await Frame();
             var unknown = GameObject.Find("Subtiers").GetComponentsInChildren<TMP_Text>();
             Check(unknown.Length == 5 && unknown.All(t => t.text.EndsWith(" 미확인") &&
                 t.color == new Color(1, 1, 1, 0.3f) && !t.raycastTarget &&
                 t.GetComponentInParent<Button>() == null), "미해금 티어의 이름과 선택 차단");
+            menu.SetUnlockedTier(TechnologyTier.Tier1, 5);
+            await Click("Tier2");
+            await KeyPress(Key.Escape);
+            await Click("MilestoneButton");
+            Check(milestones.SelectedTier == TechnologyTier.Tier1 && Tier(1).alpha == 1f,
+                "마지막 하위 항목 완료 후 다른 티어를 열어 봐도 재진입 시 해금 티어 선택");
             menu.SetUnlockedTier(TechnologyTier.Tier1, 2);
             await Frame();
             TMP_Text Sub(int n) => GameObject.Find("Milestone" + n).GetComponentInChildren<TMP_Text>();
@@ -207,7 +215,7 @@ public static class GameMenuVerification
             Hit(GameObject.Find("RSC-0007").transform.Find("Level6").gameObject);
             menu.SetUnlockedTier(TechnologyTier.Tier4);
             await Click("MilestoneTab");
-            Check(milestones.SelectedTier == TechnologyTier.Tier5, "진행도 반영");
+            Check(milestones.SelectedTier == TechnologyTier.Tier4, "하위 번호 없이 탭으로 진입하면 최고 해금 티어 선택");
             menu.SetUnlockedTier(TechnologyTier.Tier7);
             await Click("ResearchTab");
             await Click("MilestoneTab");

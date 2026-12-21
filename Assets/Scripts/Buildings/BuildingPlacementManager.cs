@@ -163,7 +163,7 @@ public class BuildingPlacementManager : MonoBehaviour
     public void EnterBuildMode(BuildingDefinition definition)
     {
         ExitCurrentMode();
-        if (definition == null || definition.BuildingPrefab == null || gridSystem == null || mouseSelector == null)
+        if (definition == null || !definition.PlayerBuildable || definition.BuildingPrefab == null || gridSystem == null || mouseSelector == null)
             return;
         if (!definition.BuildingPrefab.TryGetComponent<BuildingInstance>(out _))
         {
@@ -176,7 +176,7 @@ public class BuildingPlacementManager : MonoBehaviour
             return;
         }
         selectedBuilding = definition;
-        selectedConveyor = definition.BuildingPrefab.TryGetComponent<Conveyor>(out _);
+        selectedConveyor = definition.UsesConveyorPath;
         currentMode = PlacementMode.Build;
         if (runtimeGrid != null) runtimeGrid.SetActive(true);
         previewRoot = new GameObject("Building Holograms");

@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_RareEarthMagneticMaterial
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0023
+  craftPlanUuid: 0155c684-471c-4da3-9ec9-8579290feb9b
+  description: 
+  tier: 2
+  unlockMilestone: {fileID: 11400000, guid: a7c2781108ba9ec459ba2b1b20961960, type: 2}
+  recipeName: "\uD76C\uD1A0\uB958 \uC790\uC11D \uC18C\uC7AC"
+  category: 4
+  inputs:
+  - item: {fileID: 11400000, guid: fa858f1cf039d9d4a87e73753c8983c8, type: 2}
+    amount: 5
+  outputs:
+  - item: {fileID: 11400000, guid: 6f16a758577d7e341b3a79ab5ab51efc, type: 2}
+    amount: 10
+  processingTime: 20
+  building: {fileID: 11400000, guid: 6cafc2215e050fc47ad167a8282973f7, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

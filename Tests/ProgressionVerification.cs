@@ -57,6 +57,16 @@ public static class ProgressionVerification
             }
         }
 
+        var buildings = source["buildings"].ToDictionary(row => (string)row["id"]);
+        foreach (string guid in AssetDatabase.FindAssets("t:BuildingDefinition", new[] { "Assets/ScriptableObjects/Buildings" }))
+        {
+            var building = AssetDatabase.LoadAssetAtPath<BuildingDefinition>(AssetDatabase.GUIDToAssetPath(guid));
+            var row = buildings[building.CraftPlanUuid];
+            var expected = milestones[(string)row["unlockTierId"]];
+            Check(building.ID == (string)row["code"] && building.UnlockMilestone == expected &&
+                building.Tier == expected.Tier, building.ID + " 건물 해금 마일스톤");
+        }
+
         Check(catalog.Research.Count == source["research"].Count(), "연구 수");
         for (int i = 0; i < catalog.Research.Count; i++)
         {

@@ -16,11 +16,11 @@ MonoBehaviour:
   craftPlanUuid: 2bcc27b4-38c9-4ce4-b65e-7bc20d085bd4
   description: 
   tier: 0
-  unlockMilestone: {fileID: 0}
+  unlockMilestone: {fileID: 11400000, guid: cd835c52b7e2f4e45919bc1601b3b23c, type: 2}
   category: 1
   itemName: "\uCCA0 \uC8FC\uAD34"
   icon: {fileID: 0}
-  worldVisualPrefab: {fileID: 5959815256477718328, guid: f8c672bf39b63804292378666854a0df, type: 3}
+  worldVisualPrefab: {fileID: 294950449111335063, guid: 7bb4a1fb89a9a314c833d1e63008e10a, type: 3}
   maxStack: 100
   tags: []
   defaultRecipe: {fileID: 0}

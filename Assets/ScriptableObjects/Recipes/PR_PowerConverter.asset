@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_PowerConverter
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0066
+  craftPlanUuid: deb81e37-129a-4ebe-a140-52255f219687
+  description: 
+  tier: 4
+  unlockMilestone: {fileID: 11400000, guid: 7c3b842da3409d84a8489ae380aa725d, type: 2}
+  recipeName: "\uC804\uB825 \uBCC0\uD658\uAE30"
+  category: 10
+  inputs:
+  - item: {fileID: 11400000, guid: d3d0345df1d1aca428611734fe3078a5, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: 1c836ae028716ea45be3fd75e768f4d1, type: 2}
+    amount: 10
+  - item: {fileID: 11400000, guid: c6f949a09abc0b74189734e615da3c32, type: 2}
+    amount: 1
+  outputs:
+  - item: {fileID: 11400000, guid: 412c30512eef2bc4faa42403e096d2b2, type: 2}
+    amount: 1
+  processingTime: 20
+  building: {fileID: 11400000, guid: c33cffd55575d364088a64897cd7247f, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1

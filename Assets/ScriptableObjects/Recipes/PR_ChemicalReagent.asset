@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a8c314dcc947ca4893150c50f1e0484, type: 3}
+  m_Name: PR_ChemicalReagent
+  m_EditorClassIdentifier: Assembly-CSharp::ProcessingRecipeDefinition
+  m_ID: RCP-0026
+  craftPlanUuid: b15d0ef1-4dff-436f-b654-6f6b6170f946
+  description: 
+  tier: 1
+  unlockMilestone: {fileID: 11400000, guid: e7ab2062cccacbe48833e4f25f47051b, type: 2}
+  recipeName: "\uD654\uD559 \uC2DC\uC57D"
+  category: 5
+  inputs:
+  - item: {fileID: 11400000, guid: ea4b56d4b1178534eba6e1cf4a0b335f, type: 2}
+    amount: 2
+  outputs:
+  - item: {fileID: 11400000, guid: e63c0957731b43f4d903685bce54a85c, type: 2}
+    amount: 15
+  processingTime: 20
+  building: {fileID: 11400000, guid: 4b360f88feac5da4eacab1a21d573e81, type: 2}
+  isDefault: 0
+  inputItem: {fileID: 0}
+  inputAmount: 1
+  outputItem: {fileID: 0}
+  outputAmount: 1
