@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 7381819039407489640}
   - component: {fileID: 8324705576288554124}
-  - component: {fileID: 4638216853853291976}
+  - component: {fileID: 8398705153883410600}
   m_Layer: 0
   m_Name: PF_CargoInputNode
   m_TagString: Untagged
@@ -47,7 +47,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e62c7fb3bc327a6478b31ea590ec9e45, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BuildingInstance
---- !u!114 &4638216853853291976
+--- !u!114 &8398705153883410600
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -56,18 +56,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 886940421051700262}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a4bfd37ff001a78488b8c86f48c8f729, type: 3}
+  m_Script: {fileID: 11500000, guid: e9996ffcd97cba149902c4183fc55f98, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Conveyor
-  flowType: 0
-  transferInterval: 1
-  itemBuffer:
-    item: {fileID: 0}
-    amount: 0
-  inputPoint: {fileID: 5250028444647139943}
-  curvePoint: {fileID: 0}
-  outputPoint: {fileID: 0}
-  visualParent: {fileID: 0}
+  m_EditorClassIdentifier: Assembly-CSharp::CargoNode
 --- !u!1 &1748670707488018613
 GameObject:
   m_ObjectHideFlags: 0

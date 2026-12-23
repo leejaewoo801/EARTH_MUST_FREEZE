@@ -22,7 +22,7 @@ MonoBehaviour:
   unlockMilestone: {fileID: 11400000, guid: 251f841f68de43c40a3eb7ad4adf7a1d, type: 2}
   category: 15
   itemName: "\uBC29\uD638\uBCF5 Lv.1"
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: eca6c563d28f82645ada589cd4b1cf8b, type: 3}
   worldVisualPrefab: {fileID: 294950449111335063, guid: 7bb4a1fb89a9a314c833d1e63008e10a, type: 3}
   maxStack: 100
   tags: []

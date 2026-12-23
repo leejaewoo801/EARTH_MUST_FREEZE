@@ -50,6 +50,40 @@ public static class BuildingCatalogVerification
             Input(); Input(Key.B); Invoke(ui, "Update"); Check(!ui.IsOpen && !manager.UIBlocksInput, "B closes catalog");
             Get<UnityEngine.UI.Button>(ui, "toggleButton").onClick.Invoke(); Check(ui.IsOpen, "Bottom-right button opens catalog");
             await Task.Delay(30); Canvas.ForceUpdateCanvases();
+            var window = Get<RectTransform>(ui, "window");
+            var header = Get<DraggableUIPanel>(ui, "titleBar");
+            var start = window.anchoredPosition;
+            var drag = new PointerEventData(events) { pointerId = -1, button = PointerEventData.InputButton.Left, position = Center(header.transform) };
+            var headerHits = new List<RaycastResult>();
+            events.RaycastAll(drag, headerHits);
+            Check(headerHits.Count > 0 && ExecuteEvents.GetEventHandler<IDragHandler>(headerHits[0].gameObject) == header.gameObject, "Title bar receives drag events");
+            ExecuteEvents.Execute(header.gameObject, drag, ExecuteEvents.beginDragHandler);
+            drag.position += new Vector2(44, -30);
+            ExecuteEvents.Execute(header.gameObject, drag, ExecuteEvents.dragHandler);
+            ExecuteEvents.Execute(header.gameObject, drag, ExecuteEvents.endDragHandler);
+            Check(window.anchoredPosition != start && !header.IsDragging, "Dragging the title bar moves the window and releases it");
+            Get<UnityEngine.UI.Button>(ui, "closeButton").onClick.Invoke();
+            Check(!ui.IsOpen, "Catalog close button works independently of the drag handle");
+            ui.Open();
+            Check(Vector2.Distance(start, window.anchoredPosition) < 0.01f, "Reopening restores the initial catalog position");
+
+            var list = Get<ScrollRect>(ui, "scroll");
+            var group = list.content.Find("ProcessingGroup").GetComponent<UnityEngine.UI.Button>();
+            var processing = ui.Entries.First(e => e.Building.Kind == BuildingKind.Processing);
+            var arrow = group.transform.Find("Arrow");
+            var arrowCenter = Center(arrow);
+            var height = list.content.rect.height;
+            group.onClick.Invoke();
+            Check(!processing.gameObject.activeSelf && ui.Entries[0].gameObject.activeSelf && list.content.rect.height < height, "Collapsing a category shortens the list");
+            Check(Vector2.Distance(arrowCenter, Center(arrow)) < 0.1f && arrow.up.y < 0, "Collapsed arrow points down in place");
+            group.onClick.Invoke();
+            Check(Vector2.Distance(arrowCenter, Center(arrow)) < 0.1f && arrow.up.y > 0, "Expanded arrow points up in place");
+            Check(processing.gameObject.activeSelf && Mathf.Approximately(list.content.rect.height, height), "Expanding restores category rows");
+            drag.position = Center(processing.transform);
+            ExecuteEvents.Execute(processing.gameObject, drag, ExecuteEvents.pointerClickHandler);
+            Check(Get<TMPro.TMP_Text>(ui, "buildingName").text == originalCatalog.DisplayName(processing.Building)
+                && Get<UnityEngine.UI.Image>(ui, "modelImage").sprite == originalCatalog.Preview(processing.Building)
+                && !string.IsNullOrEmpty(Get<TMPro.TMP_Text>(ui, "description").text), "Left click updates the building name, image and description");
             var pointer = new PointerEventData(events) { pointerId = -1, button = PointerEventData.InputButton.Right, position = Center(ui.Entries[0].transform) };
             ExecuteEvents.Execute(ui.Entries[0].gameObject, pointer, ExecuteEvents.pointerClickHandler);
             Check(ui.IsContextOpen, "Right click opens building actions");
@@ -98,7 +132,7 @@ public static class BuildingCatalogVerification
             Set(ui, "catalog", expanded); ui.RebuildEntries();
             await Task.Delay(50); Canvas.ForceUpdateCanvases();
             var scroll = Get<ScrollRect>(ui, "scroll");
-            Check(ui.Entries.Count == 15 && scroll.content.rect.height > scroll.viewport.rect.height, "Future buildings grow the scrollable grid");
+            Check(ui.Entries.Count == 15 && scroll.content.rect.height > scroll.viewport.rect.height, "Building rows grow the scrollable list");
             scroll.verticalNormalizedPosition = 1;
             var wheel = new PointerEventData(events) { position = Center(scroll.viewport), scrollDelta = new Vector2(0, -5) };
             ExecuteEvents.Execute(scroll.gameObject, wheel, ExecuteEvents.scrollHandler);

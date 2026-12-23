@@ -23,7 +23,7 @@ MonoBehaviour:
   buildingName: "\uB300\uD615 \uD654\uBB3C \uD30C\uC774\uD504"
   buildingPrefab: {fileID: 6223538343663388724, guid: 3eafe0eb35b58684895ca66e2274700b, type: 3}
   previewPrefab: {fileID: 6223538343663388724, guid: 3eafe0eb35b58684895ca66e2274700b, type: 3}
-  size: {x: 5, y: 5}
+  size: {x: 5, y: 9}
   icon: {fileID: 0}
   constructionCosts:
   - item: {fileID: 11400000, guid: 610e2185cea84714ba9f8ac3c2a319db, type: 2}

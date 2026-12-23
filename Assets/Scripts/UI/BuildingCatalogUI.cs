@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -13,10 +14,19 @@ public sealed class BuildingCatalogUI : MonoBehaviour
     [SerializeField] private BuildingDetailsUI details;
     [SerializeField] private GameObject windowLayer;
     [SerializeField] private UnityEngine.UI.Button toggleButton;
+    [SerializeField] private UnityEngine.UI.Button demolitionButton;
     [SerializeField] private UnityEngine.UI.Button closeButton;
     [SerializeField] private UnityEngine.UI.ScrollRect scroll;
     [SerializeField] private BuildingCatalogEntryUI entryPrefab;
-    [SerializeField] private TMP_Text countText;
+    [SerializeField] private RectTransform window;
+    [SerializeField] private DraggableUIPanel titleBar;
+    [SerializeField] private UnityEngine.UI.Button groupTemplate;
+    [SerializeField] private UnityEngine.UI.Image modelImage;
+    [SerializeField] private TMP_Text buildingName;
+    [SerializeField] private TMP_Text buildingKind;
+    [SerializeField] private TMP_Text specifications;
+    [SerializeField] private TMP_Text description;
+    [SerializeField] private UnityEngine.UI.ScrollRect descriptionScroll;
     [SerializeField] private TMP_Text hint;
     [SerializeField] private GameObject contextLayer;
     [SerializeField] private RectTransform contextMenu;
@@ -28,6 +38,15 @@ public sealed class BuildingCatalogUI : MonoBehaviour
     private BuildingDefinition contextBuilding;
     private BuildingDefinition draggedBuilding;
     private readonly List<BuildingCatalogEntryUI> entries = new();
+    private readonly List<Group> groups = new();
+    private BuildingCatalogEntryUI selected;
+    private Vector2 initialPosition;
+    private sealed class Group
+    {
+        public RectTransform header, arrow;
+        public readonly List<RectTransform> rows = new();
+        public bool expanded = true;
+    }
     public BuildingCatalog Catalog => catalog;
     public bool IsOpen => windowLayer != null && windowLayer.activeSelf;
     public bool IsContextOpen => contextLayer != null && contextLayer.activeSelf;
@@ -39,13 +58,26 @@ public sealed class BuildingCatalogUI : MonoBehaviour
         if (placementManager == null) placementManager = FindFirstObjectByType<BuildingPlacementManager>();
         if (hotbar == null) hotbar = FindFirstObjectByType<HotbarUI>();
         if (details == null) details = FindFirstObjectByType<BuildingDetailsUI>();
+        initialPosition = window.anchoredPosition;
         toggleButton.onClick.AddListener(Toggle);
+        if (placementManager != null && demolitionButton != null)
+        {
+            demolitionButton.onClick.AddListener(placementManager.ConfirmDemolition);
+            placementManager.DemolitionChanged += RefreshDemolitionButton;
+            RefreshDemolitionButton();
+        }
         closeButton.onClick.AddListener(Close);
         buildButton.onClick.AddListener(BuildContextBuilding);
         assignButton.onClick.AddListener(BeginAssignment);
         windowLayer.SetActive(false); contextLayer.SetActive(false); dragGhost.gameObject.SetActive(false);
         RebuildEntries();
     }
+    private void RefreshDemolitionButton()
+    {
+        demolitionButton.interactable = placementManager.DemolitionCount > 0;
+        demolitionButton.gameObject.SetActive(placementManager.IsDemolitionMode);
+    }
+
     private void Update()
     {
         if (!IsOpen && placementManager != null && placementManager.UIBlocksInput) return;
@@ -66,17 +98,117 @@ public sealed class BuildingCatalogUI : MonoBehaviour
     }
     public void RebuildEntries()
     {
-        foreach (var entry in entries) if (entry != null) { entry.gameObject.SetActive(false); Destroy(entry.gameObject); }
+        MenuElements.Clear(scroll.content);
+        groups.Clear();
         entries.Clear();
-        if (catalog != null)
-            foreach (var data in catalog.Entries)
-                if (data != null && data.building != null)
-                {
-                    var entry = Instantiate(entryPrefab, scroll.content);
-                    entry.name = data.building.name; entry.Setup(data.building, this); entries.Add(entry);
-                }
-        countText.text = $"등록된 건물 {entries.Count}종";
-        scroll.verticalNormalizedPosition = 1;
+        selected = null;
+        if (catalog == null) return;
+        var buildings = catalog.Entries.Where(e => e?.building != null && e.building.PlayerBuildable)
+            .Select(e => e.building).OrderBy(b => b.Kind).ThenBy(b => b.ID);
+        foreach (var category in buildings.GroupBy(b => b.Kind))
+        {
+            var button = Instantiate(groupTemplate, scroll.content);
+            button.name = category.Key + "Group";
+            button.transform.Find("Label").GetComponent<TMP_Text>().text = KindName(category.Key);
+            var group = new Group { header = (RectTransform)button.transform,
+                arrow = (RectTransform)button.transform.Find("Arrow") };
+            groups.Add(group);
+            button.onClick.AddListener(() =>
+            {
+                group.expanded = !group.expanded;
+                LayoutGroups();
+            });
+            button.gameObject.SetActive(true);
+            foreach (var building in category)
+            {
+                var entry = Instantiate(entryPrefab, scroll.content);
+                entry.name = building.name;
+                entry.Setup(building, this, group.rows.Count == 0);
+                group.rows.Add((RectTransform)entry.transform);
+                entries.Add(entry);
+            }
+        }
+        scroll.content.anchoredPosition = Vector2.zero;
+        LayoutGroups();
+        SelectEntry(entries.FirstOrDefault());
+    }
+
+    private static string KindName(BuildingKind kind) => kind switch
+    {
+        BuildingKind.Production => "자원 채취 건물",
+        BuildingKind.Processing => "가공 건물",
+        BuildingKind.Logistics => "물류 건물",
+        BuildingKind.Research => "연구 건물",
+        BuildingKind.Infrastructure => "기반 시설",
+        _ => "건설 구조물"
+    };
+
+    private void LayoutGroups()
+    {
+        float height = 0;
+        foreach (var group in groups)
+        {
+            if (height > 0) height += 26;
+            group.header.anchoredPosition = Vector2.down * height;
+            height += group.header.rect.height;
+            group.arrow.localRotation = Quaternion.Euler(0, 0, group.expanded ? 0 : 180);
+            foreach (var row in group.rows)
+            {
+                row.gameObject.SetActive(group.expanded);
+                if (!group.expanded) continue;
+                row.anchoredPosition = Vector2.down * height;
+                height += row.rect.height;
+            }
+        }
+        scroll.StopMovement();
+        scroll.content.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, height);
+        float limit = Mathf.Max(0, height - scroll.viewport.rect.height);
+        scroll.content.anchoredPosition = Vector2.up * Mathf.Clamp(scroll.content.anchoredPosition.y, 0, limit);
+    }
+
+    public void SelectEntry(BuildingCatalogEntryUI entry)
+    {
+        if (selected != null) selected.SetSelected(false);
+        selected = entry;
+        modelImage.gameObject.SetActive(entry != null);
+        if (entry == null)
+        {
+            buildingName.text = buildingKind.text = specifications.text = description.text = "";
+            return;
+        }
+        entry.SetSelected(true);
+        var building = entry.Building;
+        buildingName.text = catalog.DisplayName(building);
+        buildingKind.text = KindName(building.Kind);
+        specifications.text = $"크기  {building.Size.x} × {building.Size.y}칸      입력  {building.InputPorts.Count}개      출력  {building.OutputPorts.Count}개";
+        modelImage.sprite = catalog.Preview(building);
+        string body = building.Description;
+        if (string.IsNullOrWhiteSpace(body))
+        {
+            var products = building.SupportedRecipes.Where(r => r != null && r.OutputItem != null)
+                .Select(r => r.OutputItem.ItemName).Distinct();
+            body = building.Kind == BuildingKind.Production
+                ? $"광맥에 설치하면 자원 종류에 따라 {string.Join(" 또는 ", products)}를 채굴합니다."
+                : "생산 가능 품목   " + string.Join(", ", products);
+        }
+        description.text = body;
+        description.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, description.preferredHeight);
+        descriptionScroll.StopMovement();
+        description.rectTransform.anchoredPosition = Vector2.zero;
+    }
+
+    private void OnRectTransformDimensionsChange()
+    {
+        if (window != null && IsOpen) FitWindow();
+    }
+
+    private void FitWindow()
+    {
+        var bounds = ((RectTransform)window.parent).rect;
+        float scale = Mathf.Min(1f, (bounds.width - 32f) / window.rect.width,
+            (bounds.height - 150f) / window.rect.height);
+        window.localScale = Vector3.one * Mathf.Max(0.1f, scale);
+        titleBar.ClampToParent();
     }
     public void Toggle() { if (IsOpen) Close(); else Open(); }
     public void Open()
@@ -84,7 +216,10 @@ public sealed class BuildingCatalogUI : MonoBehaviour
         if (IsOpen) return;
         placementManager.ExitCurrentMode(); placementManager.UIBlocksInput = true;
         if (details != null) details.ClearSelection();
-        windowLayer.SetActive(true); DefaultHint();
+        window.anchoredPosition = initialPosition;
+        windowLayer.SetActive(true);
+        FitWindow();
+        DefaultHint();
     }
     public void Close()
     {
@@ -122,7 +257,7 @@ public sealed class BuildingCatalogUI : MonoBehaviour
         PendingAssignment = null; HideContext();
         hint.text = $"{(index == 9 ? 0 : index + 1)}번 퀵슬롯에 {catalog.DisplayName(building)} 등록 완료";
     }
-    private void DefaultHint() => hint.text = "우클릭으로 건설 / 퀵슬롯 등록\n항목을 아래 퀵슬롯으로 드래그해도 등록할 수 있습니다.";
+    private void DefaultHint() => hint.text = "우클릭으로 건설하거나 퀵슬롯에 드래그해 등록하세요.";
     public void BeginEntryDrag(BuildingDefinition building, PointerEventData data)
     {
         if (!IsOpen || building == null) return;
@@ -141,6 +276,11 @@ public sealed class BuildingCatalogUI : MonoBehaviour
     private void OnDestroy()
     {
         if (toggleButton != null) toggleButton.onClick.RemoveListener(Toggle);
+        if (placementManager != null && demolitionButton != null)
+        {
+            placementManager.DemolitionChanged -= RefreshDemolitionButton;
+            demolitionButton.onClick.RemoveListener(placementManager.ConfirmDemolition);
+        }
         if (closeButton != null) closeButton.onClick.RemoveListener(Close);
         if (buildButton != null) buildButton.onClick.RemoveListener(BuildContextBuilding);
         if (assignButton != null) assignButton.onClick.RemoveListener(BeginAssignment);

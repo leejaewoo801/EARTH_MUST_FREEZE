@@ -70,3 +70,27 @@ MonoBehaviour:
       x: 4
       z: 1
     direction: 0
+  - localCell:
+      x: 3
+      z: 4
+    direction: 3
+  - localCell:
+      x: 2
+      z: 4
+    direction: 3
+  - localCell:
+      x: 1
+      z: 4
+    direction: 3
+  - localCell:
+      x: 3
+      z: 0
+    direction: 1
+  - localCell:
+      x: 2
+      z: 0
+    direction: 1
+  - localCell:
+      x: 1
+      z: 0
+    direction: 1

@@ -77,12 +77,7 @@ public sealed class RecipeSelectionUI : MonoBehaviour
         if (processor == null) return;
 
         var definition = processor.Definition;
-        foreach (var recipe in definition.SupportedRecipes)
-        {
-            if (recipe == null || recipe.Building != definition || !recipe.CanProcess || available.Contains(recipe)) continue;
-            if (recipe == definition.DefaultRecipe) available.Insert(0, recipe);
-            else available.Add(recipe);
-        }
+        available.AddRange(AvailableRecipes(definition));
 
         while (slotRows.Count < processor.SlotCount)
         {
@@ -105,6 +100,17 @@ public sealed class RecipeSelectionUI : MonoBehaviour
             else row.label.text = "제작법";
         }
         RefreshSlots();
+    }
+
+    internal static IEnumerable<ProcessingRecipeDefinition> AvailableRecipes(ProcessingBuildingDefinition definition)
+    {
+        var seen = new HashSet<ProcessingRecipeDefinition>();
+        var first = definition.DefaultRecipe;
+        if (first != null && first.CanProcess && definition.SupportsRecipe(first) && seen.Add(first))
+            yield return first;
+        foreach (var recipe in definition.SupportedRecipes)
+            if (recipe != null && recipe.Building == definition && recipe.CanProcess && seen.Add(recipe))
+                yield return recipe;
     }
 
     public void RefreshSlots()

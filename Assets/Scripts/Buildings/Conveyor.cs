@@ -26,6 +26,7 @@ public class Conveyor : ItemReceiver
     private float cellSize = 1f;
 
     public ItemDefinition CurrentItem => itemBuffer.Item;
+    internal bool IsItemVisual(Transform child) => itemVisual != null && child.IsChildOf(itemVisual.transform);
     public int StoredAmount => itemBuffer.Amount;
     public GridDirection InputSide => GridDirectionUtility.Rotate(localInput, buildingInstance != null ? buildingInstance.RotationSteps : 0);
     public GridDirection OutputDirection => GridDirectionUtility.Rotate(localOutput, buildingInstance != null ? buildingInstance.RotationSteps : 0);

@@ -19,7 +19,7 @@ MonoBehaviour:
   unlockMilestone: {fileID: 11400000, guid: d825344d90bf3b348a1657dd36c8e102, type: 2}
   category: 4
   itemName: "\uC54C\uB8E8\uBBF8\uB284\uD310"
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: eca6c563d28f82645ada589cd4b1cf8b, type: 3}
   worldVisualPrefab: {fileID: 294950449111335063, guid: 7bb4a1fb89a9a314c833d1e63008e10a, type: 3}
   maxStack: 100
   tags: []

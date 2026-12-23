@@ -7,21 +7,31 @@ public sealed class BuildingCatalogEntryUI : MonoBehaviour, IPointerClickHandler
     [SerializeField] private UnityEngine.UI.Image background;
     [SerializeField] private UnityEngine.UI.Image preview;
     [SerializeField] private TMP_Text title;
-    [SerializeField] private TMP_Text footprint;
+    [SerializeField] private GameObject divider;
+    [SerializeField] private GameObject selection;
     [SerializeField] private Color normalColor = new(0.09f, 0.15f, 0.19f);
     [SerializeField] private Color hoverColor = new(0.15f, 0.28f, 0.31f);
     private BuildingCatalogUI owner;
     public BuildingDefinition Building { get; private set; }
-    public void Setup(BuildingDefinition building, BuildingCatalogUI catalog)
+    public void Setup(BuildingDefinition building, BuildingCatalogUI catalog, bool first)
     {
         Building = building; owner = catalog;
         preview.sprite = owner.Catalog.Preview(building); preview.enabled = preview.sprite != null;
         title.text = owner.Catalog.DisplayName(building);
-        footprint.text = $"{building.Size.x} x {building.Size.y} 칸";
+        divider.SetActive(!first);
+        selection.SetActive(false);
+        background.color = normalColor;
     }
+    public void SetSelected(bool selected) => selection.SetActive(selected);
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (eventData.button == PointerEventData.InputButton.Right) owner.ShowContext(Building, eventData.position);
+        if (eventData.dragging) return;
+        if (eventData.button == PointerEventData.InputButton.Left) owner.SelectEntry(this);
+        else if (eventData.button == PointerEventData.InputButton.Right)
+        {
+            owner.SelectEntry(this);
+            owner.ShowContext(Building, eventData.position);
+        }
     }
     public void OnBeginDrag(PointerEventData eventData) { if (eventData.button == PointerEventData.InputButton.Left) owner.BeginEntryDrag(Building, eventData); }
     public void OnDrag(PointerEventData eventData) { if (eventData.button == PointerEventData.InputButton.Left) owner.MoveEntryDrag(eventData); }

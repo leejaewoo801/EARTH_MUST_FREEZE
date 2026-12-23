@@ -21,6 +21,10 @@ public class GridSystem : MonoBehaviour
     public int Height => maxZ - minZ + 1;
     public float CellSize => cellSize;
     public int OccupancyVersion { get; private set; }
+    internal CargoNetwork CargoNetwork { get; } = new();
+    public WarehouseInventory Warehouse => CargoNetwork.Warehouse;
+
+    private void LateUpdate() => CargoNetwork.Refresh();
 
     public GridPosition GetGridPosition(Vector3 worldPosition)
     {
@@ -64,6 +68,36 @@ public class GridSystem : MonoBehaviour
     }
 
     public bool TryGetBuildingAt(GridPosition position, out GameObject building) => occupiedCells.TryGetValue(position, out building);
+    public bool HasBuilding(GameObject building) => footprints.ContainsKey(building);
+
+    internal bool CanSetFootprint(GameObject owner, IReadOnlyList<GridPosition> cells)
+    {
+        foreach (var cell in cells)
+            if (!IsValidGridPosition(cell) || (occupiedCells.TryGetValue(cell, out var current) && current != owner))
+                return false;
+        return cells.Count > 0;
+    }
+
+    // 비직사각형 건물의 실제 점유 칸만 바꾼다. 외접 사각형은 철거 시 탐색 범위로만 사용한다.
+    internal RectInt SetFootprint(GameObject owner, IReadOnlyList<GridPosition> cells)
+    {
+        if (owner == null || !CanSetFootprint(owner, cells))
+            throw new System.InvalidOperationException("점유할 수 없는 건물 영역입니다.");
+        ReleaseBuilding(owner);
+        int left = cells[0].x, right = left, bottom = cells[0].z, top = bottom;
+        foreach (var cell in cells)
+        {
+            occupiedCells[cell] = owner;
+            left = Mathf.Min(left, cell.x);
+            right = Mathf.Max(right, cell.x);
+            bottom = Mathf.Min(bottom, cell.z);
+            top = Mathf.Max(top, cell.z);
+        }
+        var bounds = new RectInt(left, bottom, right - left + 1, top - bottom + 1);
+        footprints.Add(owner, bounds);
+        OccupancyVersion++;
+        return bounds;
+    }
 
     public bool ReleaseBuilding(GameObject building)
     {
@@ -71,7 +105,11 @@ public class GridSystem : MonoBehaviour
             return false;
         for (int x = footprint.xMin; x < footprint.xMax; x++)
             for (int z = footprint.yMin; z < footprint.yMax; z++)
-                occupiedCells.Remove(new GridPosition(x, z));
+            {
+                var cell = new GridPosition(x, z);
+                if (occupiedCells.TryGetValue(cell, out var owner) && owner == building)
+                    occupiedCells.Remove(cell);
+            }
         footprints.Remove(building);
         OccupancyVersion++;
         return true;
@@ -104,11 +142,72 @@ public class GridSystem : MonoBehaviour
 
     public bool TryGetResourceNode(GridPosition position, out ResourceNode node) => resourceCells.TryGetValue(position, out node);
 
-    public bool CanPlaceBuilding(GridPosition origin, Vector2Int size, BuildingDefinition definition, out ResourceNode resourceNode)
+    internal bool TryGetCargoSupport(GridPosition cell, out BuildingInstance source)
+    {
+        source = null;
+        return occupiedCells.TryGetValue(cell, out var owner) && owner != null &&
+            owner.TryGetComponent(out source) && CargoPipePath.IsSource(source);
+    }
+
+    // 입고·출고 모두 컨베이어 포트의 반대 면이 연결된 화물망에 닿아야 한다.
+    private bool TryGetNodeRotation(GridPosition cell, LogisticsBuildingDefinition node, int preferred,
+        bool exact, out int rotation)
+    {
+        rotation = 0;
+        var ports = node.Type == LogisticsType.CargoInput ? node.InputPorts : node.OutputPorts;
+        if (node.Size != Vector2Int.one || ports.Count != 1) return false;
+        for (int i = 0; i < (exact ? 1 : 4); i++)
+        {
+            int steps = (preferred + i) % 4;
+            var outward = GridDirectionUtility.Rotate(ports[0].Direction, steps);
+            if (!TryGetCargoSupport(CargoPipe.Step(cell, outward, -1), out var source) ||
+                !CargoNetwork.IsConnected(source) || TryGetCargoSupport(CargoPipe.Step(cell, outward, 1), out _))
+                continue;
+            rotation = steps;
+            return true;
+        }
+        return false;
+    }
+
+    public bool TrySnapCargoNode(Vector3 pointer, LogisticsBuildingDefinition node, int preferredRotation,
+        out GridPosition origin, out int rotation)
+    {
+        var cursor = GetGridPosition(pointer);
+        origin = cursor;
+        rotation = preferredRotation;
+        if (node == null || node.Type is not (LogisticsType.CargoInput or LogisticsType.CargoOutput)) return false;
+        // 파이프 위에서는 십자 중심에서도 가장 가까운 외곽까지 찾는다.
+        float radius = TryGetCargoSupport(cursor, out _) ? 4.5f : 1.75f;
+        int range = Mathf.CeilToInt(radius);
+        float nearest = radius * radius;
+        bool found = false;
+        var point = new Vector2(pointer.x / cellSize, pointer.z / cellSize);
+        for (int x = cursor.x - range; x <= cursor.x + range; x++)
+        for (int z = cursor.z - range; z <= cursor.z + range; z++)
+        {
+            var candidate = new GridPosition(x, z);
+            float distance = (new Vector2(x + 0.5f, z + 0.5f) - point).sqrMagnitude;
+            if (distance > nearest || !CanPlace(candidate, Vector2Int.one) ||
+                !TryGetNodeRotation(candidate, node, preferredRotation, false, out int steps)) continue;
+            if (found && distance == nearest && (rotation == preferredRotation || steps != preferredRotation)) continue;
+            origin = candidate;
+            rotation = steps;
+            nearest = distance;
+            found = true;
+        }
+        return found;
+    }
+
+    public bool CanPlaceBuilding(GridPosition origin, Vector2Int size, BuildingDefinition definition,
+        out ResourceNode resourceNode, int? rotationSteps = null)
     {
         resourceNode = null;
-        if (definition == null || !CanPlace(origin, size))
+        if (definition == null || definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoPipe } ||
+            !CanPlace(origin, size))
             return false;
+        if (definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoInput or LogisticsType.CargoOutput } cargoNode)
+            return size == Vector2Int.one &&
+                TryGetNodeRotation(origin, cargoNode, rotationSteps ?? 0, rotationSteps.HasValue, out _);
         // 자원 조건은 생산 건물만 가지며, 기존처럼 모든 점유 칸을 검사한다.
         if (definition is not ProductionBuildingDefinition production || !production.RequiresResourceNode)
             return true;

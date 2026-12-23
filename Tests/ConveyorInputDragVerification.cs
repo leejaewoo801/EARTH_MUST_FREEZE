@@ -38,7 +38,7 @@ public static class ConveyorInputDragVerification
         try
         {
             original.enabled = false; ui.enabled = false; events.enabled = false;
-            root = new GameObject("Conveyor input and UI drag tests (temporary)"); root.transform.position = new Vector3(1000, 0, 1000);
+            root = new GameObject("Conveyor input and UI drag tests (temporary)"); root.transform.position = Vector3.up * 1000f;
             grid = root.AddComponent<GridSystem>();
             conveyor = Asset<BuildingDefinition>("Buildings/BD_ConveyorBelt"); storage = Asset<BuildingDefinition>("Buildings/BD_Container");
             trasher = Asset<ItemDefinition>("Items/ID_Trasher");
@@ -56,7 +56,7 @@ public static class ConveyorInputDragVerification
             Set(manager, "validMaterial", Get<Material>(original, "validMaterial"));
             Set(manager, "invalidMaterial", Get<Material>(original, "invalidMaterial"));
             Physics.SyncTransforms();
-            foreach (string kind in new[] { "Container", "MetalSeparatorMk1", "Conveyor" })
+            foreach (string kind in new[] { "Container", "MetalSeparatorMk1", "ConveyorBelt" })
             for (int rotation = 0; rotation < 4; rotation++)
             foreach (int turn in new[] { -1, 1 }) await CheckEndConnection(kind, rotation, turn);
             CheckStraightOverrideAndInvalidFace();

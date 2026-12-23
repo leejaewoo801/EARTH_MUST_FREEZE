@@ -85,6 +85,8 @@ public class BuildingInstance : MonoBehaviour
         receiverRevision = -1;
 
         // 프리팹을 공유해도 각 인스턴스는 자신에게 지정된 정의의 설정을 사용한다.
+        if (definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoElevator })
+            gridSystem.CargoNetwork.RegisterElevator(this);
         if (definition is StorageBuildingDefinition { IsContainer: true } container && TryGetComponent(out ItemContainer inventory))
             inventory.InitializeInventory(this, container);
         if (definition is ProcessingBuildingDefinition processing && TryGetComponent(out RecipeProcessor processor))

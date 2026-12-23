@@ -89,7 +89,10 @@ public static class GameMenuVerification
             await KeyPress(Key.B);
             await KeyPress(Key.Digit1);
             Check(!catalog.IsOpen && !manager.IsPlacementMode, "메뉴 아래 입력 차단");
-            foreach (string empty in new[] { "Save", "Load", "MainMenu", "WarehouseTab", "StatisticsTab", "SettingsTab" })
+            await Click("WarehouseTab");
+            Check(GameObject.Find("Warehouse") != null && menu.IsOpen && Time.timeScale == 0, "창고 탭");
+            await Click("GameTab");
+            foreach (string empty in new[] { "Save", "Load", "MainMenu", "StatisticsTab", "SettingsTab" })
             {
                 await Click(empty);
                 Check(menu.IsOpen && GameObject.Find("Resume") != null, "빈 버튼 " + empty);

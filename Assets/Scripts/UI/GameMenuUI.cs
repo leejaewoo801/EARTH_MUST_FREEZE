@@ -22,6 +22,7 @@ public sealed class GameMenuUI : MonoBehaviour
     [SerializeField] private Button quitWithoutSavingButton;
     [SerializeField] private MilestoneMenuUI milestones;
     [SerializeField] private ResearchMenuUI research;
+    [SerializeField] private WarehouseMenuUI warehouse;
     [SerializeField] private TechnologyTier unlockedTier;
     [SerializeField, Min(0), Tooltip("현재 티어에서 해금한 마지막 번호. 0이면 티어 진입 시 자동 해금만 적용합니다.")]
     private int unlockedSubTier;
@@ -39,6 +40,7 @@ public sealed class GameMenuUI : MonoBehaviour
         tabs[0].onClick.AddListener(OpenGame);
         tabs[1].onClick.AddListener(OpenMilestones);
         tabs[2].onClick.AddListener(OpenResearch);
+        tabs[3].onClick.AddListener(OpenWarehouse);
         resumeButton.onClick.AddListener(Close);
         quitDialog.SetActive(false);
         quitButton.onClick.AddListener(() => quitDialog.SetActive(true));
@@ -62,6 +64,7 @@ public sealed class GameMenuUI : MonoBehaviour
         if (IsOpen)
         {
             if (quitDialog.activeSelf) quitDialog.SetActive(false);
+            else if (warehouse.isActiveAndEnabled && warehouse.SortOpen) warehouse.CloseSort();
             else if (milestones.isActiveAndEnabled && milestones.HasDetails) milestones.HideDetails();
             else Close();
             return;
@@ -80,6 +83,7 @@ public sealed class GameMenuUI : MonoBehaviour
     public void OpenGame() => Show(0);
     public void OpenMilestones() => Show(1);
     public void OpenResearch() => Show(2);
+    public void OpenWarehouse() => Show(3);
 
     private void Show(int page)
     {
@@ -102,6 +106,7 @@ public sealed class GameMenuUI : MonoBehaviour
         }
         if (page == 1) milestones.Show(catalog, unlockedTier, unlockedSubTier);
         if (page == 2) research.Show(catalog);
+        if (page == 3) warehouse.Show(placement.Warehouse);
     }
 
     private void OnRectTransformDimensionsChange()

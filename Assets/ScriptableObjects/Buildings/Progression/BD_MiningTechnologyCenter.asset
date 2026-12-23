@@ -25,8 +25,8 @@ MonoBehaviour:
   unlockMilestone: {fileID: 11400000, guid: d825344d90bf3b348a1657dd36c8e102, type: 2}
   category: 11
   buildingName: "\uCC44\uAD74 \uAE30\uC220 \uC13C\uD130"
-  buildingPrefab: {fileID: 5060030148578743416, guid: 1d086ba54745b424293a8d0fc7d3b230, type: 3}
-  previewPrefab: {fileID: 5060030148578743416, guid: 1d086ba54745b424293a8d0fc7d3b230, type: 3}
+  buildingPrefab: {fileID: 5060030148578743416, guid: 1422cbc8b6602a747a75517b8e3500c8, type: 3}
+  previewPrefab: {fileID: 5060030148578743416, guid: 1422cbc8b6602a747a75517b8e3500c8, type: 3}
   size: {x: 5, y: 5}
   icon: {fileID: 0}
   constructionCosts:
@@ -59,3 +59,39 @@ MonoBehaviour:
       x: 0
       z: 1
     direction: 2
+  - localCell:
+      x: 4
+      z: 3
+    direction: 0
+  - localCell:
+      x: 4
+      z: 2
+    direction: 0
+  - localCell:
+      x: 4
+      z: 1
+    direction: 0
+  - localCell:
+      x: 3
+      z: 4
+    direction: 3
+  - localCell:
+      x: 2
+      z: 4
+    direction: 3
+  - localCell:
+      x: 1
+      z: 4
+    direction: 3
+  - localCell:
+      x: 3
+      z: 0
+    direction: 1
+  - localCell:
+      x: 2
+      z: 0
+    direction: 1
+  - localCell:
+      x: 1
+      z: 0
+    direction: 1

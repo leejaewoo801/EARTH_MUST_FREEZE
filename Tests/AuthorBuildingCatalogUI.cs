@@ -106,8 +106,8 @@ public static class AuthorBuildingCatalogUI
         var hint = Label("Hint", window, 32, 592, 836, 64, 18, Muted); hint.textWrappingMode = TextWrappingModes.Normal;
         Set(ui, "hint", hint);
         var toggle = Button("OpenCatalog", root, 0, 0, 184, 56, "건물 목록  B");
-        var toggleRect = (RectTransform)toggle.transform; toggleRect.anchorMin = toggleRect.anchorMax = new Vector2(1, 0); toggleRect.pivot = new Vector2(1, 0); toggleRect.anchoredPosition = new Vector2(-24, 24);
         Set(ui, "toggleButton", toggle);
+        ConfigureDemolitionButton(ui, toggle);
 
         var contextLayer = Full("ContextLayer", root); var contextCanvas = contextLayer.gameObject.AddComponent<Canvas>(); contextCanvas.overrideSorting = true; contextCanvas.sortingOrder = 20;
         contextLayer.gameObject.AddComponent<GraphicRaycaster>();
@@ -163,6 +163,31 @@ public static class AuthorBuildingCatalogUI
         }
         finally { PrefabUtility.UnloadPrefabContents(root); }
     }
+    public static void ConfigureDemolitionButton(BuildingCatalogUI ui, UnityEngine.UI.Button toggle)
+    {
+        var rect = (RectTransform)toggle.transform;
+        rect.anchorMin = rect.anchorMax = rect.pivot = Vector2.right;
+        rect.anchoredPosition = new Vector2(-24, 24);
+        var button = Object.Instantiate(toggle, rect.parent);
+        button.name = "ConfirmDemolition";
+        button.transform.SetSiblingIndex(rect.GetSiblingIndex() + 1);
+        ((RectTransform)button.transform).anchoredPosition += Vector2.up * (rect.rect.height + 12);
+        var label = button.GetComponentInChildren<TMP_Text>();
+        label.text = "삭제";
+        label.fontStyle = FontStyles.Bold;
+        label.color = Color.white;
+        button.image.color = Color.white;
+        var colors = button.colors;
+        colors.normalColor = colors.selectedColor = new Color(0.76f, 0.15f, 0.18f);
+        colors.highlightedColor = new Color(0.91f, 0.22f, 0.23f);
+        colors.pressedColor = new Color(0.55f, 0.08f, 0.12f);
+        colors.disabledColor = new Color(0.23f, 0.26f, 0.29f, 0.88f);
+        button.colors = colors;
+        button.interactable = false;
+        button.gameObject.SetActive(false);
+        Set(ui, "demolitionButton", button);
+    }
+
     private static BuildingCatalogEntryUI CreateEntryPrefab()
     {
         var root = Rect("BuildingCatalogEntry", null, 0, 0, 260, 196);

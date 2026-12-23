@@ -11,6 +11,17 @@ public class RuntimeGridRenderer : MonoBehaviour
     [SerializeField, Tooltip("그리드 크기에 맞출 단위 큐브 바닥")] private Transform ground;
 
     private Mesh gridMesh;
+    private MaterialPropertyBlock demolitionColors;
+
+    public void SetDemolitionMode(bool active)
+    {
+        if (active && demolitionColors == null)
+        {
+            demolitionColors = new MaterialPropertyBlock();
+            demolitionColors.SetColor("_BaseColor", Color.red);
+        }
+        GetComponent<MeshRenderer>().SetPropertyBlock(active ? demolitionColors : null);
+    }
 
     private void Awake()
     {

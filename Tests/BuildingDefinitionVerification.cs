@@ -136,7 +136,10 @@ public static class BuildingDefinitionVerification
             var d = buildings[$"BLD-{id:0000}"];
             Check(d.BuildingPrefab && d.PreviewPrefab && d.GetValidationError() == null, d.ID + " 모델 연결");
             manager.EnterBuildMode(d);
-            Check(manager.IsBuildMode == (id != 22), d.ID + " 직접 건설 가능 여부");
+            Check(manager.IsBuildMode == (id != 22 && id != 23), d.ID + " 직접 건설 가능 여부");
+            if (id == 23)
+                Check(d.Size == new Vector2Int(5, 9) && d.BuildingPrefab.TryGetComponent<CargoPipe>(out _) &&
+                    !grid.CanPlaceBuilding(new GridPosition(5, 5), d.Size, d, out _), "화물 파이프는 연결점에서만 설치");
             Check(Field<bool>(manager, "selectedConveyor") == (id == 19), d.ID + " 벨트 경로 모드");
             if (manager.IsBuildMode) Call(manager, "GetPreview", 0);
             manager.ExitCurrentMode();
@@ -177,9 +180,7 @@ public static class BuildingDefinitionVerification
                         Vector3 offset = point - grid.GetCellCenterWorldPosition(port.Cell);
                         offset.y = 0;
                         Vector3 direction = ConveyorGeometry.ToVector(port.Direction);
-                        // 6×6 플랫폼은 각 면 중앙의 두 칸 사이에 포트가 있다.
-                        float tolerance = id == 9999 ? 0.501f : 0.001f;
-                        Check(Vector3.Dot(offset, direction) > 0 && Vector3.Cross(offset, direction).magnitude < tolerance,
+                        Check(Vector3.Dot(offset, direction) > 0 && Vector3.Cross(offset, direction).magnitude < 0.001f,
                             $"{d.ID} {turn * 90}도 {name} 모델과 포트 방향");
                     }
                 }
@@ -221,8 +222,8 @@ public static class BuildingDefinitionVerification
                 var machine = building.GetComponent<RecipeProcessor>();
                 if (platform)
                 {
-                    Check(d.ID == "BLD-9999" && building.InputPortCount == 4 && !building.HasOutput &&
-                        machine.SlotCount == 1, "종합 제조 플랫폼 4입력, 내부 보관");
+                    Check(d.ID == "BLD-9999" && building.InputPortCount == 16 && !building.HasOutput &&
+                        machine.SlotCount == 1, "종합 제조 플랫폼 16입력, 내부 보관");
                     details.SelectBuilding(building);
                     Check(!Field<TMPro.TMP_Text>(details, "ports").text.Contains("출력"), "가상 출력 포트 없음");
                     void Select(string name) => details.GetComponentsInChildren<UnityEngine.UI.Button>()
@@ -235,7 +236,9 @@ public static class BuildingDefinitionVerification
                 for (int i = 0; i < recipe.Inputs.Count; i++)
                 {
                     var input = recipe.Inputs[i];
-                    var cell = building.GetInputPort(i).AdjacentCell;
+                    // 플랫폼은 회전마다 다른 면으로 4종을 입고해 모든 입력을 확인한다.
+                    int portIndex = platform ? turn * 4 + i : i;
+                    var cell = building.GetInputPort(portIndex).AdjacentCell;
                     Check(machine.TryReceive(input.Item, input.Amount, cell) == input.Amount, recipe.ID + " 재료 입고");
                 }
                 // 실제 제작 시간과 에셋을 바꾸지 않고 해당 시간만큼 한 번 진행한다.

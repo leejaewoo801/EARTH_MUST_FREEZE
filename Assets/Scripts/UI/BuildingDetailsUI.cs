@@ -12,6 +12,8 @@ public sealed class BuildingDetailsUI : MonoBehaviour
     [SerializeField] private GridMouseSelector mouseSelector;
     [SerializeField] private Material outlineMaterial;
     [SerializeField] private RectTransform panel;
+    [SerializeField] private AssemblyDetailsUI assemblyPanel;
+    [SerializeField] private CargoNodeDetailsUI cargoDetails;
     [SerializeField] private TMP_Text title;
     [SerializeField] private TMP_Text subtitle;
     [SerializeField] private TMP_Text metric;
@@ -45,6 +47,7 @@ public sealed class BuildingDetailsUI : MonoBehaviour
     private ProcessingRecipeDefinition displayedRecipe;
     private ItemContainer storage;
     private Conveyor conveyor;
+    private CargoNode cargo;
     private float refreshTimer;
     private string defaultTooltip;
     private DraggableUIPanel dragHandle;
@@ -66,7 +69,8 @@ public sealed class BuildingDetailsUI : MonoBehaviour
     }
 
     public BuildingInstance SelectedBuilding { get; private set; }
-    public bool IsOpen => panel != null && panel.gameObject.activeSelf;
+    private bool ShowingAssembly => assemblyPanel != null && assemblyPanel.gameObject.activeSelf;
+    public bool IsOpen => ShowingAssembly || (panel != null && panel.gameObject.activeSelf);
     public InventorySlotUI[] StorageSlots => storageSlots;
 
     private void Awake()
@@ -80,7 +84,7 @@ public sealed class BuildingDetailsUI : MonoBehaviour
         // Scene references cannot be stored in a prefab. Explicit scene overrides take priority.
         if (placementManager == null) placementManager = FindFirstObjectByType<BuildingPlacementManager>();
         if (mouseSelector == null) mouseSelector = FindFirstObjectByType<GridMouseSelector>();
-        dragHandle = GetComponentInChildren<DraggableUIPanel>(true);
+        dragHandle = panel.GetComponentInChildren<DraggableUIPanel>(true);
         inventoryPanelSize = panel.sizeDelta;
         inventoryLayout = storageGroup.GetComponent<UnityEngine.UI.GridLayoutGroup>();
         initialPanelPosition = panel.anchoredPosition;
@@ -94,18 +98,24 @@ public sealed class BuildingDetailsUI : MonoBehaviour
             count = inputCount, slot = inputSlot, caption = inputGroup.transform.Find("InputCaption").GetComponent<TMP_Text>() });
         if (closeButton != null) closeButton.onClick.AddListener(ClearSelection);
         panel.gameObject.SetActive(false);
+        if (assemblyPanel != null) assemblyPanel.gameObject.SetActive(false);
     }
 
     private void Update()
     {
         if (placementManager != null && placementManager.UIBlocksInput) return;
         bool escape = Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame;
+        if (escape && cargo != null && cargoDetails.IsPicking)
+        {
+            cargoDetails.ClosePicker();
+            return;
+        }
         if (escape && IsOpen && recipeSelection != null && recipeSelection.IsPicking)
         {
             recipeSelection.ClosePicker();
             return;
         }
-        if ((placementManager != null && placementManager.IsPlacementMode) || escape)
+        if ((placementManager != null && (placementManager.IsPlacementMode || placementManager.CompletedPipeThisFrame)) || escape)
         {
             if (IsOpen) ClearSelection();
             return;
@@ -136,23 +146,35 @@ public sealed class BuildingDetailsUI : MonoBehaviour
     {
         if (building == null || !building.IsInitialized) { ClearSelection(); return; }
         if (SelectedBuilding == building) return;
-        if (!IsOpen) panel.anchoredPosition = initialPanelPosition;
+        var position = ShowingAssembly ? assemblyPanel.Position : IsOpen ? panel.anchoredPosition : initialPanelPosition;
         SelectedBuilding = building;
         storagePage = 0;
         building.TryGetComponent(out miner);
         building.TryGetComponent(out processor);
         building.TryGetComponent(out storage);
         building.TryGetComponent(out conveyor);
-        panel.gameObject.SetActive(true);
+        building.TryGetComponent(out cargo);
+        if (cargoDetails != null) cargoDetails.Bind(cargo);
+        bool assembly = assemblyPanel != null && AssemblyDetailsUI.Supports(processor);
+        panel.gameObject.SetActive(!assembly);
+        if (assemblyPanel != null) assemblyPanel.gameObject.SetActive(assembly);
+        if (recipeSelection != null) recipeSelection.Bind(assembly ? null : processor, building);
+        outline.Show(building, outlineMaterial);
+        string displayName = catalog != null ? catalog.DisplayName(building.Definition) : building.Definition.BuildingName;
+        if (assembly)
+        {
+            assemblyPanel.Bind(processor, displayName, position, outline);
+            selectionChanged.Invoke();
+            return;
+        }
+        panel.anchoredPosition = position;
         storageGroup.SetActive(storage != null);
-        if (recipeSelection != null) recipeSelection.Bind(processor, building);
         UpdateLayout();
-        title.text = catalog != null ? catalog.DisplayName(building.Definition) : building.Definition.BuildingName;
+        title.text = displayName;
         subtitle.text = $"시설 정보   /   {building.Origin.x:00}, {building.Origin.z:00}";
         string input = building.HasInput ? "입력  " + PortLabel(building.InputPortCount, building.InputDirection) : "";
         string output = building.HasOutput ? "출력  " + PortLabel(building.OutputPortCount, building.OutputDirection) : "";
         ports.text = building.HasInput && building.HasOutput ? $"{input}     →     {output}" : input + output;
-        outline.Show(building, outlineMaterial);
         RefreshView();
         selectionChanged.Invoke();
     }
@@ -221,6 +243,12 @@ public sealed class BuildingDetailsUI : MonoBehaviour
     public void RefreshView()
     {
         if (SelectedBuilding == null) return;
+        if (ShowingAssembly) { assemblyPanel.Refresh(); return; }
+        if (cargo != null)
+        {
+            cargoDetails.Refresh(metricCaption, metric, tooltip);
+            return;
+        }
         if (processor != null && recipeSelection != null)
         {
             if (recipeSelection.IsPicking)
@@ -316,6 +344,9 @@ public sealed class BuildingDetailsUI : MonoBehaviour
         SelectedBuilding = null;
         if (recipeSelection != null) recipeSelection.Bind(null, null);
         miner = null; processor = null; storage = null; conveyor = null;
+        cargo = null;
+        if (cargoDetails != null) cargoDetails.Bind(null);
+        if (assemblyPanel != null) assemblyPanel.gameObject.SetActive(false);
         if (panel != null) panel.gameObject.SetActive(false);
         if (outline != null) outline.Clear();
     }
