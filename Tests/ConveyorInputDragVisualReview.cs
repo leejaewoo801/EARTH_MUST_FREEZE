@@ -11,13 +11,13 @@ public static class ConveyorInputDragVisualReview
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Play Mode required");
         var root = new GameObject("Input snap visual review (temporary)");
-        var grid = Object.FindFirstObjectByType<GridSystem>();
+        var grid = Object.FindAnyObjectByType<GridSystem>();
         var definition = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_Container.asset");
         var origin = new GridPosition(14, 9);
         var go = Object.Instantiate(definition.BuildingPrefab, grid.GetBuildingCenterWorldPosition(origin, definition.Size), Quaternion.identity, root.transform);
         if (!grid.TryOccupy(origin, definition.Size, go)) throw new InvalidOperationException("Fixture area occupied");
         go.GetComponent<BuildingInstance>().Initialize(grid, definition, origin, definition.Size, 0, null);
-        var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
+        var manager = Object.FindAnyObjectByType<BuildingPlacementManager>();
         manager.enabled = false;
         manager.EnterBuildMode(AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_ConveyorBelt.asset"));
         Set(manager, "routeRotationSteps", 3);
@@ -28,7 +28,7 @@ public static class ConveyorInputDragVisualReview
     }
     public static object CommitAndDrag()
     {
-        var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
+        var manager = Object.FindAnyObjectByType<BuildingPlacementManager>();
         if (!manager.TryCompleteConveyor()) throw new InvalidOperationException("Preview commit failed");
         manager.ExitCurrentMode(); manager.enabled = true;
         var storage = GameObject.Find("Input snap visual review (temporary)").GetComponentInChildren<ItemContainer>();
@@ -37,7 +37,7 @@ public static class ConveyorInputDragVisualReview
         var ingot = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/ScriptableObjects/Items/ID_IronIngot.asset");
         storage.TryReceive(trasher, 285, building.GetAdjacentCell(GridDirection.West));
         storage.TryReceive(ingot, 42, building.GetAdjacentCell(GridDirection.West));
-        var ui = Object.FindFirstObjectByType<BuildingDetailsUI>(); ui.SelectBuilding(building);
+        var ui = Object.FindAnyObjectByType<BuildingDetailsUI>(); ui.SelectBuilding(building);
         Canvas.ForceUpdateCanvases();
         var panel = Get<RectTransform>(Get<ContainerDetailsUI>(ui, "containerPanel"), "panel");
         var header = panel.Find("DragHeader").gameObject;

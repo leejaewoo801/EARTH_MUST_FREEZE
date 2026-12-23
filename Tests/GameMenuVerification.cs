@@ -16,9 +16,9 @@ public static class GameMenuVerification
     public static async Task<object> Run()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("플레이 모드가 필요합니다.");
-        var menu = Object.FindFirstObjectByType<GameMenuUI>();
-        var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
-        var catalog = Object.FindFirstObjectByType<BuildingCatalogUI>();
+        var menu = Object.FindAnyObjectByType<GameMenuUI>();
+        var manager = Object.FindAnyObjectByType<BuildingPlacementManager>();
+        var catalog = Object.FindAnyObjectByType<BuildingCatalogUI>();
         var milestones = menu.GetComponentInChildren<MilestoneMenuUI>(true);
         var events = EventSystem.current;
         var original = Keyboard.current;

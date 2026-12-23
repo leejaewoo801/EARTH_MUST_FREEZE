@@ -33,7 +33,7 @@ public static class ConveyorVerification
         checks = 0;
         failures.Clear();
         inputTrace.Clear();
-        BuildingPlacementManager original = Object.FindFirstObjectByType<BuildingPlacementManager>();
+        BuildingPlacementManager original = Object.FindAnyObjectByType<BuildingPlacementManager>();
         bool wasEnabled = original != null && original.enabled;
         Mouse originalMouse = Mouse.current;
         Keyboard originalKeyboard = Keyboard.current;
@@ -55,7 +55,7 @@ public static class ConveyorVerification
             manager = root.AddComponent<BuildingPlacementManager>();
             manager.enabled = false;
             Set(manager, "gridSystem", grid);
-            Set(manager, "mouseSelector", Object.FindFirstObjectByType<GridMouseSelector>());
+            Set(manager, "mouseSelector", Object.FindAnyObjectByType<GridMouseSelector>());
             Set(manager, "validMaterial", Get<Material>(original, "validMaterial"));
             Set(manager, "invalidMaterial", Get<Material>(original, "invalidMaterial"));
             CheckPaths();

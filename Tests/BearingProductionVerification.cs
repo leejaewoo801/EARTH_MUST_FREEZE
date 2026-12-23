@@ -1,10 +1,9 @@
-// Unity Pipeline 플레이 모드용. 비어 있는 MainScene에서 실제 퀵슬롯과 배치 경로로 생산 라인을 구성한다.
+// Unity Pipeline 플레이 모드용. 기본 화물 엘리베이터만 있는 MainScene에서 생산 라인을 구성한다.
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using TMPro;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -14,12 +13,14 @@ public static class BearingProductionVerification
 
     public static async Task<object> Run()
     {
-        if (!Application.isPlaying || BuildingInstance.ActiveInstances.Any(b => b.IsInitialized))
-            throw new InvalidOperationException("빈 MainScene의 플레이 모드에서 실행하세요.");
-        var grid = Object.FindFirstObjectByType<GridSystem>();
-        var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
-        var bar = Object.FindFirstObjectByType<HotbarUI>();
-        var details = Object.FindFirstObjectByType<BuildingDetailsUI>();
+        var grid = Object.FindAnyObjectByType<GridSystem>();
+        if (!Application.isPlaying || grid == null || !grid.TryGetBuildingAt(default, out var elevator) ||
+            elevator.GetComponent<BuildingInstance>()?.Definition is not LogisticsBuildingDefinition { Type: LogisticsType.CargoElevator } ||
+            BuildingInstance.ActiveInstances.Any(b => b.IsInitialized && b.gameObject != elevator))
+            throw new InvalidOperationException("기본 화물 엘리베이터만 있는 MainScene의 플레이 모드에서 실행하세요.");
+        var manager = Object.FindAnyObjectByType<BuildingPlacementManager>();
+        var bar = Object.FindAnyObjectByType<HotbarUI>();
+        var details = Object.FindAnyObjectByType<BuildingDetailsUI>();
         var placed = new List<BuildingInstance>();
         float originalScale = Time.timeScale;
         int checks = 0;
@@ -59,14 +60,22 @@ public static class BearingProductionVerification
             }
         }
 
-        // 실제 시설 창 버튼을 눌러 선택한다. 제작법의 순서는 추천 항목이 첫 번째다.
+        // 조립기는 전용 목록에서 선택 후 확정하고, 일반 설비는 슬롯별 추천 항목을 선택한다.
         void SelectRecipe(RecipeProcessor processor, int slot)
         {
             details.SelectBuilding(processor.GetComponent<BuildingInstance>());
             void Click(string name) => details.GetComponentsInChildren<UnityEngine.UI.Button>()
                 .Single(b => b.name == name).onClick.Invoke();
-            Click("RecipeSlot" + slot);
-            Click("RecipeOption1");
+            if (AssemblyDetailsUI.Supports(processor))
+            {
+                Click(processor.Definition.DefaultRecipe.ID);
+                Click("Confirm");
+            }
+            else
+            {
+                Click("RecipeSlot" + slot);
+                Click("RecipeOption1");
+            }
             Check(processor.GetRecipe(slot - 1) == processor.Definition.DefaultRecipe, "시설 정보 창 제작법 지정");
         }
 
@@ -100,8 +109,10 @@ public static class BearingProductionVerification
                 assembly.Recipe.ProcessingTime == 5, "베어링 조립 수량과 시간");
             Check(container.SlotCount == 10 && container.MaxItemsPerSlot == 100 && container.StoredAmount == 0, "빈 컨테이너");
             details.SelectBuilding(assembly.GetComponent<BuildingInstance>());
-            string[] labels = details.GetComponentsInChildren<TMP_Text>().Select(t => t.text).ToArray();
-            Check(labels.Contains("철 주괴") && labels.Contains("철판") && labels.Contains("베어링"), "조립기 세부 정보");
+            var icons = details.GetComponentInChildren<AssemblyDetailsUI>()
+                .GetComponentsInChildren<AssemblyItemIcon>().Where(icon => icon.Item != null)
+                .Select(icon => icon.Item.ItemName).ToArray();
+            Check(icons.Contains("철 주괴") && icons.Contains("철판") && icons.Contains("베어링"), "조립기 세부 정보");
 
             // 시간만 가속한다. 아이템을 직접 주입하거나 제작법 수치를 바꾸지 않는다.
             Time.timeScale = 8f;

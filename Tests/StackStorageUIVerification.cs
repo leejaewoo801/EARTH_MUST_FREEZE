@@ -30,11 +30,11 @@ public static class StackStorageUIVerification
     {
         if (!Application.isPlaying) return new { error = "Play Mode required" };
         checks = 0; failures.Clear();
-        var original = Object.FindFirstObjectByType<BuildingPlacementManager>();
+        var original = Object.FindAnyObjectByType<BuildingPlacementManager>();
         var originalMouse = Mouse.current; var originalKeyboard = Keyboard.current;
         var events = EventSystem.current;
         bool managerEnabled = original.enabled, eventsEnabled = events != null && events.enabled;
-        ui = Object.FindFirstObjectByType<BuildingDetailsUI>();
+        ui = Object.FindAnyObjectByType<BuildingDetailsUI>();
         bool uiEnabled = ui.enabled;
         GridMouseSelector originalSelector = Get<GridMouseSelector>(ui, "mouseSelector");
         try
@@ -216,7 +216,7 @@ public static class StackStorageUIVerification
         var hits = new List<RaycastResult>();
         var panel = Get<RectTransform>(container, "panel");
         var pointOnPanel = RectTransformUtility.WorldToScreenPoint(null, panel.TransformPoint(panel.rect.center));
-        var raycastEvents = Object.FindFirstObjectByType<EventSystem>(FindObjectsInactive.Include);
+        var raycastEvents = Object.FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include);
         raycastEvents.RaycastAll(new PointerEventData(raycastEvents) { position = pointOnPanel }, hits);
         Check(hits.Any(h => h.gameObject.transform.IsChildOf(panel)), "Details panel blocks clicks from reaching the world");
         var popup = (RectTransform)container.transform.Find("ItemTooltip");

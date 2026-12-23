@@ -13,10 +13,10 @@ public static class CargoFlowVerification
 {
     public static async Task<object> Run()
     {
-        var grid = Object.FindFirstObjectByType<GridSystem>();
-        var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
+        var grid = Object.FindAnyObjectByType<GridSystem>();
+        var manager = Object.FindAnyObjectByType<BuildingPlacementManager>();
         var warehouse = manager.Warehouse;
-        var details = Object.FindFirstObjectByType<BuildingDetailsUI>();
+        var details = Object.FindAnyObjectByType<BuildingDetailsUI>();
         var iron = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/ScriptableObjects/Items/ID_IronIngot.asset");
         var copper = AssetDatabase.LoadAssetAtPath<ItemDefinition>("Assets/ScriptableObjects/Items/ID_CopperIngot.asset");
         if (!Application.isPlaying || warehouse.Total != 0 || Object.FindAnyObjectByType<CargoPipe>() != null ||
@@ -155,7 +155,7 @@ public static class CargoFlowVerification
             warehouse.SetLimits(iron,0,int.MaxValue);
             warehouse.Remove(iron,int.MaxValue);
             warehouse.Remove(copper,int.MaxValue);
-            foreach (var pipe in Object.FindObjectsByType<CargoPipe>(FindObjectsSortMode.None)) fixtures.Add(pipe.gameObject);
+            foreach (var pipe in Object.FindObjectsByType<CargoPipe>()) fixtures.Add(pipe.gameObject);
             foreach (var go in fixtures)
             {
                 grid.ReleaseBuilding(go);

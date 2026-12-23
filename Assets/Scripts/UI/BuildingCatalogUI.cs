@@ -55,9 +55,9 @@ public sealed class BuildingCatalogUI : MonoBehaviour
 
     private void Awake()
     {
-        if (placementManager == null) placementManager = FindFirstObjectByType<BuildingPlacementManager>();
-        if (hotbar == null) hotbar = FindFirstObjectByType<HotbarUI>();
-        if (details == null) details = FindFirstObjectByType<BuildingDetailsUI>();
+        if (placementManager == null) placementManager = FindAnyObjectByType<BuildingPlacementManager>();
+        if (hotbar == null) hotbar = FindAnyObjectByType<HotbarUI>();
+        if (details == null) details = FindAnyObjectByType<BuildingDetailsUI>();
         initialPosition = window.anchoredPosition;
         toggleButton.onClick.AddListener(Toggle);
         if (placementManager != null && demolitionButton != null)

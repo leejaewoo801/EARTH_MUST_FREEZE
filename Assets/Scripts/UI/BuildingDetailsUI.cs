@@ -78,12 +78,12 @@ public sealed class BuildingDetailsUI : MonoBehaviour
         recipeSelection = GetComponent<RecipeSelectionUI>();
         productionPosition = ((RectTransform)productionGroup.transform).anchoredPosition;
         // 같은 프리팹을 쓰는 다른 정의도 건물 목록에서 지정한 이름으로 구분한다.
-        var catalogUI = FindFirstObjectByType<BuildingCatalogUI>();
+        var catalogUI = FindAnyObjectByType<BuildingCatalogUI>();
         if (catalogUI != null) catalog = catalogUI.Catalog;
         // Scene references cannot be stored in a prefab. Explicit scene overrides take priority.
-        if (placementManager == null) placementManager = FindFirstObjectByType<BuildingPlacementManager>();
-        if (mouseSelector == null) mouseSelector = FindFirstObjectByType<GridMouseSelector>();
-        cameraController = FindFirstObjectByType<FactoryCameraController>();
+        if (placementManager == null) placementManager = FindAnyObjectByType<BuildingPlacementManager>();
+        if (mouseSelector == null) mouseSelector = FindAnyObjectByType<GridMouseSelector>();
+        cameraController = FindAnyObjectByType<FactoryCameraController>();
         dragHandle = panel.GetComponentInChildren<DraggableUIPanel>(true);
         panelWidth = panel.sizeDelta.x;
         initialPanelPosition = panel.anchoredPosition;

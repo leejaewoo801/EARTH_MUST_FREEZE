@@ -16,8 +16,8 @@ public static class BuildingFocusVerification
     public static async Task<object> Run()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Play Mode required");
-        var ui = Object.FindFirstObjectByType<BuildingDetailsUI>();
-        var rig = Object.FindFirstObjectByType<FactoryCameraController>();
+        var ui = Object.FindAnyObjectByType<BuildingDetailsUI>();
+        var rig = Object.FindAnyObjectByType<FactoryCameraController>();
         var camera = rig.GetComponentInChildren<Camera>();
         var grid = new GameObject("Focus verification").AddComponent<GridSystem>();
         var originalPosition = rig.transform.position;

@@ -14,7 +14,7 @@ public static class RecipeSelectionVerification
     public static async Task<object> Run()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("플레이 모드가 필요합니다.");
-        var ui = Object.FindFirstObjectByType<BuildingDetailsUI>();
+        var ui = Object.FindAnyObjectByType<BuildingDetailsUI>();
         var fixture = new GameObject("제작법 선택 테스트");
         fixture.transform.position = new Vector3(1500, 0, 1500);
         var grid = fixture.AddComponent<GridSystem>();

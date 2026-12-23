@@ -16,9 +16,9 @@ public static class WarehouseVerification
     public static async Task<object> Run()
     {
         const string key = "Warehouse.SortOrder";
-        var menu = Object.FindFirstObjectByType<GameMenuUI>();
-        var inventory = Object.FindFirstObjectByType<BuildingPlacementManager>().Warehouse;
-        var grid = Object.FindFirstObjectByType<GridSystem>();
+        var menu = Object.FindAnyObjectByType<GameMenuUI>();
+        var inventory = Object.FindAnyObjectByType<BuildingPlacementManager>().Warehouse;
+        var grid = Object.FindAnyObjectByType<GridSystem>();
         if (!Application.isPlaying || inventory.Total != 0 || menu.IsOpen || Object.FindAnyObjectByType<CargoPipe>() != null)
             throw new InvalidOperationException("Use a fresh MainScene");
         var all = AssetDatabase.FindAssets("t:ItemDefinition", new[] { "Assets/ScriptableObjects/Items" })

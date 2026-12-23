@@ -64,7 +64,7 @@ public class FactoryCameraController : MonoBehaviour
 
     private void Awake()
     {
-        placementManager = FindFirstObjectByType<BuildingPlacementManager>();
+        placementManager = FindAnyObjectByType<BuildingPlacementManager>();
         if (mainCamera == null)
         {
             mainCamera =

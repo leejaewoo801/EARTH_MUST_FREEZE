@@ -29,10 +29,10 @@ public static class ConveyorInputDragVerification
     {
         if (!Application.isPlaying) return new { error = "Play Mode required" };
         checks = 0; failures.Clear();
-        var original = Object.FindFirstObjectByType<BuildingPlacementManager>();
+        var original = Object.FindAnyObjectByType<BuildingPlacementManager>();
         var events = EventSystem.current;
         var originalMouse = Mouse.current; var originalKeyboard = Keyboard.current;
-        ui = Object.FindFirstObjectByType<BuildingDetailsUI>();
+        ui = Object.FindAnyObjectByType<BuildingDetailsUI>();
         bool managerEnabled = original.enabled, uiEnabled = ui.enabled, eventsEnabled = events.enabled;
         Vector2 uiPosition = Get<RectTransform>(ui, "panel").anchoredPosition;
         try
@@ -223,7 +223,7 @@ public static class ConveyorInputDragVerification
     public static object CheckEditorPrefab()
     {
         if (Application.isPlaying) return new { error = "Edit Mode required for prefab connection metadata" };
-        var instance = Object.FindFirstObjectByType<BuildingDetailsUI>(FindObjectsInactive.Include);
+        var instance = Object.FindAnyObjectByType<BuildingDetailsUI>(FindObjectsInactive.Include);
         var asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/PF_BuildingDetails.prefab");
         var panel = Get<RectTransform>(instance, "panel");
         return new { connected = PrefabUtility.GetCorrespondingObjectFromSource(instance.gameObject) == asset,

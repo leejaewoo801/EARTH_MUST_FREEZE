@@ -13,8 +13,8 @@ public static class CargoPipeVerification
 {
     public static object Run()
     {
-        var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
-        var grid = Object.FindFirstObjectByType<GridSystem>();
+        var manager = Object.FindAnyObjectByType<BuildingPlacementManager>();
+        var grid = Object.FindAnyObjectByType<GridSystem>();
         var definition = AssetDatabase.LoadAssetAtPath<LogisticsBuildingDefinition>(
             "Assets/ScriptableObjects/Buildings/BD_LargeCargoPipe.asset");
         if (!Application.isPlaying || manager.IsPlacementMode || manager.UIBlocksInput ||
@@ -163,7 +163,7 @@ public static class CargoPipeVerification
             path.Preview(new GridPosition(-17,0)); path.Pin(); path.Preview(new GridPosition(-8,0));
             Check(!path.Valid && !path.Complete(definition), "Reject backtracking");
 
-            var bar = Object.FindFirstObjectByType<HotbarUI>();
+            var bar = Object.FindAnyObjectByType<HotbarUI>();
             bar.ClickSlot(6);
             Check(manager.SelectedBuilding is LogisticsBuildingDefinition { Type: LogisticsType.CargoInput },
                 "Click input quickslot");
@@ -207,7 +207,7 @@ public static class CargoPipeVerification
                 Object.Destroy(node);
             }
             if (obstacle != null) { grid.ReleaseBuilding(obstacle); Object.Destroy(obstacle); }
-            foreach (var pipe in Object.FindObjectsByType<CargoPipe>(FindObjectsSortMode.None))
+            foreach (var pipe in Object.FindObjectsByType<CargoPipe>())
             {
                 grid.ReleaseBuilding(pipe.gameObject);
                 pipe.gameObject.SetActive(false);

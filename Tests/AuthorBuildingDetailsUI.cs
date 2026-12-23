@@ -32,8 +32,8 @@ public static class AuthorBuildingDetailsUI
         root.anchorMin = Vector2.zero; root.anchorMax = Vector2.one;
         root.offsetMin = Vector2.zero; root.offsetMax = Vector2.zero;
         controller = root.gameObject.AddComponent<BuildingDetailsUI>();
-        Set(controller, "placementManager", Object.FindFirstObjectByType<BuildingPlacementManager>());
-        Set(controller, "mouseSelector", Object.FindFirstObjectByType<GridMouseSelector>());
+        Set(controller, "placementManager", Object.FindAnyObjectByType<BuildingPlacementManager>());
+        Set(controller, "mouseSelector", Object.FindAnyObjectByType<GridMouseSelector>());
         const string materialPath = "Assets/Materials/UI/BuildingSelectionOutline.mat";
         var material = AssetDatabase.LoadAssetAtPath<Material>(materialPath);
         if (material == null)

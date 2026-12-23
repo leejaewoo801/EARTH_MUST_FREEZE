@@ -1,6 +1,6 @@
 # EARTH MUST FREEZE!! 데이터 정의와 Inspector 사용법
 
-Unity 6000.3.25f1, CraftPlan schemaVersion 9 기준이다. 이 문서는 수동 입력용 ScriptableObject 정의와 기존 프로토타입의 연결 범위를 설명한다.
+Unity 6000.7.1f1, CraftPlan schemaVersion 9 기준이다. 이 문서는 수동 입력용 ScriptableObject 정의와 기존 프로토타입의 연결 범위를 설명한다.
 
 ## 1. 기준 자료와 현재 구조
 

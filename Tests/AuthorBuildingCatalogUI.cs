@@ -23,8 +23,8 @@ public static class AuthorBuildingCatalogUI
         var canvas = GameObject.Find("GameUI");
         if (canvas == null || canvas.transform.Find("BuildingCatalog") != null) throw new InvalidOperationException("Expected GameUI without catalog");
         font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Fonts/NanumGothic SDF.asset");
-        var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
-        var bar = Object.FindFirstObjectByType<HotbarUI>();
+        var manager = Object.FindAnyObjectByType<BuildingPlacementManager>();
+        var bar = Object.FindAnyObjectByType<HotbarUI>();
         const string catalogPath = "Assets/ScriptableObjects/UI/BuildingCatalog.asset";
         Directory.CreateDirectory("Assets/ScriptableObjects/UI");
         Directory.CreateDirectory("Assets/UI/BuildingPreviews"); AssetDatabase.Refresh();
@@ -129,7 +129,7 @@ public static class AuthorBuildingCatalogUI
         contextLayer.gameObject.SetActive(false); ghost.gameObject.SetActive(false);
         // Internal references remain in the prefab; scene references are instance overrides.
         PrefabUtility.SaveAsPrefabAssetAndConnect(root.gameObject, "Assets/Prefabs/UI/PF_BuildingCatalog.prefab", InteractionMode.AutomatedAction);
-        Set(ui, "placementManager", manager); Set(ui, "hotbar", bar); Set(ui, "details", Object.FindFirstObjectByType<BuildingDetailsUI>(FindObjectsInactive.Include));
+        Set(ui, "placementManager", manager); Set(ui, "hotbar", bar); Set(ui, "details", Object.FindAnyObjectByType<BuildingDetailsUI>(FindObjectsInactive.Include));
         layer.gameObject.SetActive(false);
         PrefabUtility.RecordPrefabInstancePropertyModifications(ui); PrefabUtility.RecordPrefabInstancePropertyModifications(layer.gameObject);
         bar.transform.SetAsLastSibling();

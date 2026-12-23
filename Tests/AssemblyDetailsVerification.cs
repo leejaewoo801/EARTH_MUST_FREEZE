@@ -14,8 +14,8 @@ public static class AssemblyDetailsVerification
     public static async Task<object> Run()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Play Mode required");
-        var ui = Object.FindFirstObjectByType<BuildingDetailsUI>();
-        var catalog = Object.FindFirstObjectByType<BuildingCatalogUI>().Catalog;
+        var ui = Object.FindAnyObjectByType<BuildingDetailsUI>();
+        var catalog = Object.FindAnyObjectByType<BuildingCatalogUI>().Catalog;
         var panel = ui.GetComponentInChildren<AssemblyDetailsUI>(true).transform;
         var picker = panel.Find("AssemblyPicker");
         var preview = picker.Find("Details/Preview");

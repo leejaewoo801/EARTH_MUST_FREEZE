@@ -11,7 +11,7 @@ public static class BuildingDetailsVisualReview
     public static async Task<object> Setup()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("Play Mode only");
-        var grid = Object.FindFirstObjectByType<GridSystem>();
+        var grid = Object.FindAnyObjectByType<GridSystem>();
         var parent = new GameObject("UI visual review (temporary)");
         var source = Asset<BuildingDefinition>("Buildings/BD_Container");
         var storage = Place(source, new GridPosition(14, 9), grid, parent).GetComponent<ItemContainer>();
@@ -28,25 +28,25 @@ public static class BuildingDetailsVisualReview
         separator.TrySelectRecipe(1, separator.Definition.DefaultRecipe);
         separator.TryReceive(trasher, 65, new GridPosition(7, 9));
         var minerDefinition = Asset<BuildingDefinition>("Buildings/BD_Miner");
-        var node = Object.FindObjectsByType<ResourceNode>(FindObjectsSortMode.None).First();
+        var node = Object.FindObjectsByType<ResourceNode>().First();
         var nodeCell = grid.GetGridPosition(node.transform.position);
         var miner = Place(minerDefinition, nodeCell, grid, parent, node).GetComponent<Miner>();
         await Task.Delay(80);
         var buffer = (ItemBuffer)typeof(Miner).GetField("outputBuffer", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(miner);
         buffer.Add(trasher, 17);
-        Object.FindFirstObjectByType<BuildingDetailsUI>().SelectBuilding(storage.GetComponent<BuildingInstance>());
+        Object.FindAnyObjectByType<BuildingDetailsUI>().SelectBuilding(storage.GetComponent<BuildingInstance>());
         return new { kind = "Container", items = storage.StoredAmount, slots = storage.UsedSlotCount };
     }
     public static object RecipeProcessor()
     {
         var separator = GameObject.Find("UI visual review (temporary)").GetComponentInChildren<RecipeProcessor>();
-        Object.FindFirstObjectByType<BuildingDetailsUI>().SelectBuilding(separator.GetComponent<BuildingInstance>());
+        Object.FindAnyObjectByType<BuildingDetailsUI>().SelectBuilding(separator.GetComponent<BuildingInstance>());
         return "RecipeProcessor selected";
     }
     public static object Miner()
     {
         var source = GameObject.Find("UI visual review (temporary)").GetComponentInChildren<Miner>();
-        Object.FindFirstObjectByType<BuildingDetailsUI>().SelectBuilding(source.GetComponent<BuildingInstance>());
+        Object.FindAnyObjectByType<BuildingDetailsUI>().SelectBuilding(source.GetComponent<BuildingInstance>());
         return "Miner selected";
     }
     private static T Asset<T>(string path) where T : Object => AssetDatabase.LoadAssetAtPath<T>("Assets/ScriptableObjects/" + path + ".asset");

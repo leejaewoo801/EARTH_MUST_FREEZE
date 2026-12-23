@@ -13,11 +13,11 @@ public static class DemolitionVerification
 {
     public static object Run()
     {
-        var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
+        var manager = Object.FindAnyObjectByType<BuildingPlacementManager>();
         if (!Application.isPlaying || manager.IsPlacementMode || manager.UIBlocksInput)
             throw new InvalidOperationException("Run in a fresh MainScene play session.");
-        var grid = Object.FindFirstObjectByType<GridSystem>();
-        var ui = Object.FindFirstObjectByType<BuildingCatalogUI>();
+        var grid = Object.FindAnyObjectByType<GridSystem>();
+        var ui = Object.FindAnyObjectByType<BuildingCatalogUI>();
         var catalog = (RectTransform)ui.transform.Find("OpenCatalog");
         var button = ui.transform.Find("ConfirmDemolition").GetComponent<Button>();
         var events = EventSystem.current;
@@ -83,7 +83,7 @@ public static class DemolitionVerification
             Tick(Key.X);
             Check(manager.IsDemolitionMode && button.gameObject.activeInHierarchy && !button.interactable,
                 $"Empty selection (mode={manager.IsDemolitionMode}, visible={button.gameObject.activeInHierarchy}, enabled={button.interactable})");
-            var lines = Object.FindFirstObjectByType<RuntimeGridRenderer>().GetComponent<MeshRenderer>();
+            var lines = Object.FindAnyObjectByType<RuntimeGridRenderer>().GetComponent<MeshRenderer>();
             var block = new MaterialPropertyBlock();
             lines.GetPropertyBlock(block);
             Check(block.GetColor("_BaseColor") == Color.red, "Red grid");

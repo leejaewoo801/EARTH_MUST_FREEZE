@@ -20,11 +20,11 @@ public static class BuildingCatalogVerification
     {
         if (!Application.isPlaying) return new { error = "Play Mode required" };
         checks = 0; failures.Clear();
-        var ui = Object.FindFirstObjectByType<BuildingCatalogUI>();
-        var bar = Object.FindFirstObjectByType<HotbarUI>();
-        var manager = Object.FindFirstObjectByType<BuildingPlacementManager>();
-        var details = Object.FindFirstObjectByType<BuildingDetailsUI>();
-        var camera = Object.FindFirstObjectByType<FactoryCameraController>();
+        var ui = Object.FindAnyObjectByType<BuildingCatalogUI>();
+        var bar = Object.FindAnyObjectByType<HotbarUI>();
+        var manager = Object.FindAnyObjectByType<BuildingPlacementManager>();
+        var details = Object.FindAnyObjectByType<BuildingDetailsUI>();
+        var camera = Object.FindAnyObjectByType<FactoryCameraController>();
         var events = EventSystem.current;
         bool uiEnabled = ui.enabled, managerEnabled = manager.enabled, detailsEnabled = details.enabled, cameraEnabled = camera.enabled, eventsEnabled = events.enabled;
         var originalMouse = Mouse.current; var originalKeyboard = Keyboard.current;

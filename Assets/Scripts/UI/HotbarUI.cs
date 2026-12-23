@@ -14,8 +14,8 @@ public class HotbarUI : MonoBehaviour
     public bool IsAssigning => catalogUI != null && catalogUI.PendingAssignment != null;
     private void Awake()
     {
-        if (placementManager == null) placementManager = FindFirstObjectByType<BuildingPlacementManager>();
-        catalogUI = FindFirstObjectByType<BuildingCatalogUI>();
+        if (placementManager == null) placementManager = FindAnyObjectByType<BuildingPlacementManager>();
+        catalogUI = FindAnyObjectByType<BuildingCatalogUI>();
     }
     private void Start()
     {

@@ -22,7 +22,7 @@ public static class BuildingDefinitionVerification
     {
         if (!Application.isPlaying) throw new InvalidOperationException("플레이 모드가 필요합니다.");
         checks = 0;
-        details = Object.FindFirstObjectByType<BuildingDetailsUI>();
+        details = Object.FindAnyObjectByType<BuildingDetailsUI>();
         try
         {
             root = new GameObject("건물 정의 테스트");
@@ -31,7 +31,7 @@ public static class BuildingDefinitionVerification
             manager = root.AddComponent<BuildingPlacementManager>();
             manager.enabled = false;
             Set(manager, "gridSystem", grid);
-            Set(manager, "mouseSelector", Object.FindFirstObjectByType<GridMouseSelector>());
+            Set(manager, "mouseSelector", Object.FindAnyObjectByType<GridMouseSelector>());
             belt = Asset<LogisticsBuildingDefinition>("Buildings/BD_ConveyorBelt");
             trasher = Asset<ItemDefinition>("Items/ID_Trasher");
             ingot = Asset<ItemDefinition>("Items/ID_IronIngot");
@@ -78,7 +78,7 @@ public static class BuildingDefinitionVerification
             Check(definition.TryValidatePorts(out _), "초기 포트 유효성");
         }
         var catalog = Asset<BuildingCatalog>("UI/BuildingCatalog");
-        var bar = Object.FindFirstObjectByType<HotbarUI>();
+        var bar = Object.FindAnyObjectByType<HotbarUI>();
         for (int i = 0; i < 6; i++)
         {
             var d = catalog.Entries[i].building;
@@ -399,7 +399,7 @@ public static class BuildingDefinitionVerification
         Check(sink.GetComponent<RecipeProcessor>().TryReceive(trasher, 1, new GridPosition(5, 4)) == 0, "가공기 잘못된 입력 칸 거부");
 
         // 실제 모니터가 현재 제작법의 아이템 이름과 수량을 읽을 수 있어야 한다.
-        var monitor = Object.FindFirstObjectByType<ProductionMonitorUI>(FindObjectsInactive.Include);
+        var monitor = Object.FindAnyObjectByType<ProductionMonitorUI>(FindObjectsInactive.Include);
         Call(monitor, "RefreshUI");
         string summary = Field<TMPro.TMP_Text>(monitor, "statusText").text;
         Check(summary.Contains(trasher.ItemName + " 1/") && summary.Contains(ingot.ItemName + " 0/"), "생산 통계 UI");

@@ -11,7 +11,7 @@ public static class AuthorDraggableDetailsPrefab
     public static object Run()
     {
         if (Application.isPlaying) throw new InvalidOperationException("Edit Mode required");
-        var ui = Object.FindFirstObjectByType<BuildingDetailsUI>(FindObjectsInactive.Include);
+        var ui = Object.FindAnyObjectByType<BuildingDetailsUI>(FindObjectsInactive.Include);
         if (ui == null || ui.transform.parent.GetComponent<Canvas>() == null) throw new InvalidOperationException("Expected existing GameUI/BuildingDetails");
         const string path = "Assets/Prefabs/UI/PF_BuildingDetails.prefab";
         if (AssetDatabase.LoadAssetAtPath<GameObject>(path) != null)

@@ -9,7 +9,7 @@ public static class GridBoundsVerification
     public static object Run()
     {
         if (!Application.isPlaying) throw new InvalidOperationException("플레이 모드가 필요합니다.");
-        var original = Object.FindFirstObjectByType<GridSystem>();
+        var original = Object.FindAnyObjectByType<GridSystem>();
         var fixture = new GameObject("Grid bounds test");
         fixture.SetActive(false);
         int checks = 0;
