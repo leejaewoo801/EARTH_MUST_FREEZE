@@ -16,22 +16,21 @@ public sealed class AssemblyMaterialTooltip : MonoBehaviour, IPointerEnterHandle
     public void SetItem(ItemDefinition material)
     {
         item = material;
-        if (!hovering) return;
-        if (item == null) Hide();
-        else RefreshLabel();
+        if (hovering) RefreshLabel();
     }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (item == null) return;
         hovering = true;
-        popup.gameObject.SetActive(true);
         ReadPointer(eventData);
         RefreshLabel();
     }
 
     private void RefreshLabel()
     {
+        // 컨테이너는 포인터가 멈춘 상태에서도 입출고로 내용이 바뀐다.
+        popup.gameObject.SetActive(item != null);
+        if (item == null) return;
         label.text = item.ItemName;
         popup.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, Mathf.Ceil(label.preferredWidth) + 24);
         PositionPopup();
@@ -41,7 +40,7 @@ public sealed class AssemblyMaterialTooltip : MonoBehaviour, IPointerEnterHandle
     {
         if (!hovering) return;
         ReadPointer(eventData);
-        PositionPopup();
+        if (item != null) PositionPopup();
     }
 
     private void ReadPointer(PointerEventData eventData) =>
@@ -50,7 +49,7 @@ public sealed class AssemblyMaterialTooltip : MonoBehaviour, IPointerEnterHandle
 
     private void PositionPopup()
     {
-        // 창을 화면 끝으로 옮겨도 팝업 전체가 미리보기 영역 안에 남도록 한다.
+        // 조립기는 미리보기 영역, 컨테이너는 화면 전체를 기준으로 위치를 제한한다.
         var bounds = ((RectTransform)popup.parent).rect;
         float halfWidth = popup.rect.width / 2;
         float x = Mathf.Clamp(pointer.x, bounds.xMin + halfWidth, bounds.xMax - halfWidth);

@@ -39,9 +39,10 @@ public static class ConveyorInputDragVisualReview
         storage.TryReceive(ingot, 42, building.GetAdjacentCell(GridDirection.West));
         var ui = Object.FindFirstObjectByType<BuildingDetailsUI>(); ui.SelectBuilding(building);
         Canvas.ForceUpdateCanvases();
-        var panel = Get<RectTransform>(ui, "panel");
+        var panel = Get<RectTransform>(Get<ContainerDetailsUI>(ui, "containerPanel"), "panel");
         var header = panel.Find("DragHeader").gameObject;
-        Vector2 start = RectTransformUtility.WorldToScreenPoint(null, header.transform.TransformPoint(new Vector3(150, -56, 0)));
+        var title = (RectTransform)panel.Find("TitleRow/Title");
+        Vector2 start = RectTransformUtility.WorldToScreenPoint(null, title.TransformPoint(title.rect.center));
         var pointer = new PointerEventData(EventSystem.current) { pointerId = -1, button = PointerEventData.InputButton.Left, position = start };
         ExecuteEvents.Execute(header, pointer, ExecuteEvents.beginDragHandler);
         pointer.position += new Vector2(200, 160) * ui.GetComponentInParent<Canvas>().scaleFactor;

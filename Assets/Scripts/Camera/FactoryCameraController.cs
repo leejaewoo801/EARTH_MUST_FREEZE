@@ -14,6 +14,9 @@ public class FactoryCameraController : MonoBehaviour
     [SerializeField]
     private float dragThreshold = 6f;
 
+    [SerializeField, Min(0.1f)]
+    private float focusDuration = 0.5f;
+
     [Header("Rotation")]
     [SerializeField]
     private float rotateSpeed = 0.2f;
@@ -47,6 +50,9 @@ public class FactoryCameraController : MonoBehaviour
     private Vector2 rightClickStart;
 
     private bool rightDragging;
+    private Vector3 focusStart;
+    private Vector3 focusTarget;
+    private float focusProgress = 1f;
 
 
     public bool WasShortRightClickThisFrame
@@ -90,12 +96,29 @@ public class FactoryCameraController : MonoBehaviour
 
         HandleKeyboardMovement();
         HandleRightMouseDrag();
+        UpdateFocus();
         HandleRotation();
         HandleZoom();
 
         ApplyCameraTransform();
     }
 
+
+    public void FocusOn(Vector3 worldPosition)
+    {
+        focusStart = transform.position;
+        focusTarget = worldPosition;
+        focusProgress = 0f;
+    }
+
+    private void UpdateFocus()
+    {
+        if (focusProgress >= 1f) return;
+        focusProgress = Mathf.Min(1f, focusProgress + Time.unscaledDeltaTime / focusDuration);
+        // 남은 거리를 남은 시간의 세제곱에 비례시켜 목표 지점에서 속도가 0이 되도록 한다.
+        float remaining = 1f - focusProgress;
+        transform.position = Vector3.Lerp(focusTarget, focusStart, remaining * remaining * remaining);
+    }
 
     private void HandleKeyboardMovement()
     {
@@ -118,6 +141,9 @@ public class FactoryCameraController : MonoBehaviour
 
         if (Keyboard.current.aKey.isPressed)
             input.x -= 1f;
+
+        if (input == Vector3.zero) return;
+        focusProgress = 1f;
 
         input =
             Vector3.ClampMagnitude(
@@ -179,6 +205,7 @@ public class FactoryCameraController : MonoBehaviour
 
             if (rightDragging)
             {
+                focusProgress = 1f;
                 Vector2 delta =
                     Mouse.current.delta
                         .ReadValue();

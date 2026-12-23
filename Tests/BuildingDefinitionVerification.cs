@@ -331,7 +331,7 @@ public static class BuildingDefinitionVerification
             Check(storage.Slots[0].Amount == 3 && storage.Slots[1].Amount == 1 && other.StoredAmount == 0, "스택 병합 및 인스턴스 격리");
             details.SelectBuilding(building);
             Check(details.StorageSlots.Count(s => s.gameObject.activeSelf) == 2, "소형 창고 UI");
-            Check(Field<TMPro.TMP_Text>(details, "title").text == d.BuildingName, "같은 창고 프리팹의 개별 건물명");
+            Check(Field<TMPro.TMP_Text>(Field<ContainerDetailsUI>(details, "containerPanel"), "title").text == d.BuildingName, "같은 창고 프리팹의 개별 건물명");
             details.ClearSelection();
             Call(storage, "Update");
             Check(storage.StoredAmount == 4, "연결 전 보존");
@@ -357,7 +357,7 @@ public static class BuildingDefinitionVerification
         var inventory = large.GetComponent<ItemContainer>();
         Check(inventory.TryReceive(trasher, int.MaxValue, large.GetInputPort(0).AdjacentCell) == 31 * trasher.MaxStack, "가변 용량 및 스택 상한");
         details.SelectBuilding(large);
-        Call(details, "ChangeStoragePage", 1);
+        Field<ContainerDetailsUI>(details, "containerPanel").ChangePage(3);
         Check(details.StorageSlots.Count(s => s.gameObject.activeSelf) == 1 && details.StorageSlots[0].Amount == trasher.MaxStack, "31번째 칸 조회");
         details.ClearSelection();
         Object.DestroyImmediate(large.gameObject);

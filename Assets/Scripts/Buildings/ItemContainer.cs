@@ -48,15 +48,11 @@ public sealed class ItemContainer : ItemReceiver
         if (!isActiveAndEnabled || building == null || !building.AcceptsFrom(sourceCell) ||
             item == null || amount <= 0) return 0;
         int remaining = amount;
-        // 같은 아이템이 든 칸을 먼저 채우고, 빈 칸도 작은 번호부터 사용한다.
-        for (int pass = 0; pass < 2 && remaining > 0; pass++)
+        // 화면의 좌상단부터 빈칸 또는 같은 아이템을 더 담을 수 있는 칸을 사용한다.
+        foreach (var slot in slots)
         {
-            foreach (var slot in slots)
-            {
-                if (pass == 0 ? slot.IsEmpty || slot.Item != item : !slot.IsEmpty) continue;
-                remaining -= slot.Add(item, Math.Min(remaining, maxItemsPerSlot - slot.Amount));
-                if (remaining == 0) break;
-            }
+            remaining -= slot.Add(item, Math.Min(remaining, maxItemsPerSlot - slot.Amount));
+            if (remaining == 0) break;
         }
         return amount - remaining;
     }

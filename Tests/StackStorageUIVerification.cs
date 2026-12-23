@@ -41,7 +41,8 @@ public static class StackStorageUIVerification
         {
             original.enabled = false; ui.enabled = false;
             if (events != null) events.enabled = false;
-            root = new GameObject("Stack storage UI verification (temporary)"); root.transform.position = new Vector3(1000, 0, 1000);
+            // GridSystem uses absolute X/Z coordinates. Isolate the fixture above the main map.
+            root = new GameObject("Stack storage UI verification (temporary)"); root.transform.position = Vector3.up * 100;
             grid = root.AddComponent<GridSystem>();
             storage = Asset<BuildingDefinition>("Buildings/BD_Container");
             conveyor = Asset<BuildingDefinition>("Buildings/BD_ConveyorBelt");
@@ -103,6 +104,10 @@ public static class StackStorageUIVerification
             Check(warehouse.UsedSlotCount == 10 && warehouse.SlotCount == 10, "Exactly 10 slots");
             Check(warehouse.TryReceive(trasher, 1, source) == 0 && warehouse.TryReceive(ingot, 6, source) == 6, "Full inventory still accepts matching partial stacks");
             Check(warehouse.StoredAmount == 38 && warehouse.Slots.All(s => s.Amount <= s.Item.MaxStack), "No item loss or stack overflow");
+            warehouse.Slots[0].Remove(3);
+            warehouse.Slots[3].Remove(1);
+            Check(warehouse.TryReceive(ingot, 1, source) == 1 && warehouse.Slots[0].Item == ingot &&
+                warehouse.Slots[3].Amount == 6, "Earlier empty slot precedes a later partial stack");
             Object.DestroyImmediate(building.gameObject);
         }
     }
@@ -191,25 +196,53 @@ public static class StackStorageUIVerification
         ui.SelectBuilding(warehouse);
         Check(ui.IsOpen && ui.SelectedBuilding == warehouse, "Selecting building opens details");
         Check(ui.StorageSlots.Count(s => s.gameObject.activeSelf) == 10 && ui.StorageSlots[0].Amount == 3 && ui.StorageSlots[2].Amount == 2, "UI binds all 10 real inventory slots");
-        var layout = Get<GameObject>(ui, "storageGroup").GetComponent<GridLayoutGroup>();
-        Check(layout.constraintCount == 10 && layout.constraint == GridLayoutGroup.Constraint.FixedColumnCount, "Inventory is 10 columns by 3 rows");
+        var container = Get<ContainerDetailsUI>(ui, "containerPanel");
+        var layout = container.GetComponentInChildren<GridLayoutGroup>();
+        Check(layout.constraintCount == 5 && layout.constraint == GridLayoutGroup.Constraint.FixedColumnCount &&
+            layout.startCorner == GridLayoutGroup.Corner.UpperLeft && layout.startAxis == GridLayoutGroup.Axis.Horizontal,
+            "Inventory fills 5 columns from the top left");
         // Graphic depth/raycast registration is assigned by the next Canvas render.
         await Task.Delay(30);
         Canvas.ForceUpdateCanvases();
-        Check(ui.StorageSlots.Take(10).All(s => ((RectTransform)s.transform).rect.width == 60), "Real layout has stable cell sizes");
+        var cells = ui.StorageSlots.Select(s => (RectTransform)s.transform).ToArray();
+        Check(cells.All(s => s.rect.size == new Vector2(70, 70)) &&
+            cells[4].anchoredPosition - cells[0].anchoredPosition == new Vector2(358, 0) &&
+            cells[5].anchoredPosition - cells[0].anchoredPosition == new Vector2(0, -90),
+            "Empty slots keep the same size and row spacing");
+        Check(cells[0].Find("Quantity").GetComponent<TMP_Text>().text == "3" &&
+            !cells[3].Find("Quantity").gameObject.activeSelf && !cells[3].Find("ItemIcon").GetComponent<Image>().enabled,
+            "Only occupied cells display icons and stack counts");
         Check(ui.GetComponent<BuildingSelectionOutline>().ShellCount > 0, "Green outline shells exist for selected building");
         var hits = new List<RaycastResult>();
-        var panel = Get<RectTransform>(ui, "panel");
+        var panel = Get<RectTransform>(container, "panel");
         var pointOnPanel = RectTransformUtility.WorldToScreenPoint(null, panel.TransformPoint(panel.rect.center));
         var raycastEvents = Object.FindFirstObjectByType<EventSystem>(FindObjectsInactive.Include);
         raycastEvents.RaycastAll(new PointerEventData(raycastEvents) { position = pointOnPanel }, hits);
         Check(hits.Any(h => h.gameObject.transform.IsChildOf(panel)), "Details panel blocks clicks from reaching the world");
+        var popup = (RectTransform)container.transform.Find("ItemTooltip");
+        var pointer = new PointerEventData(raycastEvents) { position = RectTransformUtility.WorldToScreenPoint(null, cells[3].position) };
+        hits.Clear();
+        raycastEvents.RaycastAll(pointer, hits);
+        Check(hits.Count > 0 && hits[0].gameObject == cells[3].gameObject, "Slot receives pointer events");
+        ExecuteEvents.Execute(cells[3].gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+        Check(!popup.gameObject.activeSelf, "Empty slots have no tooltip");
         contents.TryReceive(ingot, 2, warehouse.GetAdjacentCell(GridDirection.West)); ui.RefreshView();
         Check(ui.StorageSlots[3].Item == ingot && ui.StorageSlots[3].Amount == 2, "Inventory refresh reflects new item type");
-        ui.StorageSlots[3].OnPointerEnter(null);
-        Check(Get<TMP_Text>(ui, "tooltip").text.Contains("2 / 7"), "Slot tooltip shows item-specific maximum");
-        ui.StorageSlots[3].OnPointerExit(null);
-        Get<UnityEngine.UI.Button>(ui, "closeButton").onClick.Invoke();
+        Check(popup.gameObject.activeSelf && popup.GetComponentInChildren<TMP_Text>().text == ingot.ItemName,
+            "Stationary pointer shows only the newly arrived item name");
+        var initial = popup.position;
+        pointer.position += Vector2.right * 5;
+        ExecuteEvents.Execute(cells[3].gameObject, pointer, ExecuteEvents.pointerMoveHandler);
+        Check(popup.position.x > initial.x && popup.GetComponentsInChildren<Graphic>().All(g => !g.raycastTarget),
+            "Name follows pointer without intercepting it");
+        contents.Slots[3].Remove(2); ui.RefreshView();
+        Check(!popup.gameObject.activeSelf, "Tooltip closes when the last item leaves");
+        ExecuteEvents.Execute(cells[3].gameObject, pointer, ExecuteEvents.pointerExitHandler);
+        ExecuteEvents.Execute(cells[0].gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+        Check(popup.gameObject.activeSelf && popup.GetComponentInChildren<TMP_Text>().text == trasher.ItemName, "Hover displays item name");
+        ExecuteEvents.Execute(cells[0].gameObject, pointer, ExecuteEvents.pointerExitHandler);
+        Check(!popup.gameObject.activeSelf, "Pointer exit hides tooltip");
+        Get<UnityEngine.UI.Button>(container, "close").onClick.Invoke();
         Check(!ui.IsOpen && ui.GetComponent<BuildingSelectionOutline>().ShellCount == 0, "Close button removes panel and outline");
 
         // Exercise world picking through the same virtual pointer input as the game.
@@ -220,11 +253,14 @@ public static class StackStorageUIVerification
         var ground = GameObject.CreatePrimitive(PrimitiveType.Cube); ground.transform.SetParent(root.transform, false);
         ground.transform.localPosition = new Vector3(10, -0.05f, 10); ground.transform.localScale = new Vector3(20, 0.1f, 20);
         var selector = cameraObject.GetComponent<GridMouseSelector>(); Set(selector, "mainCamera", camera); Set(selector, "gridSystem", grid); Set(selector, "groundLayerMask", (LayerMask)1);
+        Set(selector, "maxRayDistance", 40f);
         Set(ui, "mouseSelector", selector); Physics.SyncTransforms();
         Vector2 point = camera.WorldToScreenPoint(warehouse.transform.position);
         Input(new MouseState { position = point }); Input(new MouseState { position = point }.WithButton(MouseButton.Left)); Invoke(ui, "Update");
         Check(ui.SelectedBuilding == warehouse && ui.IsOpen, "World left-click selects building");
         Input(new MouseState { position = camera.WorldToScreenPoint(grid.GetCellCenterWorldPosition(new GridPosition(1, 1))) });
+        Check(selector.TryGetMouseGridPosition(out var empty) && empty.x == 1 && empty.z == 1 &&
+            !selector.TryGetMouseBuilding(out _), "Pointer hits empty test ground");
         Input(new MouseState { position = camera.WorldToScreenPoint(grid.GetCellCenterWorldPosition(new GridPosition(1, 1))) }.WithButton(MouseButton.Left)); Invoke(ui, "Update");
         Check(!ui.IsOpen, "Empty ground click deselects building");
         ui.SelectBuilding(warehouse); Object.DestroyImmediate(warehouse.gameObject);
