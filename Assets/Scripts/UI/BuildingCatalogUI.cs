@@ -191,6 +191,12 @@ public sealed class BuildingCatalogUI : MonoBehaviour
                 ? $"광맥에 설치하면 자원 종류에 따라 {string.Join(" 또는 ", products)}를 채굴합니다."
                 : "생산 가능 품목   " + string.Join(", ", products);
         }
+        if (placementManager != null && !placementManager.IsUnlocked(building))
+        {
+            var goal = building.UnlockMilestone;
+            string condition = goal != null ? $"T{(int)goal.Tier}-{goal.SubTier} {goal.DisplayName}" : $"T{(int)building.Tier}";
+            body = $"<color=#FFCD82>건설 잠김   /   {condition} 완료 필요</color>\n\n{body}";
+        }
         description.text = body;
         description.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, description.preferredHeight);
         descriptionScroll.StopMovement();
@@ -218,6 +224,8 @@ public sealed class BuildingCatalogUI : MonoBehaviour
         if (details != null) details.ClearSelection();
         window.anchoredPosition = initialPosition;
         windowLayer.SetActive(true);
+        SelectEntry(selected);
+        foreach (var entry in entries) entry.SetUnlocked(placementManager.IsUnlocked(entry.Building));
         FitWindow();
         DefaultHint();
     }
@@ -231,6 +239,7 @@ public sealed class BuildingCatalogUI : MonoBehaviour
     {
         if (!IsOpen || building == null) return;
         PendingAssignment = null; DefaultHint(); contextBuilding = building;
+        buildButton.interactable = placementManager.IsUnlocked(building);
         contextLayer.SetActive(true);
         var parent = (RectTransform)contextMenu.parent;
         RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenPosition, null, out Vector2 local);
@@ -243,7 +252,7 @@ public sealed class BuildingCatalogUI : MonoBehaviour
     public void BuildContextBuilding()
     {
         var building = contextBuilding;
-        if (building == null) return;
+        if (building == null || !placementManager.IsUnlocked(building)) return;
         Close(); placementManager.EnterBuildMode(building);
     }
     public void BeginAssignment()

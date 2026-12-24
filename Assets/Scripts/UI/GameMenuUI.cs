@@ -70,12 +70,14 @@ public sealed class GameMenuUI : MonoBehaviour
             return;
         }
         // 설치 취소, 제작법 선택, 건물 목록이 먼저 Escape를 처리한다.
-        if (!placement.IsPlacementMode && !buildingCatalog.IsOpen && !buildingDetails.IsOpen) OpenGame();
+        if (!placement.IsPlacementMode && !buildingCatalog.IsOpen && !buildingDetails.HasSelection) OpenGame();
     }
 
-    // 추후 진행도 시스템이 전달할 최고 해금 티어. 화면 탐색 자체는 진행도를 바꾸지 않는다.
+    // 메뉴 미리보기 전용. 실제 건설·생산 권한은 변경하지 않는다.
+    private bool previewTier;
     public void SetUnlockedTier(TechnologyTier tier, int subTier = 0)
     {
+        previewTier = true;
         unlockedTier = tier;
         unlockedSubTier = Mathf.Max(0, subTier);
         if (milestones.isActiveAndEnabled) milestones.Show(catalog, unlockedTier, unlockedSubTier);
@@ -104,7 +106,11 @@ public sealed class GameMenuUI : MonoBehaviour
             pages[i].SetActive(i == page);
             tabs[i].image.color = i == page ? new Color32(8, 26, 42, 255) : new Color32(23, 49, 72, 255);
         }
-        if (page == 1) milestones.Show(catalog, unlockedTier, unlockedSubTier);
+        if (page == 1)
+        {
+            var progress = previewTier ? null : placement.Progress;
+            milestones.Show(catalog, progress?.Tier ?? unlockedTier, unlockedSubTier, progress);
+        }
         if (page == 2) research.Show(catalog);
         if (page == 3) warehouse.Show(placement.Warehouse);
     }

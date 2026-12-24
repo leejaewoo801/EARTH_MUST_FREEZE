@@ -12,6 +12,7 @@ public class HotbarUI : MonoBehaviour
     public IReadOnlyList<HotbarSlotUI> Slots => slots;
     public BuildingCatalog Catalog => catalog;
     public bool IsAssigning => catalogUI != null && catalogUI.PendingAssignment != null;
+    public bool IsUnlocked(BuildingDefinition building) => placementManager.IsUnlocked(building);
     private void Awake()
     {
         if (placementManager == null) placementManager = FindAnyObjectByType<BuildingPlacementManager>();

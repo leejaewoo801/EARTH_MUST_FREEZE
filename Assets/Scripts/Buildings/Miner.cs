@@ -26,7 +26,8 @@ public sealed class Miner : MonoBehaviour
         foreach (var candidate in definition.SupportedRecipes)
         {
             if (candidate == null || candidate.Category != RecipeCategory.Mining || candidate.Inputs.Count != 0 ||
-                !candidate.HasSingleOutput || candidate.OutputItem != node.Definition.ExtractedItem) continue;
+                !candidate.HasSingleOutput || candidate.OutputItem != node.Definition.ExtractedItem ||
+                !instance.GridSystem.IsUnlocked(candidate)) continue;
             Recipe = candidate;
             break;
         }
@@ -43,7 +44,8 @@ public sealed class Miner : MonoBehaviour
         while (elapsed >= Recipe.ProcessingTime && outputBuffer.CanAdd(OutputItem, Recipe.OutputAmount))
         {
             if (!node.TryExtract(Recipe.OutputAmount)) break;
-            outputBuffer.Add(OutputItem, Recipe.OutputAmount);
+            int produced = outputBuffer.Add(OutputItem, Recipe.OutputAmount);
+            building.GridSystem.Progress?.RecordProduction(OutputItem, produced);
             elapsed -= Recipe.ProcessingTime;
         }
     }

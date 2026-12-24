@@ -26,6 +26,7 @@ public class HotbarSlotUI : MonoBehaviour, IPointerClickHandler, IPointerEnterHa
     }
     public void Refresh(BuildingDefinition selected, bool assigning)
     {
+        buildingNameText.alpha = Building == null || owner.IsUnlocked(Building) ? 1f : 0.45f;
         backgroundImage.color = hovered ? hoverColor : assigning ? assignmentColor : Building != null && selected == Building ? selectedColor : normalColor;
     }
     public void OnPointerClick(PointerEventData eventData)

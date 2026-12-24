@@ -124,6 +124,7 @@ public class Conveyor : ItemReceiver
                 parent.localRotation = Quaternion.identity;
             }
             itemVisual = Instantiate(visualizedItem.WorldVisualPrefab, parent);
+            buildingInstance.HideIfMoving(itemVisual);
             foreach (Collider collider in itemVisual.GetComponentsInChildren<Collider>())
                 collider.enabled = false;
         }

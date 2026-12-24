@@ -8,8 +8,10 @@ public class GridMouseSelector : MonoBehaviour
     [SerializeField] private LayerMask groundLayerMask;
 
     [SerializeField] private float maxRayDistance = 1000f;
+    public GridSystem Grid => gridSystem;
+    public Camera ViewCamera => mainCamera;
 
-    // ¸¶¿ì½º°¡ °¡¸®Å°´Â ½ÇÁ¦ ¿ùµå ÁÂÇ¥¸¦ ¹ÝÈ¯
+    // ë§ˆìš°ìŠ¤ê°€ ê°€ë¦¬í‚¤ëŠ” ì‹¤ì œ ì›”ë“œ ì¢Œí‘œë¥¼ ë°˜í™˜
     public bool TryGetMouseWorldPosition(out Vector3 worldPosition, bool includePipeSurface = false)
     {
         worldPosition = default;
@@ -46,7 +48,7 @@ public class GridMouseSelector : MonoBehaviour
         return true;
     }
 
-    // ¸¶¿ì½º°¡ °¡¸®Å°´Â ±×¸®µå ÁÂÇ¥ ¹ÝÈ¯
+    // ë§ˆìš°ìŠ¤ê°€ ê°€ë¦¬í‚¤ëŠ” ê·¸ë¦¬ë“œ ì¢Œí‘œ ë°˜í™˜
     public bool TryGetMouseGridPosition(out GridPosition gridPosition)
     {
         gridPosition = default;

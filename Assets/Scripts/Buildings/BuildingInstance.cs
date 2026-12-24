@@ -12,10 +12,13 @@ public class BuildingInstance : MonoBehaviour
     public int RotationSteps { get; private set; }
     public ResourceNode ResourceNode { get; private set; }
     public bool IsInitialized => Definition != null;
+    public bool CanSelect => isActiveAndEnabled && IsInitialized &&
+        !CargoPipePath.IsSource(this) && GridSystem != null && GridSystem.HasBuilding(gameObject);
     // 일반 건물은 설치 시 변환한 좌표를 보관한다. 벨트의 양 끝은 경로 확정 후에도 바뀔 수 있다.
     private PlacedBuildingPort[] inputs = System.Array.Empty<PlacedBuildingPort>();
     private PlacedBuildingPort[] outputs = System.Array.Empty<PlacedBuildingPort>();
     private Conveyor conveyor;
+    private List<Renderer> hiddenDuringMove;
     private int receiverRevision = -1;
     private ItemReceiver[] receivers;
     private int nextOutput;
@@ -87,6 +90,10 @@ public class BuildingInstance : MonoBehaviour
         // 프리팹을 공유해도 각 인스턴스는 자신에게 지정된 정의의 설정을 사용한다.
         if (definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoElevator })
             gridSystem.CargoNetwork.RegisterElevator(this);
+        // 다른 연구 시설도 같은 프리팹을 사용하므로 실제 설치한 중앙 센터에만 추가한다.
+        if (definition is ResearchBuildingDefinition { IsMilestoneFacility: true } &&
+            gridSystem.Progress != null && !TryGetComponent<CentralTechnologyCenter>(out _))
+            gameObject.AddComponent<CentralTechnologyCenter>();
         if (definition is StorageBuildingDefinition { IsContainer: true } container && TryGetComponent(out ItemContainer inventory))
             inventory.InitializeInventory(this, container);
         if (definition is ProcessingBuildingDefinition processing && TryGetComponent(out RecipeProcessor processor))
@@ -95,6 +102,46 @@ public class BuildingInstance : MonoBehaviour
             miner.InitializeProduction(this, production);
         if (definition is LogisticsBuildingDefinition { UsesTransportRate: true } logistics && transport != null)
             transport.InitializeRate(logistics.BaseTransportPerMinute);
+    }
+
+    // 이동 중에도 점유와 생산은 유지하고, 직접 숨긴 렌더러만 복원한다.
+    internal void SetMovePreview(bool active)
+    {
+        if (active)
+        {
+            hiddenDuringMove ??= new List<Renderer>();
+            HideIfMoving(gameObject);
+        }
+        else if (hiddenDuringMove != null)
+        {
+            foreach (var renderer in hiddenDuringMove)
+                if (renderer != null) renderer.forceRenderingOff = false;
+            hiddenDuringMove = null;
+        }
+    }
+
+    internal void HideIfMoving(GameObject visual)
+    {
+        if (hiddenDuringMove == null) return;
+        foreach (var renderer in visual.GetComponentsInChildren<Renderer>(true))
+        {
+            if (renderer.forceRenderingOff) continue;
+            renderer.forceRenderingOff = true;
+            hiddenDuringMove.Add(renderer);
+        }
+    }
+
+    // 위치와 연결만 갱신해 제작 진행도와 보관 중인 아이템을 유지한다.
+    internal void Relocate(GridPosition origin, ResourceNode node)
+    {
+        Origin = origin;
+        ResourceNode = node;
+        transform.position = GridSystem.GetBuildingCenterWorldPosition(origin, Size);
+        inputs = ResolvePorts(Definition.InputPorts);
+        outputs = ResolvePorts(Definition.OutputPorts);
+        receiverRevision = -1;
+        if (Definition is ProductionBuildingDefinition production && TryGetComponent(out Miner miner))
+            miner.InitializeProduction(this, production);
     }
 
     private PlacedBuildingPort[] ResolvePorts(IReadOnlyList<BuildingPort> ports)

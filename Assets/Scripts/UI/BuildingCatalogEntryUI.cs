@@ -23,6 +23,7 @@ public sealed class BuildingCatalogEntryUI : MonoBehaviour, IPointerClickHandler
         background.color = normalColor;
     }
     public void SetSelected(bool selected) => selection.SetActive(selected);
+    public void SetUnlocked(bool unlocked) => title.alpha = unlocked ? 1f : 0.5f;
     public void OnPointerClick(PointerEventData eventData)
     {
         if (eventData.dragging) return;

@@ -20,7 +20,8 @@ internal sealed class CargoNetwork
     public bool IsConnected(BuildingInstance source)
     {
         Refresh();
-        return CargoPipePath.IsSource(source) && visited.Contains(source);
+        return visited.Contains(source) && (CargoPipePath.IsSource(source) ||
+            source.Definition is ResearchBuildingDefinition { SendSurplusToCargoNetwork: true });
     }
 
     public void Refresh()
@@ -92,8 +93,12 @@ internal sealed class CargoNetwork
 
     private void VisitStorage(GridSystem grid, GridPosition cell, UnityEngine.GameObject self = null)
     {
-        if (grid.TryGetBuildingAt(cell, out var owner) && owner != self && owner.TryGetComponent(out BuildingInstance building) &&
-            building.Definition is StorageBuildingDefinition { IsContainer: false } && visited.Add(building))
+        if (!grid.TryGetBuildingAt(cell, out var owner) || owner == self ||
+            !owner.TryGetComponent(out BuildingInstance building)) return;
+        // 연구 시설은 입고만 가능하다. 저장 용량이나 다음 연결 지점을 제공하지 않는다.
+        if (building.Definition is ResearchBuildingDefinition { SendSurplusToCargoNetwork: true })
+            visited.Add(building);
+        else if (building.Definition is StorageBuildingDefinition { IsContainer: false } && visited.Add(building))
             pending.Enqueue(building);
     }
 }

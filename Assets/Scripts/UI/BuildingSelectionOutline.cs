@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 public sealed class BuildingSelectionOutline : MonoBehaviour
 {
     private readonly List<GameObject> shells = new();
-    private readonly List<Mesh> meshes = new();
+    private readonly Dictionary<Mesh, Mesh> meshes = new();
     private Material selectionMaterial;
     private Material outputMaterial;
     private MeshRenderer highlighted;
@@ -15,6 +15,11 @@ public sealed class BuildingSelectionOutline : MonoBehaviour
     public void Show(BuildingInstance building, Material material)
     {
         Clear();
+        Add(building, material);
+    }
+
+    public void Add(BuildingInstance building, Material material)
+    {
         if (building == null || material == null) return;
         selectionMaterial = material;
         foreach (MeshFilter source in building.GetComponentsInChildren<MeshFilter>())
@@ -24,25 +29,7 @@ public sealed class BuildingSelectionOutline : MonoBehaviour
             // Item visuals are transient contents, rather than part of the selected building.
             if (source.GetComponentInParent<Conveyor>() != null && IsItemVisual(source.transform, building.transform))
                 continue;
-            Mesh mesh = Instantiate(source.sharedMesh);
-            mesh.name = "Selection shell (runtime)";
-            if (mesh.isReadable)
-            {
-                Vector3[] vertices = mesh.vertices;
-                Vector3[] normals = mesh.normals;
-                if (normals.Length == vertices.Length)
-                {
-                    var smooth = new Dictionary<Vector3, Vector3>();
-                    for (int i = 0; i < vertices.Length; i++)
-                    {
-                        smooth.TryGetValue(vertices[i], out Vector3 normal);
-                        smooth[vertices[i]] = normal + normals[i];
-                    }
-                    for (int i = 0; i < vertices.Length; i++) normals[i] = smooth[vertices[i]].normalized;
-                    mesh.normals = normals;
-                }
-            }
-            meshes.Add(mesh);
+            Mesh mesh = GetOutlineMesh(source.sharedMesh);
             var shell = new GameObject("Selection Outline", typeof(MeshFilter), typeof(MeshRenderer));
             shell.layer = source.gameObject.layer;
             shell.transform.SetParent(source.transform, false);
@@ -57,6 +44,28 @@ public sealed class BuildingSelectionOutline : MonoBehaviour
             outline.reflectionProbeUsage = ReflectionProbeUsage.Off;
             shells.Add(shell);
         }
+    }
+
+    // 같은 모델을 여러 개 선택해도 외곽선용 메시를 한 번만 만든다.
+    private Mesh GetOutlineMesh(Mesh source)
+    {
+        if (meshes.TryGetValue(source, out var mesh)) return mesh;
+        mesh = Instantiate(source);
+        meshes.Add(source, mesh);
+        mesh.name = "Selection shell (runtime)";
+        if (!mesh.isReadable) return mesh;
+        Vector3[] vertices = mesh.vertices;
+        Vector3[] normals = mesh.normals;
+        if (normals.Length != vertices.Length) return mesh;
+        var smooth = new Dictionary<Vector3, Vector3>();
+        for (int i = 0; i < vertices.Length; i++)
+        {
+            smooth.TryGetValue(vertices[i], out Vector3 normal);
+            smooth[vertices[i]] = normal + normals[i];
+        }
+        for (int i = 0; i < vertices.Length; i++) normals[i] = smooth[vertices[i]].normalized;
+        mesh.normals = normals;
+        return mesh;
     }
 
     public void HighlightOutput(Transform output)
@@ -96,7 +105,7 @@ public sealed class BuildingSelectionOutline : MonoBehaviour
         outputMaterial = null;
         foreach (GameObject shell in shells)
             if (shell != null) { shell.SetActive(false); Destroy(shell); }
-        foreach (Mesh mesh in meshes) if (mesh != null) Destroy(mesh);
+        foreach (Mesh mesh in meshes.Values) if (mesh != null) Destroy(mesh);
         shells.Clear();
         meshes.Clear();
     }

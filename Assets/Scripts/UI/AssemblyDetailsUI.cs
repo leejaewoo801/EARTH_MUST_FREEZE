@@ -91,7 +91,7 @@ public sealed class AssemblyDetailsUI : MonoBehaviour
         MenuElements.Clear(scroll.content);
         indicators.Clear();
         spinner = null;
-        var recipes = RecipeSelectionUI.AvailableRecipes(processor.Definition);
+        var recipes = RecipeSelectionUI.AvailableRecipes(processor.Definition, processor.GetComponent<BuildingInstance>().GridSystem);
         foreach (var section in recipes.GroupBy(r => r.OutputItem.Category))
         {
             var button = Instantiate(categoryTemplate, scroll.content);

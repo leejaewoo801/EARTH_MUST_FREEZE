@@ -3,6 +3,12 @@ using UnityEngine;
 
 public class GridSystem : MonoBehaviour
 {
+    [SerializeField] private ProgressionCatalog progressionCatalog;
+    private MilestoneProgress progress;
+    public MilestoneProgress Progress => progressionCatalog == null ? null :
+        progress ??= new MilestoneProgress(progressionCatalog);
+    public bool IsUnlocked(UnlockableDefinition entry) => Progress == null || Progress.IsUnlocked(entry);
+
     [Header("Grid Settings (inclusive cell coordinates)")]
     [SerializeField] private int minX;
     [SerializeField] private int maxX = 19;
@@ -43,14 +49,17 @@ public class GridSystem : MonoBehaviour
     public bool IsValidGridPosition(GridPosition position) =>
         position.x >= minX && position.x <= maxX && position.z >= minZ && position.z <= maxZ;
 
-    public bool CanPlace(GridPosition origin, Vector2Int size)
+    public bool CanPlace(GridPosition origin, Vector2Int size) => CanPlace(origin, size, null);
+
+    private bool CanPlace(GridPosition origin, Vector2Int size, HashSet<GameObject> moving)
     {
         if (size.x <= 0 || size.y <= 0 || !IsValidGridPosition(origin) ||
             size.x > maxX - origin.x + 1 || size.y > maxZ - origin.z + 1)
             return false;
         for (int x = 0; x < size.x; x++)
             for (int z = 0; z < size.y; z++)
-                if (occupiedCells.ContainsKey(new GridPosition(origin.x + x, origin.z + z)))
+                if (occupiedCells.TryGetValue(new GridPosition(origin.x + x, origin.z + z), out var owner) &&
+                    (moving == null || !moving.Contains(owner)))
                     return false;
         return true;
     }
@@ -202,9 +211,36 @@ public class GridSystem : MonoBehaviour
         out ResourceNode resourceNode, int? rotationSteps = null)
     {
         resourceNode = null;
-        if (definition == null || definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoPipe } ||
+        if (definition == null || !IsUnlocked(definition) || definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoPipe } ||
             !CanPlace(origin, size))
             return false;
+        if (definition.LimitWorldCount)
+        {
+            int count = 0;
+            foreach (var placed in BuildingInstance.ActiveInstances)
+                if (placed.Definition == definition && placed.GridSystem != null &&
+                    placed.GridSystem.HasBuilding(placed.gameObject) && ++count >= definition.MaxWorldCount)
+                    return false;
+        }
+        return CheckSite(origin, size, definition, out resourceNode, rotationSteps);
+    }
+
+    internal bool CanRelocate(BuildingInstance building, GridPosition origin, HashSet<GameObject> moving,
+        out ResourceNode node)
+    {
+        node = null;
+        if (building == null || !building.CanSelect || building.GridSystem != this ||
+            !CanPlace(origin, building.Size, moving) ||
+            !CheckSite(origin, building.Size, building.Definition, out node, building.RotationSteps)) return false;
+        // 다른 광종으로 옮길 때 기존 출력과 새 생산품이 섞이지 않도록 한다.
+        return node == null || !building.TryGetComponent(out Miner miner) || miner.StoredAmount == 0 ||
+            miner.OutputItem == node.Definition.ExtractedItem;
+    }
+
+    private bool CheckSite(GridPosition origin, Vector2Int size, BuildingDefinition definition,
+        out ResourceNode resourceNode, int? rotationSteps)
+    {
+        resourceNode = null;
         if (definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoInput or LogisticsType.CargoOutput } cargoNode)
             return size == Vector2Int.one &&
                 TryGetNodeRotation(origin, cargoNode, rotationSteps ?? 0, rotationSteps.HasValue, out _);
@@ -217,7 +253,8 @@ public class GridSystem : MonoBehaviour
             {
                 if (!TryGetResourceNode(new GridPosition(origin.x + x, origin.z + z), out ResourceNode node) ||
                     node == null || !node.HasResources ||
-                    !production.SupportsResource(node.Definition))
+                    !production.SupportsResource(node.Definition) ||
+                    (Progress != null && !IsUnlocked(node.Definition.ExtractedItem)))
                     return false;
                 if (resourceNode == null) resourceNode = node;
             }

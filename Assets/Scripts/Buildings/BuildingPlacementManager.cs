@@ -7,7 +7,7 @@ using UnityEngine.Rendering;
 
 public class BuildingPlacementManager : MonoBehaviour
 {
-    public enum PlacementMode { None, Build, Demolish, PipeDirection }
+    public enum PlacementMode { None, Build, Demolish, PipeDirection, Move }
     private enum DemolitionDrag { None, Select, Deselect }
     [Serializable]
     public class HotbarSlot
@@ -52,6 +52,12 @@ public class BuildingPlacementManager : MonoBehaviour
     private CargoPipePath pipePath;
     private int completedPipeFrame = -1;
     public bool CompletedPipeThisFrame => completedPipeFrame == Time.frameCount;
+    private int completedMoveFrame = -1;
+    public bool CompletedMoveThisFrame => completedMoveFrame == Time.frameCount;
+    private readonly List<BuildingInstance> moving = new();
+    private readonly HashSet<GameObject> movingObjects = new();
+    private BuildingInstance moveAnchor;
+    private ResourceNode[] moveResources;
     private readonly List<GameObject> constructionBatch = new();
     private readonly Dictionary<BuildingInstance, DemolitionPreview> demolitionSelection = new();
     private DemolitionDrag demolitionDrag;
@@ -67,9 +73,12 @@ public class BuildingPlacementManager : MonoBehaviour
 
     public HotbarSlot[] Hotbar => hotbar;
     public WarehouseInventory Warehouse => gridSystem.Warehouse;
+    public MilestoneProgress Progress => gridSystem != null ? gridSystem.Progress : null;
+    public bool IsUnlocked(BuildingDefinition definition) => gridSystem != null && gridSystem.IsUnlocked(definition);
     public const int HotbarSize = 10;
     public bool UIBlocksInput { get; set; }
     public event Action HotbarChanged;
+    internal event Action DemolitionStarted;
     public event Action DemolitionChanged;
     private static readonly Key[] hotbarKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4, Key.Digit5, Key.Digit6, Key.Digit7, Key.Digit8, Key.Digit9, Key.Digit0 };
     public static Key HotbarKey(int index) => hotbarKeys[index];
@@ -186,11 +195,16 @@ public class BuildingPlacementManager : MonoBehaviour
         }
         HandleHotbarInput();
         Keyboard keyboard = Keyboard.current;
-        if (keyboard != null && keyboard.xKey.wasPressedThisFrame) EnterDemolitionMode();
         if ((keyboard != null && keyboard.escapeKey.wasPressedThisFrame) ||
             (cameraController != null && cameraController.WasShortRightClickThisFrame))
         {
             ExitCurrentMode();
+            return;
+        }
+        if (keyboard != null && keyboard.xKey.wasPressedThisFrame)
+        {
+            if (IsDemolitionMode) ExitCurrentMode();
+            else EnterDemolitionMode();
             return;
         }
         if (currentMode == PlacementMode.Build)
@@ -208,6 +222,8 @@ public class BuildingPlacementManager : MonoBehaviour
         }
         else if (currentMode == PlacementMode.Demolish)
             UpdateDemolition();
+        else if (currentMode == PlacementMode.Move)
+            UpdateMove();
         else if (cargoPipeDefinition != null && cargoButtonShader != null)
             UpdatePipeSelection();
     }
@@ -241,7 +257,7 @@ public class BuildingPlacementManager : MonoBehaviour
     public void EnterBuildMode(BuildingDefinition definition)
     {
         ExitCurrentMode();
-        if (definition == null || !definition.PlayerBuildable || definition.BuildingPrefab == null || gridSystem == null || mouseSelector == null)
+        if (definition == null || !definition.PlayerBuildable || definition.BuildingPrefab == null || !IsUnlocked(definition) || mouseSelector == null)
             return;
         if (!definition.BuildingPrefab.TryGetComponent<BuildingInstance>(out _))
         {
@@ -297,6 +313,7 @@ public class BuildingPlacementManager : MonoBehaviour
     {
         var mouse = Mouse.current;
         if (mouse == null || PointerOverUI()) return;
+        if (currentMode == PlacementMode.None && Keyboard.current != null && Keyboard.current.ctrlKey.isPressed) return;
         bool pressed = mouse.leftButton.wasPressedThisFrame;
         if (currentMode == PlacementMode.PipeDirection)
         {
@@ -361,6 +378,73 @@ public class BuildingPlacementManager : MonoBehaviour
         }
     }
 
+    internal void StageDemolition(BuildingInstance building)
+    {
+        if (!IsDemolitionMode || invalidMaterial == null || building == null || !building.CanSelect ||
+            building.GridSystem != gridSystem || demolitionSelection.ContainsKey(building)) return;
+        demolitionSelection.Add(building, new DemolitionPreview(building, invalidMaterial));
+    }
+
+    public void BeginMove(IReadOnlyList<BuildingInstance> selection, BuildingInstance anchor)
+    {
+        if (UIBlocksInput || IsPlacementMode || anchor == null || selection.Count == 0) return;
+        foreach (var b in selection)
+            if (b == null || !b.CanSelect || b.GridSystem != gridSystem) return;
+        foreach (var b in selection)
+            if (movingObjects.Add(b.gameObject)) moving.Add(b);
+        moveAnchor = anchor;
+        moveResources = new ResourceNode[moving.Count];
+        currentMode = PlacementMode.Move;
+        if (runtimeGrid != null) runtimeGrid.SetActive(true);
+        CreatePreviewRoot();
+        for (int i = 0; i < moving.Count; i++)
+        {
+            var building = moving[i];
+            var preview = GetPreview(i);
+            preview.Object.transform.SetPositionAndRotation(building.transform.position, building.transform.rotation);
+            preview.SetMaterial(validMaterial);
+            building.SetMovePreview(true);
+        }
+        previewRoot.SetActive(true);
+    }
+
+    private void UpdateMove()
+    {
+        if (moveAnchor == null || moving.Exists(b => b == null || !b.CanSelect))
+        {
+            ExitCurrentMode();
+            return;
+        }
+        // UI 위나 그리드 밖에서는 마지막 홀로그램 위치를 유지한다.
+        if (PointerOverUI() || !mouseSelector.TryGetMouseWorldPosition(out var point)) return;
+        var target = gridSystem.GetCenteredPlacementOrigin(point, moveAnchor.Size);
+        int dx = target.x - moveAnchor.Origin.x, dz = target.z - moveAnchor.Origin.z;
+        GridPosition Destination(BuildingInstance b) => new(b.Origin.x + dx, b.Origin.z + dz);
+        bool valid = true;
+        for (int i = 0; i < moving.Count; i++)
+        {
+            var b = moving[i];
+            var origin = Destination(b);
+            valid &= gridSystem.CanRelocate(b, origin, movingObjects, out moveResources[i]);
+            previews[i].Object.transform.SetPositionAndRotation(
+                gridSystem.GetBuildingCenterWorldPosition(origin, b.Size), b.transform.rotation);
+        }
+        foreach (var preview in previews) preview.SetMaterial(valid ? validMaterial : invalidMaterial);
+        if (!valid || !Mouse.current.leftButton.wasPressedThisFrame) return;
+
+        // 모든 건물이 같은 거리만큼 이동하므로 서로의 원래 칸을 사용할 수 있다.
+        foreach (var b in moving) gridSystem.ReleaseBuilding(b.gameObject);
+        for (int i = 0; i < moving.Count; i++)
+        {
+            var b = moving[i];
+            var origin = Destination(b);
+            gridSystem.TryOccupy(origin, b.Size, b.gameObject);
+            b.Relocate(origin, moveResources[i]);
+        }
+        completedMoveFrame = Time.frameCount;
+        ExitCurrentMode();
+    }
+
     private void EnterDemolitionMode()
     {
         if (IsDemolitionMode) return;
@@ -371,6 +455,8 @@ public class BuildingPlacementManager : MonoBehaviour
             runtimeGrid.SetActive(true);
             if (runtimeGrid.TryGetComponent(out RuntimeGridRenderer grid)) grid.SetDemolitionMode(true);
         }
+        // 기존 선택을 먼저 넘겨받아 삭제 버튼이 처음부터 정확한 상태를 표시하게 한다.
+        DemolitionStarted?.Invoke();
         DemolitionChanged?.Invoke();
     }
 
@@ -385,6 +471,12 @@ public class BuildingPlacementManager : MonoBehaviour
             ClearDemolitionSelection();
         }
         selectedBuilding = null;
+        foreach (var building in moving)
+            if (building != null) building.SetMovePreview(false);
+        moving.Clear();
+        movingObjects.Clear();
+        moveAnchor = null;
+        moveResources = null;
         pipePath = null;
         if (pipeButtons != null) pipeButtons.gameObject.SetActive(false);
         selectedConveyor = false;
@@ -695,15 +787,25 @@ public class BuildingPlacementManager : MonoBehaviour
         return true;
     }
 
+    private void RemoveBuilding(BuildingInstance building)
+    {
+        if (building == null || building == cargoElevator || !gridSystem.ReleaseBuilding(building.gameObject)) return;
+        building.gameObject.SetActive(false);
+        Destroy(building.gameObject);
+    }
+
+    internal void DemolishImmediately(IReadOnlyList<BuildingInstance> selection)
+    {
+        if (IsPlacementMode || UIBlocksInput || gridSystem == null) return;
+        foreach (var building in selection)
+            if (building != null && building.CanSelect && building.GridSystem == gridSystem)
+                RemoveBuilding(building);
+    }
+
     public void ConfirmDemolition()
     {
         if (!IsDemolitionMode || UIBlocksInput || gridSystem == null || DemolitionCount == 0) return;
-        foreach (var building in demolitionSelection.Keys)
-        {
-            if (building == null || !gridSystem.ReleaseBuilding(building.gameObject)) continue;
-            building.gameObject.SetActive(false);
-            Destroy(building.gameObject);
-        }
+        foreach (var building in demolitionSelection.Keys) RemoveBuilding(building);
         foreach (var building in demolitionSelection.Keys)
             if (building != null && building.TryGetComponent(out CargoPipe pipe)) pipe.Disconnect(gridSystem);
         ClearDemolitionSelection();
@@ -721,7 +823,9 @@ public class BuildingPlacementManager : MonoBehaviour
     {
         while (previews.Count <= index)
         {
-            GameObject prefab = selectedBuilding.PreviewPrefab != null ? selectedBuilding.PreviewPrefab : selectedBuilding.BuildingPrefab;
+            var source = currentMode == PlacementMode.Move ? moving[previews.Count] : null;
+            var definition = source != null ? source.Definition : selectedBuilding;
+            GameObject prefab = definition.PreviewPrefab != null ? definition.PreviewPrefab : definition.BuildingPrefab;
             GameObject clone = Instantiate(prefab, previewRoot.transform);
             foreach (Collider collider in clone.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             foreach (MonoBehaviour behaviour in clone.GetComponentsInChildren<MonoBehaviour>(true))
@@ -729,10 +833,15 @@ public class BuildingPlacementManager : MonoBehaviour
             foreach (Transform child in clone.GetComponentsInChildren<Transform>(true))
                 if (child.name == "Arrow") child.gameObject.SetActive(false);
             ConveyorGeometry geometry = null;
-            if (selectedConveyor)
+            if (definition.UsesConveyorPath)
             {
                 geometry = clone.AddComponent<ConveyorGeometry>();
-                geometry.Configure(GridDirection.West, GridDirection.East, gridSystem.CellSize);
+                // 이동할 때는 배치된 벨트의 굽은 방향까지 그대로 보여 준다.
+                if (source != null)
+                    geometry.Configure(GridDirectionUtility.Rotate(source.GetInputPort(0).Direction, -source.RotationSteps),
+                        GridDirectionUtility.Rotate(source.GetOutputPort(0).Direction, -source.RotationSteps), gridSystem.CellSize);
+                else
+                    geometry.Configure(GridDirection.West, GridDirection.East, gridSystem.CellSize);
             }
             Renderer[] renderers = clone.GetComponentsInChildren<Renderer>(true);
             foreach (Renderer renderer in renderers)

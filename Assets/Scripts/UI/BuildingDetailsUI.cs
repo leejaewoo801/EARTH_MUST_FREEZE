@@ -1,7 +1,6 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 [DefaultExecutionOrder(100)]
@@ -48,6 +47,8 @@ public sealed class BuildingDetailsUI : MonoBehaviour
     private ProcessingRecipeDefinition displayedRecipe;
     private Conveyor conveyor;
     private CargoNode cargo;
+    private CentralTechnologyCenter center;
+    private CentralCenterDetailsUI centerDetails;
     private float refreshTimer;
     private string defaultTooltip;
     private DraggableUIPanel dragHandle;
@@ -66,7 +67,11 @@ public sealed class BuildingDetailsUI : MonoBehaviour
         public InventorySlotUI slot;
     }
 
-    public BuildingInstance SelectedBuilding { get; private set; }
+    private BuildingSelectionUI selection;
+    private BuildingInstance detailTarget;
+    public BuildingInstance SelectedBuilding => detailTarget != null ? detailTarget :
+        selection?.Selected.Count == 1 ? selection.Selected[0] : null;
+    public bool HasSelection => IsOpen || (selection != null && selection.HasSelection);
     private bool ShowingAssembly => assemblyPanel != null && assemblyPanel.gameObject.activeSelf;
     private bool ShowingContainer => containerPanel != null && containerPanel.gameObject.activeSelf;
     public bool IsOpen => ShowingAssembly || ShowingContainer || (panel != null && panel.gameObject.activeSelf);
@@ -84,6 +89,8 @@ public sealed class BuildingDetailsUI : MonoBehaviour
         if (placementManager == null) placementManager = FindAnyObjectByType<BuildingPlacementManager>();
         if (mouseSelector == null) mouseSelector = FindAnyObjectByType<GridMouseSelector>();
         cameraController = FindAnyObjectByType<FactoryCameraController>();
+        selection = new BuildingSelectionUI(this, placementManager, mouseSelector, outline, outlineMaterial, title.font);
+        if (placementManager != null) placementManager.DemolitionStarted += TransferSelectionToDemolition;
         dragHandle = panel.GetComponentInChildren<DraggableUIPanel>(true);
         panelWidth = panel.sizeDelta.x;
         initialPanelPosition = panel.anchoredPosition;
@@ -116,17 +123,13 @@ public sealed class BuildingDetailsUI : MonoBehaviour
             recipeSelection.ClosePicker();
             return;
         }
-        if ((placementManager != null && (placementManager.IsPlacementMode || placementManager.CompletedPipeThisFrame)) || escape)
+        if ((placementManager != null && (placementManager.IsPlacementMode || placementManager.CompletedPipeThisFrame ||
+            placementManager.CompletedMoveThisFrame)) || escape)
         {
-            if (IsOpen) ClearSelection();
+            if (HasSelection) ClearSelection();
             return;
         }
-        if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame &&
-            (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
-        {
-            if (mouseSelector != null && mouseSelector.TryGetMouseBuilding(out BuildingInstance building)) SelectBuilding(building);
-            else ClearSelection();
-        }
+        selection.HandleInput(cameraController == null || cameraController.WasShortRightClickThisFrame);
         if (!IsOpen) return;
         if (SelectedBuilding == null || !SelectedBuilding.isActiveAndEnabled || !SelectedBuilding.IsInitialized)
         {
@@ -145,15 +148,22 @@ public sealed class BuildingDetailsUI : MonoBehaviour
     public void SelectBuilding(BuildingInstance building)
     {
         if (building == null || !building.IsInitialized) { ClearSelection(); return; }
-        if (SelectedBuilding == building) return;
+        if (IsOpen && detailTarget == building) return;
+        selection.Clear();
         var position = ShowingAssembly ? assemblyPanel.Position : ShowingContainer ? containerPanel.Position :
             IsOpen ? panel.anchoredPosition : initialPanelPosition;
-        SelectedBuilding = building;
+        detailTarget = building;
         building.TryGetComponent(out miner);
         building.TryGetComponent(out processor);
         building.TryGetComponent(out ItemContainer storage);
         building.TryGetComponent(out conveyor);
         building.TryGetComponent(out cargo);
+        building.TryGetComponent(out center);
+        if (center != null) centerDetails ??= new CentralCenterDetailsUI(panel, title.font);
+        centerDetails?.Bind(center);
+        metric.gameObject.SetActive(center == null);
+        metricCaption.gameObject.SetActive(center == null);
+        ports.gameObject.SetActive(center == null);
         if (cargoDetails != null) cargoDetails.Bind(cargo);
         bool assembly = assemblyPanel != null && AssemblyDetailsUI.Supports(processor);
         panel.gameObject.SetActive(!assembly && storage == null);
@@ -227,9 +237,17 @@ public sealed class BuildingDetailsUI : MonoBehaviour
 
     public void RefreshView()
     {
-        if (SelectedBuilding == null) return;
+        if (detailTarget == null) return;
         if (ShowingAssembly) { assemblyPanel.Refresh(); return; }
         if (ShowingContainer) { containerPanel.Refresh(); return; }
+        if (center != null)
+        {
+            centerDetails.Refresh();
+            tooltip.text = center.CargoConnected ? "화물망 연결됨   /   잉여 재료는 창고 여유분까지 입고됩니다." :
+                "화물망 미연결   /   잉여 재료는 컨베이어에 남습니다.";
+            if (dragHandle != null) dragHandle.ClampToParent();
+            return;
+        }
         if (cargo != null)
         {
             cargoDetails.Refresh(metricCaption, metric, tooltip);
@@ -313,12 +331,23 @@ public sealed class BuildingDetailsUI : MonoBehaviour
         cameraController.FocusOn(SelectedBuilding.transform.position);
     }
 
+    private void TransferSelectionToDemolition()
+    {
+        if (!HasSelection) return;
+        if (detailTarget != null) placementManager.StageDemolition(detailTarget);
+        else foreach (var building in selection.Selected) placementManager.StageDemolition(building);
+        ClearSelection();
+    }
+
     public void ClearSelection()
     {
-        SelectedBuilding = null;
+        selection?.Clear();
+        detailTarget = null;
         if (recipeSelection != null) recipeSelection.Bind(null, null);
         miner = null; processor = null; conveyor = null;
         cargo = null;
+        center = null;
+        centerDetails?.Bind(null);
         if (cargoDetails != null) cargoDetails.Bind(null);
         if (assemblyPanel != null) assemblyPanel.gameObject.SetActive(false);
         if (containerPanel != null) containerPanel.gameObject.SetActive(false);
@@ -328,6 +357,7 @@ public sealed class BuildingDetailsUI : MonoBehaviour
     private void OnDisable() => ClearSelection();
     private void OnDestroy()
     {
+        if (placementManager != null) placementManager.DemolitionStarted -= TransferSelectionToDemolition;
         if (closeButton != null) closeButton.onClick.RemoveListener(ClearSelection);
         foreach (var button in focusButtons)
             if (button != null) button.onClick.RemoveListener(FocusSelectedBuilding);

@@ -58,7 +58,8 @@ public sealed class RecipeProcessor : ItemReceiver
     public bool TrySelectRecipe(int index, ProcessingRecipeDefinition recipe)
     {
         if (index < 0 || index >= slots.Length) return false;
-        if (recipe != null && (!recipe.CanProcess || !Definition.SupportsRecipe(recipe))) return false;
+        if (recipe != null && (!recipe.CanProcess || !Definition.SupportsRecipe(recipe) ||
+            !building.GridSystem.IsUnlocked(recipe))) return false;
         Slot slot = slots[index];
         if (slot.recipe == recipe) return true;
         if (slot.elapsed > 0f) ReleaseInputs(slot, consume: false);
@@ -167,7 +168,8 @@ public sealed class RecipeProcessor : ItemReceiver
             }
             remaining -= needed;
             ReleaseInputs(slot, consume: true);
-            slot.output.Add(recipe.OutputItem, recipe.OutputAmount);
+            int produced = slot.output.Add(recipe.OutputItem, recipe.OutputAmount);
+            building.GridSystem.Progress?.RecordProduction(recipe.OutputItem, produced);
         }
     }
 }

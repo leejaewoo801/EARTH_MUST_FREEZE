@@ -77,7 +77,7 @@ public sealed class RecipeSelectionUI : MonoBehaviour
         if (processor == null) return;
 
         var definition = processor.Definition;
-        available.AddRange(AvailableRecipes(definition));
+        available.AddRange(AvailableRecipes(definition, building.GridSystem));
 
         while (slotRows.Count < processor.SlotCount)
         {
@@ -102,14 +102,14 @@ public sealed class RecipeSelectionUI : MonoBehaviour
         RefreshSlots();
     }
 
-    internal static IEnumerable<ProcessingRecipeDefinition> AvailableRecipes(ProcessingBuildingDefinition definition)
+    internal static IEnumerable<ProcessingRecipeDefinition> AvailableRecipes(ProcessingBuildingDefinition definition, GridSystem grid)
     {
         var seen = new HashSet<ProcessingRecipeDefinition>();
         var first = definition.DefaultRecipe;
-        if (first != null && first.CanProcess && definition.SupportsRecipe(first) && seen.Add(first))
+        if (first != null && first.CanProcess && definition.SupportsRecipe(first) && grid.IsUnlocked(first) && seen.Add(first))
             yield return first;
         foreach (var recipe in definition.SupportedRecipes)
-            if (recipe != null && recipe.Building == definition && recipe.CanProcess && seen.Add(recipe))
+            if (recipe != null && recipe.Building == definition && recipe.CanProcess && grid.IsUnlocked(recipe) && seen.Add(recipe))
                 yield return recipe;
     }
 

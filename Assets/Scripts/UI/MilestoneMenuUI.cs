@@ -18,6 +18,7 @@ public sealed class MilestoneMenuUI : MonoBehaviour
     private MilestoneDefinition selected;
     private TechnologyTier unlockedTier;
     private int unlockedSubTier;
+    private MilestoneProgress progress;
     private static readonly Color UnlockedColor = new Color32(174, 242, 126, 255);
     private static readonly Color UnknownColor = new Color(1, 1, 1, 0.3f);
     private RectTransform selectionMark;
@@ -40,8 +41,9 @@ public sealed class MilestoneMenuUI : MonoBehaviour
         listGroup = list.gameObject.AddComponent<CanvasGroup>();
     }
 
-    public void Show(ProgressionCatalog source, TechnologyTier tier, int subTier = 0)
+    public void Show(ProgressionCatalog source, TechnologyTier tier, int subTier = 0, MilestoneProgress state = null)
     {
+        progress = state;
         if (catalog != source)
         {
             catalog = source;
@@ -149,7 +151,7 @@ public sealed class MilestoneMenuUI : MonoBehaviour
             }
             var label = MenuElements.Choice(list, Font, $"Milestone{m.SubTier}",
                 $"{number} {m.DisplayName}", 30, y, 392, 70, 31, () => SelectMilestone(m, y));
-            if (m.Tier < unlockedTier || m.UnlockedByDefault || m.SubTier <= unlockedSubTier)
+            if (progress?.IsComplete(m) ?? (m.Tier < unlockedTier || m.UnlockedByDefault || m.SubTier <= unlockedSubTier))
                 label.color = UnlockedColor;
         }
         MenuElements.Box(list, "Rule", 0, 0, 3, row * 70 + 4, Color.white);
@@ -207,8 +209,10 @@ public sealed class MilestoneMenuUI : MonoBehaviour
             var q = m.Requirements[i];
             float x = 30 + i % 2 * 314;
             float top = 110 + i / 2 * 35;
-            MenuElements.Label(content, Font, q.Item.DisplayName, x, top, 222, 33, 19);
-            MenuElements.Label(content, Font, $"{q.Amount:N0}개", x + 222, top, 70, 33, 19, TextAlignmentOptions.Right);
+            bool tracking = progress != null && progress.Available.Contains(m);
+            string amount = tracking ? $"{Mathf.Min(q.Amount, progress.Count(m, q)):N0} / {q.Amount:N0}" : $"{q.Amount:N0}개";
+            MenuElements.Label(content, Font, q.Item.DisplayName, x, top, 190, 33, 19);
+            MenuElements.Label(content, Font, amount, x + 190, top, 102, 33, 19, TextAlignmentOptions.Right);
         }
         return 120 + ((m.Requirements.Count + 1) / 2) * 35;
     }
