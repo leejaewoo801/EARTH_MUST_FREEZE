@@ -109,7 +109,40 @@ public static class ConveyorVerification
         Check(pinned.Cells.Count == 7 && pinned.Cells[3] == new GridPosition(5, 2), "Waypoint prefix stays fixed");
         Check(pinned.InputSide(3, GridDirection.East) == GridDirection.West && pinned.OutputDirection(3, GridDirection.East) == GridDirection.North, "Corner has distinct input and output");
         pinned.BuildPreview(new GridPosition(3, 2), true);
-        Check(!pinned.IsSimple && !pinned.PinWaypoint(), "Backtracking cannot be pinned");
+        Check(pinned.Cells.Count == 4 && pinned.IsSimple && pinned.PinWaypoint(), "Straight retreat keeps the pin valid");
+
+        for (int rotation = 0; rotation < 4; rotation++)
+        foreach (bool reverse in new[] { false, true })
+        foreach (int side in new[] { -1, 1 })
+        {
+            var path = new ConveyorPath();
+            var forward = (GridDirection)rotation;
+            var along = GridDirectionUtility.ToOffset(forward);
+            var across = GridDirectionUtility.ToOffset(GridDirectionUtility.Rotate(forward, side));
+            GridPosition At(int a, int b) => new(a * along.x + b * across.x, a * along.z + b * across.z);
+            GridPosition Tip() => path.Cells[reverse ? 0 : path.Cells.Count - 1];
+            path.Begin(default, initialDirection: reverse ? GridDirectionUtility.Opposite(forward) : forward);
+            path.BuildPreview(At(10, 0), true);
+            Check(path.PinWaypoint(), "Pin first leg");
+            path.BuildPreview(At(-3, 0), false);
+            Check(path.IsSimple && path.IsReversed == reverse && path.Cells.Count == 11 && Tip() == At(10, 0),
+                $"Straight retreat past origin, {forward}, reverse {reverse}");
+            foreach (bool horizontal in new[] { true, false })
+            {
+                path.BuildPreview(At(-3, 4), horizontal);
+                Check(path.IsSimple && path.IsReversed == reverse && path.Cells.Count == 15 && Tip() == At(10, 4),
+                    $"Clamp behind {forward}, side {side}, reverse {reverse}");
+            }
+            path.BuildPreview(At(13, 0), true);
+            Check(Tip() == At(13, 0), "Forward extension remains free");
+            path.BuildPreview(At(6, 4), false);
+            Check(path.PinWaypoint(), "Pin projected turn");
+            path.BuildPreview(At(7, -2), true);
+            Check(path.IsSimple && Tip() == At(7, 4), "Only the most recent pinned leg constrains the cursor");
+            path.PinWaypoint();
+            path.BuildPreview(At(7, -1), false);
+            Check(!path.IsSimple, "Crossing a previous leg is still invalid");
+        }
     }
 
     private static void CheckBuffersAndGrid()
@@ -140,8 +173,9 @@ public static class ConveyorVerification
         Check(manager.IsDrawingConveyor && manager.ConveyorPreviewCells.Count == 4, "First click starts continuous preview without holding");
         Check(!grid.TryGetBuildingAt(new GridPosition(2, 2), out _), "Preview does not reserve cells");
         Tick(new GridPosition(5, 2), true);
-        Tick(new GridPosition(5, 5));
-        Check(manager.ConveyorPreviewCells.Count == 7, "Click pins the previous leg");
+        Tick(new GridPosition(3, 5));
+        Check(manager.ConveyorPreviewCells.Count == 7 && manager.ConveyorPreviewCells[6] == new GridPosition(5, 5),
+            "Preview bends at the pin despite pointer overshoot");
         Transform previewRoot = Get<GameObject>(manager, "previewRoot").transform;
         PlacementDirectionIndicators ports = previewRoot.GetComponentInChildren<PlacementDirectionIndicators>();
         Check(ports.GetComponentsInChildren<MeshRenderer>().Length == 2, "Only start input and end output markers are active");
@@ -149,10 +183,11 @@ public static class ConveyorVerification
         Check(previewRoot.GetComponentsInChildren<Collider>().All(c => !c.enabled), "Ghosts cannot intercept pointer rays");
         Mesh surface = previewRoot.GetComponentsInChildren<MeshFilter>().First(f => f.gameObject.name == "ConveyorSurface").sharedMesh;
         Check(surface.normals[0].y > 0f, "Belt top surface faces upward");
-        Tick(new GridPosition(5, 5), true);
-        Tick(new GridPosition(5, 5));
-        Tick(new GridPosition(5, 5), true);
-        Check(!manager.IsDrawingConveyor && grid.TryGetBuildingAt(new GridPosition(5, 5), out _), "Double-click commits full route");
+        Tick(new GridPosition(3, 5), true);
+        Tick(new GridPosition(3, 5));
+        Tick(new GridPosition(3, 5), true);
+        Check(!manager.IsDrawingConveyor && grid.TryGetBuildingAt(new GridPosition(5, 5), out _) &&
+            !grid.TryGetBuildingAt(new GridPosition(4, 5), out _), "Double-click commits the projected tip without an extra turn");
         Check(grid.TryGetBuildingAt(new GridPosition(5, 2), out GameObject corner) && corner.GetComponent<Conveyor>().FlowType == Conveyor.ConveyorFlowType.TurnLeft, "Placed bend uses corner geometry and flow");
         ResetBuildings();
 
@@ -176,6 +211,16 @@ public static class ConveyorVerification
         Tick(new GridPosition(2, 2)); Tick(new GridPosition(2, 2), true);
         Tick(new GridPosition(5, 2)); Tick(new GridPosition(5, 2), true);
         Tick(new GridPosition(3, 2)); Tick(new GridPosition(3, 2), false, Key.Space);
+        Check(!manager.IsDrawingConveyor && grid.TryGetBuildingAt(new GridPosition(5, 2), out _) &&
+            !grid.TryGetBuildingAt(new GridPosition(6, 2), out _), "Space commits through the pin after straight retreat");
+        ResetBuildings();
+
+        manager.EnterBuildMode(conveyor);
+        foreach (var point in new[] { new GridPosition(2, 2), new GridPosition(5, 2), new GridPosition(5, 5), new GridPosition(3, 5) })
+        {
+            Tick(point); Tick(point, true);
+        }
+        Tick(new GridPosition(3, 1)); Tick(new GridPosition(3, 1), false, Key.Space);
         Check(manager.IsDrawingConveyor && !grid.TryGetBuildingAt(new GridPosition(2, 2), out _), "Self-intersecting route never partially builds");
         manager.ExitCurrentMode();
         Check(!manager.IsDrawingConveyor && manager.ConveyorPreviewCells.Count == 0, "Cancel discards all planned cells");
@@ -197,7 +242,7 @@ public static class ConveyorVerification
             GridDirection input = i == 0 ? GridDirectionUtility.Opposite(output) : Direction(cells[i], cells[i - 1]);
             Conveyor belt = Place(conveyor, cells[i], (int)output).GetComponent<Conveyor>();
             belt.Configure(input, output);
-            Set(belt, "transferInterval", 0.025f);
+            Set(Get<object>(belt, "state"), "interval", 0.025f);
             belts.Add(belt);
         }
         BuildingInstance first = belts[0].GetComponent<BuildingInstance>();
@@ -295,11 +340,11 @@ public static class ConveyorVerification
             GridDirection output = x == 7 ? GridDirection.North : GridDirection.East;
             Conveyor belt = Place(conveyor, new GridPosition(x, 10), (int)output).GetComponent<Conveyor>();
             belt.Configure(GridDirection.West, output);
-            Set(belt, "transferInterval", 0.025f);
+            Set(Get<object>(belt, "state"), "interval", 0.025f);
         }
         Conveyor before = Place(conveyor, new GridPosition(7, 11), 3).GetComponent<Conveyor>();
         before.Configure(GridDirection.South, GridDirection.North);
-        Set(before, "transferInterval", 0.025f);
+        Set(Get<object>(before, "state"), "interval", 0.025f);
         RecipeProcessor processor = Place(processorDef, new GridPosition(6, 12), 3).GetComponent<RecipeProcessor>();
         Check(processor.TrySelectRecipe(1, processor.Definition.DefaultRecipe), "회전된 분리기의 중앙 출력 선택");
         float scale = Time.timeScale;
@@ -308,7 +353,7 @@ public static class ConveyorVerification
             Time.timeScale = 12f;
             Conveyor after = Place(conveyor, new GridPosition(7, 15), 3).GetComponent<Conveyor>();
             after.Configure(GridDirection.South, GridDirection.North);
-            Set(after, "transferInterval", 0.025f);
+            Set(Get<object>(after, "state"), "interval", 0.025f);
             ItemContainer receiver = Place(storage, new GridPosition(7, 16), 3).GetComponent<ItemContainer>();
             await Until(() => receiver.StoredAmount >= 2, 12f, "Miner -> corner belts -> rotated processor -> storage");
             Check(receiver.Slots[0].Item == processor.Recipe.OutputItem, "Production chain stores processed output");

@@ -45,8 +45,9 @@ export function buildingsUsingItem(buildings: readonly Building[], itemId: strin
 export function nextCode(type: keyof typeof defaultCodeTemplates, taken: Set<string>, template = defaultCodeTemplates[type]): string {
   const format = codeTemplateSchema.safeParse(template).data ?? defaultCodeTemplates[type];
   let number = 1;
-  let code = format.replace('{n}', String(number));
-  while (taken.has(code)) code = format.replace('{n}', String(++number));
+  const formatCode = (n: number) => format.replace('{n}', String(n).padStart(type === 'mainGoal' || type === 'subGoal' ? 4 : 1, '0'));
+  let code = formatCode(number);
+  while (taken.has(code)) code = formatCode(++number);
   taken.add(code);
   return code;
 }

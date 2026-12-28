@@ -1,8 +1,10 @@
+import { validateChapter } from './mainGoals';
 import { create } from 'zustand';
 import { defaultCategory, emptyProject } from './schema';
 import type { DiagramEdge, DiagramNode, Entities, EntityType, Item, Project, Quantity, Ref } from './schema';
 import { checkMilestoneEdit, checkTierHierarchy } from './milestones';
 import { baseLevel, validateResearch } from './research';
+import { clearGoalFacilities, facilityCategory, goalIssues, initialGoalLevel } from './subGoals';
 import { buildingSizeSchema, invalidBuildingSize, invalidSlotCount, nextCode, offsetCodeNumber, slotCountSchema, slotViolations } from './entityOptions';
 import { defaultCodeTemplates } from './preferences';
 import type { CodeTemplates } from './preferences';
@@ -10,11 +12,11 @@ import { connectionError, inspectBuildingGraph } from './buildingGraph';
 import type { SlotConnection } from './buildingGraph';
 
 export const newId = () => crypto.randomUUID();
-export const collectionKeys = { item: 'items', recipe: 'recipes', building: 'buildings', milestone: 'milestones', research: 'research' } as const;
+export const collectionKeys = { item: 'items', recipe: 'recipes', building: 'buildings', milestone: 'milestones', research: 'research', mainGoal: 'mainGoals', subGoal: 'subGoals' } as const;
 
 export function entities<K extends EntityType>(project: Project, type: K): readonly Entities[K][] {
   const collections: { [T in EntityType]: Entities[T][] } = {
-    item: project.items, recipe: project.recipes, building: project.buildings, milestone: project.milestones, research: project.research,
+    item: project.items, recipe: project.recipes, building: project.buildings, milestone: project.milestones, research: project.research, mainGoal: project.mainGoals, subGoal: project.subGoals,
   };
   return collections[type];
 }
@@ -42,7 +44,13 @@ export function validateRequirements(project: Project, requirements: Quantity[])
 }
 
 export function saveEntity<K extends EntityType>(project: Project, type: K, entity: Entities[K]): Project {
-  if ('levels' in entity) validateResearch(project, entity);
+  if ('objectives' in entity) entity = { ...entity, ...validateChapter(project, entity) };
+  if ('researchBuildingId' in entity) validateResearch(project, entity);
+  if ('rewardId' in entity) {
+    if (!entity.name.trim()) throw new Error('서브 목표 이름을 입력하세요.');
+    const error = goalIssues(project, entity)[0];
+    if (error) throw new Error(error);
+  }
   if ('requirements' in entity) validateRequirements(project, entity.requirements);
   if (type === 'milestone' && 'prerequisites' in entity) {
     const milestone: Entities['milestone'] = entity;
@@ -94,7 +102,11 @@ export function saveEntity<K extends EntityType>(project: Project, type: K, enti
     ? current.map(row => row.id === entity.id ? entity : row)
     : [...current, entity];
   const updated = { ...project, [key]: next };
-  return type === 'research' ? updated : normalizeProject(updated);
+  if (type === 'research' || type === 'mainGoal' || type === 'subGoal') return updated;
+  if ('inputSlots' in entity && entity.category !== facilityCategory) {
+    return normalizeProject(clearGoalFacilities(updated, new Set([entity.id])));
+  }
+  return normalizeProject(updated);
 }
 
 export function shiftEntityCodes(project: Project, type: keyof CodeTemplates, selected: ReadonlySet<string>,
@@ -118,6 +130,9 @@ export function makeEntity(project: Project, type: EntityType, name: string, tem
   const base = { id: newId(), name, description: '' };
   if (type === 'milestone') return { ...base, tier: 1, requirements: [], prerequisites: [] };
   const code = nextCode(type, new Set(entities(project, type).map(row => row.code)), templates?.[type]);
+  if (type === 'mainGoal') return { ...base, code, chapterNumber: project.mainGoals.reduce((n, row) => Math.max(n, row.chapterNumber), 0) + 1,
+    tutorial: false, objectives: [] };
+  if (type === 'subGoal') return { ...base, code, facilityId: null, rewardId: project.catalog.subGoalRewards[0]!.id, levels: [initialGoalLevel()] };
   const coded = { ...base, code, category: defaultCategory(project, type), unlockTierId: null };
   switch (type) {
     case 'item': return { ...coded, tags: [], raw: true, defaultRecipeId: null };
@@ -134,6 +149,8 @@ export function addEntity(project: Project, type: EntityType, name: string): [Pr
 
 export function addNode(project: Project, ref: Ref, position: DiagramNode['position']): [Project, DiagramNode] {
   if (ref.type === 'recipe') throw new Error('제작법을 사용하려면 해당 건물 노드를 배치하세요.');
+  if (ref.type === 'mainGoal') throw new Error('메인 목표는 데이터 시트에서 편집하세요.');
+  if (ref.type === 'subGoal') throw new Error('서브 목표는 데이터 시트에서 편집하세요.');
   if (ref.type === 'research') throw new Error('연구는 데이터 시트에서 편집하세요.');
   const node: DiagramNode = { id: newId(), referencedEntityId: ref.id, entityType: ref.type, position, displaySettings: {} };
   return [{ ...project, nodes: [...project.nodes, node] }, node];
@@ -178,6 +195,8 @@ export function removeEntities(project: Project, type: EntityType, ids: Readonly
   }
   const keep = <T extends { id: string }>(row: T) => !ids.has(row.id);
   if (type === 'research') return { ...project, research: project.research.filter(keep) };
+  if (type === 'mainGoal') return { ...project, mainGoals: project.mainGoals.filter(keep) };
+  if (type === 'subGoal') return { ...project, subGoals: project.subGoals.filter(keep) };
   const keepQuantity = (quantity: Quantity) => !ids.has(quantity.itemId);
   const clear = (ref: string | null) => ref && ids.has(ref) ? null : ref;
   const removed = removeNodes(project, new Set(project.nodes.filter(node => node.entityType === type && ids.has(node.referencedEntityId)).map(node => node.id)));
@@ -201,6 +220,13 @@ export function removeEntities(project: Project, type: EntityType, ids: Readonly
     buildings: type === 'building' ? project.buildings.filter(keep) : project.buildings.map(building => ({
       ...building, unlockTierId: type === 'milestone' ? clear(building.unlockTierId) : building.unlockTierId,
       requirements: type === 'item' ? building.requirements.filter(keepQuantity) : building.requirements,
+    })),
+    subGoals: project.subGoals.map(row => ({
+      ...row, facilityId: type === 'building' ? clear(row.facilityId) : row.facilityId,
+      levels: row.levels.map(level => ({
+        ...level, unlockTierId: type === 'milestone' ? clear(level.unlockTierId) : level.unlockTierId,
+        requirements: type === 'item' ? level.requirements.filter(keepQuantity) : level.requirements,
+      })),
     })),
     research: project.research.map(row => ({
       ...row, researchBuildingId: type === 'building' ? clear(row.researchBuildingId) : row.researchBuildingId,

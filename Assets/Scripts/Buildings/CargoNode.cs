@@ -10,20 +10,23 @@ public sealed class CargoNode : ItemReceiver
     private int revision = -1;
 
     public bool IsOutput => building.Definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoOutput };
-    public ItemDefinition OutputItem { get; private set; }
-    public bool Paused { get; private set; }
+    public ItemDefinition OutputItem => building.State?.CargoItem;
+    public bool Paused => building.State?.CargoPaused ?? false;
     public WarehouseInventory Warehouse => building.GridSystem.Warehouse;
 
     private void Awake() => building = GetComponent<BuildingInstance>();
 
-    public void SelectItem(ItemDefinition item) => OutputItem = item;
-    public void SetPaused(bool paused) => Paused = paused;
+    public void SelectItem(ItemDefinition item) => building.State.CargoItem = item;
+    public void SetPaused(bool paused) => building.State.CargoPaused = paused;
 
-    public bool IsConnected
+    public bool IsConnected => isActiveAndEnabled && HasCargoSupport;
+
+    // 씬 표시 여부와 관계없이 그리드의 실제 배치로만 연결을 판정한다.
+    internal bool HasCargoSupport
     {
         get
         {
-            if (!isActiveAndEnabled || !building.IsInitialized || building.GridSystem == null) return false;
+            if (!building.IsInitialized || building.GridSystem == null) return false;
             var grid = building.GridSystem;
             if (revision != grid.OccupancyVersion)
             {
@@ -60,13 +63,4 @@ public sealed class CargoNode : ItemReceiver
         return Warehouse.Add(item, 1);
     }
 
-    private void LateUpdate()
-    {
-        if (Time.timeScale == 0f || OutputItem == null || Paused || !IsOutput) return;
-        var destination = ConnectedBelt;
-        if (destination == null || destination.StoredAmount != 0 || Warehouse.AvailableForOutput(OutputItem) == 0) return;
-        // 벨트가 비는 주기가 출고 속도다. 수신 성공 시에만 재고를 차감한다.
-        if (destination.TryReceive(OutputItem, 1, building.Origin) == 1)
-            Warehouse.Remove(OutputItem, 1);
-    }
 }

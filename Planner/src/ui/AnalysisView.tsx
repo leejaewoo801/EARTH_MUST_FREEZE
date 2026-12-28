@@ -29,7 +29,7 @@ export function useValidation(project: Project): Issue[] {
       if (reply.type === 'error') setIssues([{ severity: 'error', location: '분석', message: reply.message, fix: '프로젝트를 다시 열고 확인하세요.' }]);
     }); }, 130);
     return () => { clearTimeout(timeout); cancel?.(); };
-  }, [items, recipes, buildings, milestones, research, project.catalog.researchEffects, nodes, edges, groups]);
+  }, [items, recipes, buildings, milestones, research, project.catalog.researchEffects, project.mainGoals, project.subGoals, project.catalog.subGoalRewards, nodes, edges, groups]);
   return issues;
 }
 

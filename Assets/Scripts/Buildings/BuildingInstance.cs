@@ -13,16 +13,15 @@ public class BuildingInstance : MonoBehaviour
     public ResourceNode ResourceNode { get; private set; }
     public bool IsInitialized => Definition != null;
     public bool CanSelect => isActiveAndEnabled && IsInitialized &&
-        !CargoPipePath.IsSource(this) && GridSystem != null && GridSystem.HasBuilding(gameObject);
+        Definition is not LogisticsBuildingDefinition { Type: LogisticsType.CargoElevator } &&
+        GridSystem != null && GridSystem.HasBuilding(gameObject);
+    public bool CanMove => CanSelect && Definition is not LogisticsBuildingDefinition { Type: LogisticsType.CargoPipe };
     // 일반 건물은 설치 시 변환한 좌표를 보관한다. 벨트의 양 끝은 경로 확정 후에도 바뀔 수 있다.
     private PlacedBuildingPort[] inputs = System.Array.Empty<PlacedBuildingPort>();
     private PlacedBuildingPort[] outputs = System.Array.Empty<PlacedBuildingPort>();
     private Conveyor conveyor;
     private List<Renderer> hiddenDuringMove;
-    private int receiverRevision = -1;
-    private ItemReceiver[] receivers;
-    private int nextOutput;
-    private GridDirection cachedBeltDirection;
+    public BuildingState State { get; private set; }
     public int InputPortCount => inputs.Length;
     public int OutputPortCount => outputs.Length;
     public bool HasInput => InputPortCount > 0;
@@ -74,18 +73,36 @@ public class BuildingInstance : MonoBehaviour
     public void Initialize(GridSystem gridSystem, BuildingDefinition definition, GridPosition origin,
         Vector2Int size, int rotationSteps, ResourceNode resourceNode)
     {
+        Bind(gridSystem, new BuildingState(gridSystem.Region, definition, origin, size, ((rotationSteps % 4) + 4) % 4),
+            resourceNode, false);
+    }
+
+    // 복원 시에는 점유와 생산 상태가 이미 있으므로 View만 연결한다.
+    internal void Bind(GridSystem gridSystem, BuildingState state, ResourceNode resourceNode, bool restoring)
+    {
+        State = state;
         GridSystem = gridSystem;
-        Definition = definition;
-        Origin = origin;
-        Size = size;
-        RotationSteps = ((rotationSteps % 4) + 4) % 4;
+        var definition = Definition = state.Definition;
+        Origin = state.Origin;
+        Size = state.Size;
+        RotationSteps = state.RotationSteps;
         ResourceNode = resourceNode;
         TryGetComponent(out Conveyor transport);
         conveyor = definition.UsesConveyorPath ? transport : null;
-        inputs = ResolvePorts(definition.InputPorts);
-        outputs = ResolvePorts(definition.OutputPorts);
-        receivers = new ItemReceiver[outputs.Length];
-        receiverRevision = -1;
+        inputs = state.Inputs ??= ResolvePorts(definition.InputPorts);
+        outputs = state.Outputs ??= ResolvePorts(definition.OutputPorts);
+        if (gridSystem.SceneView != null)
+            transform.SetParent(gridSystem.SceneView.ParentFor(definition), true);
+        if (!restoring)
+        {
+            if (TryGetComponent(out CargoPipe pipe))
+            {
+                state.PipeCenter = pipe.Center;
+                state.PipeLinks = pipe.Connections;
+                state.PipeShape = pipe.Shape;
+            }
+            gridSystem.Track(this);
+        }
 
         // 프리팹을 공유해도 각 인스턴스는 자신에게 지정된 정의의 설정을 사용한다.
         if (definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoElevator })
@@ -95,13 +112,34 @@ public class BuildingInstance : MonoBehaviour
             gridSystem.Progress != null && !TryGetComponent<CentralTechnologyCenter>(out _))
             gameObject.AddComponent<CentralTechnologyCenter>();
         if (definition is StorageBuildingDefinition { IsContainer: true } container && TryGetComponent(out ItemContainer inventory))
-            inventory.InitializeInventory(this, container);
+            inventory.Bind(state, container);
         if (definition is ProcessingBuildingDefinition processing && TryGetComponent(out RecipeProcessor processor))
-            processor.InitializeRecipe(this, processing);
-        if (definition is ProductionBuildingDefinition production && TryGetComponent(out Miner miner))
-            miner.InitializeProduction(this, production);
+        {
+            if (!restoring)
+            {
+                state.Processor = new ProcessorState();
+                state.Processor.InitializeRecipe(state, processing);
+            }
+            processor.Bind(state.Processor);
+        }
+        if (definition is ProductionBuildingDefinition && TryGetComponent(out Miner miner))
+        {
+            if (resourceNode != null) resourceNode.EnsureRegistered();
+            miner.Bind(State, resourceNode?.State, restoring);
+        }
         if (definition is LogisticsBuildingDefinition { UsesTransportRate: true } logistics && transport != null)
-            transport.InitializeRate(logistics.BaseTransportPerMinute);
+        {
+            transport.Bind(state, logistics.BaseTransportPerMinute);
+            if (conveyor != null)
+            {
+                if (restoring) conveyor.Configure(inputs[0].Direction, outputs[0].Direction);
+                else
+                {
+                    inputs[0] = GetInputPort(0);
+                    outputs[0] = GetOutputPort(0);
+                }
+            }
+        }
     }
 
     // 이동 중에도 점유와 생산은 유지하고, 직접 숨긴 렌더러만 복원한다.
@@ -139,9 +177,17 @@ public class BuildingInstance : MonoBehaviour
         transform.position = GridSystem.GetBuildingCenterWorldPosition(origin, Size);
         inputs = ResolvePorts(Definition.InputPorts);
         outputs = ResolvePorts(Definition.OutputPorts);
-        receiverRevision = -1;
-        if (Definition is ProductionBuildingDefinition production && TryGetComponent(out Miner miner))
-            miner.InitializeProduction(this, production);
+        State.Origin = origin;
+        State.Inputs = inputs;
+        State.Outputs = outputs;
+        if (conveyor != null)
+        {
+            inputs[0] = GetInputPort(0);
+            outputs[0] = GetOutputPort(0);
+        }
+        GridSystem.Track(this);
+        if (Definition is ProductionBuildingDefinition && TryGetComponent(out Miner miner))
+            miner.Bind(State, ResourceNode?.State);
     }
 
     private PlacedBuildingPort[] ResolvePorts(IReadOnlyList<BuildingPort> ports)
@@ -188,46 +234,14 @@ public class BuildingInstance : MonoBehaviour
         return new GridPosition(edge.x + offset.x, edge.z + offset.z);
     }
 
-    public bool TryPushOne(ItemBuffer buffer, bool conveyorOnly = false, int outputIndex = -1)
-    {
-        if (Time.timeScale == 0f || !HasOutput || GridSystem == null || buffer == null || buffer.IsEmpty ||
-            outputIndex < -1 || outputIndex >= OutputPortCount)
-            return false;
-
-        // 설치·철거 또는 벨트 방향 변경 시에만 포트별 수신 대상을 다시 탐색한다.
-        if (receiverRevision != GridSystem.OccupancyVersion ||
-            (conveyor != null && cachedBeltDirection != conveyor.OutputDirection))
-        {
-            receiverRevision = GridSystem.OccupancyVersion;
-            if (conveyor != null) cachedBeltDirection = conveyor.OutputDirection;
-            for (int i = 0; i < OutputPortCount; i++)
-            {
-                receivers[i] = null;
-                if (GridSystem.TryGetBuildingAt(GetOutputPort(i).AdjacentCell, out GameObject target) && target != null)
-                    target.TryGetComponent(out receivers[i]);
-            }
-        }
-
-        // 포트 전용 생산품은 해당 포트가 막혀도 다른 경로로 우회하지 않는다.
-        int count = outputIndex >= 0 ? 1 : receivers.Length;
-        for (int offset = 0; offset < count; offset++)
-        {
-            int i = outputIndex >= 0 ? outputIndex : (nextOutput + offset) % receivers.Length;
-            var receiver = receivers[i];
-            if (receiver == null || !receiver.isActiveAndEnabled) continue;
-            if (conveyorOnly && receiver is not Conveyor) continue;
-            if (receiver.TryReceive(buffer.Item, 1, GetOutputPort(i).Cell) <= 0) continue;
-            buffer.Remove(1);
-            nextOutput = (i + 1) % receivers.Length;
-            return true;
-        }
-        return false;
-    }
+    public bool TryPushOne(ItemBuffer buffer, bool conveyorOnly = false, int outputIndex = -1) =>
+        State != null && State.TryPushOne(buffer, conveyorOnly, outputIndex);
 
     private void OnDestroy()
     {
         activeInstances.Remove(this);
-        if (GridSystem != null)
+        // 다중 월드에서는 명시적인 철거·이동만 점유를 해제한다.
+        if (GridSystem != null && State?.Region.World == null)
             GridSystem.ReleaseBuilding(gameObject);
     }
 }

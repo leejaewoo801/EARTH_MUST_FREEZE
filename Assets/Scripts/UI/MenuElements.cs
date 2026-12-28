@@ -26,6 +26,20 @@ internal static class MenuElements
         return image;
     }
 
+    public static Image FramedIcon(Transform parent, string name, float x, float y, float size, Sprite frame, Sprite sprite)
+    {
+        var background = Box(parent, name, x, y, size, size, Color.white);
+        background.sprite = frame;
+        if (sprite != null)
+        {
+            float inset = Mathf.Ceil(size * 0.06f);
+            var icon = Box(background.transform, "Icon", inset, inset, size - 2 * inset, size - 2 * inset, Color.white);
+            icon.sprite = sprite;
+            icon.preserveAspect = true;
+        }
+        return background;
+    }
+
     public static TMP_Text Label(Transform parent, TMP_FontAsset font, string text, float x, float y,
         float width, float height, float size, TextAlignmentOptions alignment = TextAlignmentOptions.Left)
     {
@@ -62,6 +76,35 @@ internal static class MenuElements
         label.fontSizeMax = size;
         label.fontSizeMin = size * 0.72f;
         return label;
+    }
+
+    public static TMP_Text AddContextTitle(RectTransform menu, TMP_FontAsset font)
+    {
+        const float height = 48;
+        const float padding = 16;
+        float textWidth = menu.rect.width - 2 * padding;
+        foreach (RectTransform action in menu)
+        {
+            action.anchoredPosition += Vector2.down * height;
+            // 클릭 영역은 유지하고 두 메뉴의 텍스트 시작점만 제목에 맞춘다.
+            var label = action.GetComponentInChildren<TMP_Text>(true);
+            label.alignment = TextAlignmentOptions.Left;
+            var rect = label.rectTransform;
+            rect.anchoredPosition = new Vector2(padding - action.anchoredPosition.x, rect.anchoredPosition.y);
+            rect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, textWidth);
+        }
+        menu.sizeDelta += Vector2.up * height;
+        var title = Label(menu, font, "", padding, 0, textWidth, height, 21);
+        title.name = "BuildingName";
+        title.transform.SetAsFirstSibling();
+        title.fontStyle = FontStyles.Bold;
+        title.textWrappingMode = TextWrappingModes.NoWrap;
+        title.enableAutoSizing = true;
+        title.fontSizeMin = 13;
+        title.fontSizeMax = 21;
+        title.color = new Color32(174, 224, 234, 255);
+        Box(menu, "TitleDivider", 10, height, menu.rect.width - 20, 1, new Color(1, 1, 1, 0.35f));
+        return title;
     }
 
     public static void Clear(Transform parent)

@@ -8,7 +8,8 @@ public sealed class InventorySlotUI : MonoBehaviour, IPointerEnterHandler, IPoin
     [SerializeField] private UnityEngine.UI.Image icon;
     [SerializeField] private TMP_Text itemLabel;
     [SerializeField] private TMP_Text countLabel;
-    [SerializeField] private BuildingDetailsUI owner;
+    private ProductionDetailsUI owner;
+    private void Awake() => owner = GetComponentInParent<ProductionDetailsUI>();
     private ItemDefinition item;
     private int amount;
     private int capacity;

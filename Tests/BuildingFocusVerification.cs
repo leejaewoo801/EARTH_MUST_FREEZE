@@ -102,7 +102,13 @@ public static class BuildingFocusVerification
                 buildings++;
                 Object.DestroyImmediate(go);
             }
-            if (panels.Count != 3) throw new Exception("Missing details panel");
+            foreach (var field in typeof(BuildingDetailsUI).GetFields(flags).Where(f =>
+                f.FieldType == typeof(FacilityDetailsUI) && f.Name.EndsWith("Prefab") && f.Name != "facilityPrefab"))
+            {
+                var prefab = (FacilityDetailsUI)field.GetValue(ui);
+                if (prefab == null || !panels.Contains(prefab.name + "(Clone)"))
+                    throw new Exception("Missing details panel " + field.Name);
+            }
             return new { passed = true, buildings, panels = panels.ToArray() };
         }
         finally

@@ -10,7 +10,7 @@ import { errorText, Field, Modal, safeName, safeNumber } from './common';
 import { quantities, QuantityFields } from './QuantityFields';
 import type { DraftQuantity } from './QuantityFields';
 
-type SimpleType = Exclude<SheetType, 'research'>;
+type SimpleType = Exclude<SheetType, 'research' | 'mainGoal' | 'subGoal'>;
 type Row = Entities[SimpleType];
 
 export function EntityCreateDialog({ project, type, templates, insert, close, initialName = '' }: {

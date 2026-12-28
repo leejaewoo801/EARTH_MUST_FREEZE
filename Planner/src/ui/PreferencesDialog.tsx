@@ -3,13 +3,17 @@ import { version } from '../../package.json';
 import { appViews, codedTypes, codeTemplateSchema, defaultPreferences, defaultTheme, themeAreas } from '../model/preferences';
 import type { AppPreferences, Theme } from '../model/preferences';
 import { defaultSettings, labels } from '../model/schema';
-import { errorText, Field, Modal } from './common';
+import type { Reward } from '../model/schema';
+import { newId } from '../model/editor';
+import { Plus, X } from 'lucide-react';
+import { errorText, Field, IconButton, Modal } from './common';
 
-export function PreferencesDialog({ preferences, viewLabels, projectSnap, preview, save, close }: {
+export function PreferencesDialog({ preferences, viewLabels, projectSnap, preview, save, close, rewards }: {
   preferences: AppPreferences; viewLabels: Record<AppPreferences['initialView'], string>; projectSnap: boolean;
-  preview: (theme: Theme) => void; save: (preferences: AppPreferences) => void; close: () => void;
+  preview: (theme: Theme) => void; save: (preferences: AppPreferences, rewards: Reward[]) => void; close: () => void; rewards: Reward[];
 }) {
   const [draft, setDraft] = useState(preferences);
+  const [rewardDraft, setRewardDraft] = useState(rewards);
   const [error, setError] = useState('');
   const setTheme = (theme: Theme) => { setDraft({ ...draft, theme }); preview(theme); };
   return <Modal title="설정" close={close}>
@@ -21,7 +25,7 @@ export function PreferencesDialog({ preferences, viewLabels, projectSnap, previe
         if (!result.success) { setError(`${labels[type]} 아이디 형식에 {n}을 한 번 넣으세요.`); return; }
         codeTemplates[type] = result.data;
       }
-      try { save({ ...draft, codeTemplates }); }
+      try { save({ ...draft, codeTemplates }, rewardDraft); }
       catch (error) { setError(errorText(error)); }
     }}>
       <div className="modal-content">
@@ -52,9 +56,24 @@ export function PreferencesDialog({ preferences, viewLabels, projectSnap, previe
                 setError('');
                 setDraft({ ...draft, codeTemplates: { ...draft.codeTemplates, [type]: event.target.value } });
               }} /></Field>
-              <small className="muted">예시 {draft.codeTemplates[type].includes('{n}') ? draft.codeTemplates[type].replace('{n}', '1') : '—'}</small>
+              <small className="muted">예시 {draft.codeTemplates[type].includes('{n}') ? draft.codeTemplates[type].replace('{n}', type === 'mainGoal' || type === 'subGoal' ? '0001' : '1') : '—'}</small>
             </div>)}
           </div>
+        </section>
+        <section className="preferences-section" aria-label="서브 목표 보상 종류">
+          <div className="theme-heading"><h3>서브 목표 보상 종류</h3>
+            <button type="button" className="secondary" onClick={() => setRewardDraft([...rewardDraft, { id: newId(), name: '' }])}>
+              <Plus size={14} />보상 종류 추가</button>
+          </div>
+          <p className="muted">현재 프로젝트에 저장됩니다. 이름을 바꾸면 연결된 서브 목표에도 반영됩니다. 보상 단위는 %입니다.</p>
+          {rewardDraft.map((reward, index) => <div key={reward.id} className="reward-option">
+            <input aria-label={`보상 종류 이름 ${index + 1}`} placeholder="새 보상 종류 이름" value={reward.name}
+              onChange={event => {
+                setError('');
+                setRewardDraft(rewardDraft.map(item => item.id === reward.id ? { ...item, name: event.target.value } : item));
+              }} />
+            {index >= rewards.length && <IconButton label="새 보상 취소" onClick={() => setRewardDraft(rewardDraft.filter(item => item.id !== reward.id))}><X size={14} /></IconButton>}
+          </div>)}
         </section>
         <section className="preferences-section">
           <div className="theme-heading"><h3>영역별 테마 색상</h3>

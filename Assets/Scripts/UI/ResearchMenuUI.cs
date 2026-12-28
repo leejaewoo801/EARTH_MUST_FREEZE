@@ -9,6 +9,7 @@ public sealed class ResearchMenuUI : MonoBehaviour
     [SerializeField] private ScrollRect scroll;
     [SerializeField] private RectTransform tooltip;
     [SerializeField] private TMP_Text description;
+    [SerializeField] private Sprite iconFrame;
     private const float RowHeight = 260;
     private const float LevelSpacing = 236f;
     private const float IconGap = 16f;
@@ -43,10 +44,10 @@ public sealed class ResearchMenuUI : MonoBehaviour
         {
             var level = research.Levels[i];
             float x = 82 + (i - 1) * LevelSpacing;
-            var icon = MenuElements.Box(row.transform, $"Level{i}", x, 115, 104, 104, MenuElements.IconColor);
-            icon.sprite = research.Icon;
-            icon.raycastTarget = true;
-            icon.gameObject.AddComponent<ResearchNodeUI>().Initialize(this, icon, Describe(research, level));
+            var frame = MenuElements.FramedIcon(row.transform, $"Level{i}", x, 115, 104, iconFrame, research.Icon);
+            frame.color = MenuElements.IconColor;
+            frame.raycastTarget = true;
+            frame.gameObject.AddComponent<ResearchNodeUI>().Initialize(this, frame, Describe(research, level));
             MenuElements.Label(row.transform, description.font, $"Lv.{i}", x, 222, 104, 30, 18,
                 TextAlignmentOptions.Center).color = new Color32(177, 208, 215, 255);
         }

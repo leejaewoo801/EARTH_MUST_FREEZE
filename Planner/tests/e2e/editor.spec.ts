@@ -406,7 +406,7 @@ test('우클릭 편집에서 선택한 아이템을 한 번에 복사하고 잘�
 });
 
 for (const { type, name, category, next, renamed, count } of [
-  { type: '건물', name: '광석 분리기', category: '생산 건물', next: '가공 건물', renamed: '분리 건물', count: 5 },
+  { type: '건물', name: '광석 분리기', category: '생산 건물', next: '가공 건물', renamed: '분리 건물', count: 6 },
   { type: '제작법', name: '구리 분리', category: '채굴', next: '금속 분리', renamed: '광석 분리', count: 14 },
 ]) {
   test(`${type} 분류를 생성 창과 속성, 시트에서 지정하고 이름 변경과 삭제를 목록에 반영한다`, async ({ page }) => {
@@ -681,7 +681,7 @@ test('선택한 아이디를 일괄 이동하고 중복이면 일부 행도 바�
   await decrease.click();
   await expect(code('iron')).toHaveValue('item-0');
   await expect(code('coal')).toHaveValue('item-1');
-  await expect(page.locator('.content-tabs').getByRole('button')).toHaveText(['아이템 13', '제작법 9', '건물 3', '연구 0']);
+  await expect(page.locator('.content-tabs').getByRole('button')).toHaveText(['아이템 13', '제작법 9', '건물 3', '연구 0', '메인 목표 0', '서브 목표 0']);
 });
 
 test('건물 추가 시 두 슬롯을 정하고 제작법의 입력 종류 한도를 지킨다', async ({ page }) => {

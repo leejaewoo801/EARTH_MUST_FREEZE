@@ -111,7 +111,10 @@ public static class CargoPipeVerification
             Tick(Cell(26,0)); Check(Ghosts() == 3, "Three segments");
             Tick(Cell(8,0)); Check(Ghosts() == 1, "Shrink to one segment");
             Click(Cell(17,0));
-            Press(Key.Space, Cell(17,9));
+            Tick(Cell(2,-9));
+            Check(Ghosts() == 3 && manager.GetComponentsInChildren<CargoPipe>().Any(p =>
+                grid.GetGridPosition(p.transform.position) == new GridPosition(17,-9)), "Pipe turns south at the pinned X");
+            Press(Key.Space, Cell(2,9));
             Check(!manager.IsPlacementMode && Pipe(8,0) && Pipe(17,0) && Pipe(17,9), "Pinned bend + space");
             var corner = Pipe(17,0);
             Check(corner.Connections == 12 && corner.Shape == 12 && Count(corner.gameObject) == 45, "West-north corner");
@@ -161,7 +164,12 @@ public static class CargoPipeVerification
             path.Preview(new GridPosition(-50,0));
             Check(!path.Valid && !path.Complete(definition) && !Pipe(-8,0), "Boundary rejects whole route");
             path.Preview(new GridPosition(-17,0)); path.Pin(); path.Preview(new GridPosition(-8,0));
-            Check(!path.Valid && !path.Complete(definition), "Reject backtracking");
+            Check(path.End == new GridPosition(-17,0) && !path.Valid && !path.Complete(definition), "Stop at the westward pin");
+            path.Preview(new GridPosition(4,9));
+            Check(path.Valid && path.End == new GridPosition(-17,9), "Westward clamp before axis selection");
+            path.Pin();
+            path.Preview(new GridPosition(-26,-8));
+            Check(path.Valid && path.End == new GridPosition(-26,9), "Northward clamp after second pin");
 
             var bar = Object.FindAnyObjectByType<HotbarUI>();
             bar.ClickSlot(6);

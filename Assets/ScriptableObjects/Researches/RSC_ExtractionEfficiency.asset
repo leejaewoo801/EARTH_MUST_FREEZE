@@ -16,7 +16,7 @@ MonoBehaviour:
   craftPlanUuid: 658e6858-c810-4776-ba8e-f350a0a81c68
   description: 
   researchName: "\uCD94\uCD9C \uD6A8\uC728"
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 9eabae6787530254896939b3de50f6c2, type: 3}
   category: -1
   researchBuilding: {fileID: 11400000, guid: f938539f30aee254ab18fdabd49614a5, type: 2}
   targetBuildings:

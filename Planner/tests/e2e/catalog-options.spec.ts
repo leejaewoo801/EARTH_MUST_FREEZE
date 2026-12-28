@@ -88,7 +88,7 @@ test('건물 분류마다 두 체크박스를 독립적으로 저장하고 이�
   await expect(button('연구 분류')).toHaveCount(0);
   await button('건물 분류').click();
   const table = page.getByRole('table', { name: '건물 분류' });
-  await expect(table.getByRole('checkbox')).toHaveCount(10);
+  await expect(table.getByRole('checkbox')).toHaveCount(12);
   const limit = (label: string) => table.getByLabel(label + ' 신규 건설 위험도 제한');
   const penalty = (label: string) => table.getByLabel(label + ' 기존 시설 작동 페널티');
   await limit('생산 건물').check();

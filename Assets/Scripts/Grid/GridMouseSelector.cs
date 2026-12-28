@@ -9,6 +9,7 @@ public class GridMouseSelector : MonoBehaviour
 
     [SerializeField] private float maxRayDistance = 1000f;
     public GridSystem Grid => gridSystem;
+    internal void Bind(GridSystem grid) => gridSystem = grid;
     public Camera ViewCamera => mainCamera;
 
     // 마우스가 가리키는 실제 월드 좌표를 반환

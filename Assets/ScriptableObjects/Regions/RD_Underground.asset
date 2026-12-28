@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 164c0412f76327b4fbba4652f93f95fe, type: 3}
+  m_Name: RD_Underground
+  m_EditorClassIdentifier: Assembly-CSharp::RegionDefinition
+  regionId: Underground
+  regionName: Underground
+  description: "\uC2DC\uC791 \uC9C0\uD558 \uC5BC\uC74C \uB3D9\uAD74"
+  sceneName: Underground
+  gridSize: {x: 100, y: 100}
+  gridOrigin: {x: -50, y: -50}
+  cellSize: 1
+  hazardLevel: 0
+  regionIcon: {fileID: 0}
+  unlockRequirements: []
+  elevatorPosition:
+    x: 0
+    z: 0

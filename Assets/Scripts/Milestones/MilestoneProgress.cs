@@ -11,6 +11,7 @@ public sealed class MilestoneProgress
     private readonly Dictionary<ItemDefinition, int> production = new();
 
     public TechnologyTier Tier { get; private set; }
+    public event System.Action UnlocksChanged;
     public IReadOnlyList<MilestoneDefinition> Available => available;
     public MilestoneDefinition Selected { get; private set; }
     public MilestoneDefinition LastCompleted { get; private set; }
@@ -110,5 +111,6 @@ public sealed class MilestoneProgress
             }
         } while (changed);
         if (!available.Contains(Selected)) Selected = available.Count == 0 ? null : available[0];
+        UnlocksChanged?.Invoke();
     }
 }

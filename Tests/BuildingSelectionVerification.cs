@@ -10,7 +10,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-// Unity Pipeline / MainScene / Play Mode
+// Unity Pipeline / GameCore / Play Mode
 public static class BuildingSelectionVerification
 {
     public static object Run()
@@ -19,8 +19,8 @@ public static class BuildingSelectionVerification
         var ui = Object.FindAnyObjectByType<BuildingDetailsUI>();
         var camera = Object.FindAnyObjectByType<FactoryCameraController>();
         if (!Application.isPlaying || manager.IsPlacementMode || manager.UIBlocksInput || ui.HasSelection)
-            throw new InvalidOperationException("Run from a fresh MainScene play session.");
-        var grid = Object.FindAnyObjectByType<GridSystem>();
+            throw new InvalidOperationException("Run from a fresh GameCore play session.");
+        var grid = Object.FindAnyObjectByType<GridMouseSelector>().Grid;
         var delete = Object.FindAnyObjectByType<BuildingCatalogUI>().transform.Find("ConfirmDemolition").GetComponent<Button>();
         var menu = (RectTransform)ui.transform.Find("BuildingContextMenu");
         var events = EventSystem.current;
@@ -91,6 +91,34 @@ public static class BuildingSelectionVerification
             Check(!ui.transform.Find("SelectionArea").gameObject.activeSelf, "Hide marquee");
         }
         Button Action(string name) => menu.Find(name).GetComponent<Button>();
+        void CheckMenuTitle(BuildingInstance target)
+        {
+            var title = menu.GetChild(0).GetComponent<TMP_Text>();
+            var catalog = Object.FindAnyObjectByType<BuildingCatalogUI>().Catalog;
+            Check(title != null && title.text == catalog.DisplayName(target.Definition) &&
+                !title.raycastTarget && title.GetComponentInParent<Button>() == null, "Read-only target name above actions");
+        }
+        void CheckMovePorts(int dx, params BuildingInstance[] buildings)
+        {
+            var arrows = manager.GetComponentInChildren<PlacementDirectionIndicators>();
+            Check(arrows != null && arrows.transform.childCount == buildings.Sum(b => b.InputPortCount + b.OutputPortCount),
+                "One indicator per port");
+            int index = 0;
+            void CheckPort(PlacedBuildingPort port, bool inputPort)
+            {
+                var marker = arrows.transform.GetChild(index++);
+                var outward = ConveyorGeometry.ToVector(port.Direction);
+                var expected = grid.GetCellCenterWorldPosition(new GridPosition(port.Cell.x + dx, port.Cell.z))
+                    + outward * (grid.CellSize * 0.73f) + Vector3.up * 0.065f;
+                Check(marker.gameObject.activeInHierarchy && Vector3.Distance(marker.position, expected) < .001f &&
+                    Vector3.Dot(marker.right, inputPort ? -outward : outward) > .999f, "Translated port and direction");
+            }
+            foreach (var building in buildings)
+            {
+                for (int i = 0; i < building.InputPortCount; i++) CheckPort(building.GetInputPort(i), true);
+                for (int i = 0; i < building.OutputPortCount; i++) CheckPort(building.GetOutputPort(i), false);
+            }
+        }
         bool Marked(BuildingInstance b) => b.GetComponentsInChildren<MeshRenderer>().Any(r => r.name == "Selection Outline");
         bool Hidden(BuildingInstance b) => b.GetComponentsInChildren<Renderer>().All(r => r.forceRenderingOff);
         bool HasGhost() => manager.GetComponentsInChildren<Renderer>().Any(r => r.enabled && !r.forceRenderingOff);
@@ -112,6 +140,7 @@ public static class BuildingSelectionVerification
             ui.ClearSelection();
             Click(a, MouseButton.Right);
             Check(menu.gameObject.activeSelf && !ui.IsOpen && Action("Details").interactable, "Right click");
+            CheckMenuTitle(a);
             Check(menu.GetComponent<Image>().color == new Color(0, 0, 0, .7f) &&
                 Action("Demolish").GetComponentInChildren<TMP_Text>().color.g < .4f, "Menu colors");
             Action("Details").onClick.Invoke();
@@ -135,7 +164,61 @@ public static class BuildingSelectionVerification
             Area(beltPoint + Vector2.one * 12, beltPoint - Vector2.one * 2);
             Check(Marked(belt), "Cross belt in leftward selection");
             ui.ClearSelection();
-            Check(!BuildingInstance.ActiveInstances.First(x => CargoPipePath.IsSource(x)).CanSelect, "Ignore elevator");
+            var elevator = BuildingInstance.ActiveInstances.Single(x => x.GridSystem == grid &&
+                x.Definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoElevator });
+            Check(!elevator.CanSelect, "Ignore elevator");
+            var path = new CargoPipePath(elevator, GridDirection.East);
+            path.Preview(new GridPosition(17, 0));
+            path.Pin();
+            path.Preview(new GridPosition(17, -9));
+            Check(path.Complete(UnityEditor.AssetDatabase.LoadAssetAtPath<LogisticsBuildingDefinition>(
+                "Assets/ScriptableObjects/Buildings/BD_LargeCargoPipe.asset")), "Place pipe bend");
+            var pipes = path.Pieces.Select(piece => CargoPipe.At(grid, piece.Center).GetComponent<BuildingInstance>()).ToArray();
+            fixtures.AddRange(pipes);
+            Physics.SyncTransforms();
+            var first = pipes[0];
+            var bend = pipes[1];
+            var end = pipes[2];
+            Click(first);
+            Check(ui.SelectedBuilding == first && Marked(first) && !first.CanMove &&
+                manager.transform.Find("Cargo Pipe Directions").gameObject.activeInHierarchy, "Select pipe and retain directions");
+            Click(a, MouseButton.Left, Key.LeftCtrl);
+            Click(a, MouseButton.Right);
+            Check(Marked(first) && Marked(a) && menu.gameObject.activeSelf && !Action("Move").interactable &&
+                !Action("Details").interactable && Action("Demolish").interactable, "Mixed pipe menu");
+            manager.BeginMove(new[] { a, first }, a);
+            Check(!manager.IsPlacementMode, "Reject mixed move at manager");
+            PressX();
+            Check(manager.DemolitionCount == 2, "Stage mixed pipe selection");
+            PressX();
+            Check(first.CanSelect && a.CanMove, "Cancel mixed demolition");
+            Vector2 empty = Camera.main.WorldToScreenPoint(grid.GetCellCenterWorldPosition(new GridPosition(13, -4)));
+            Area(empty + Vector2.one * 3, empty - Vector2.one * 3);
+            Check(!ui.HasSelection, "Skip empty corner of pipe bend");
+            Area(ScreenPoint(bend) + Vector2.one * 5, ScreenPoint(bend) - Vector2.one * 5);
+            Check(ui.SelectedBuilding == bend, "Cross occupied pipe cell");
+            ui.ClearSelection();
+            Click(end);
+            Click(end);
+            Check(ui.IsOpen && ui.SelectedBuilding == end, "Double click pipe details");
+            Frame(ScreenPoint(end), null, Key.Escape);
+            Click(end);
+            Click(end, MouseButton.Right);
+            Check(ui.SelectedBuilding == end && menu.gameObject.activeSelf && !Action("Move").interactable &&
+                Action("Details").interactable && Action("Demolish").interactable, "Single pipe menu");
+            Action("Demolish").onClick.Invoke();
+            Check(!end.CanSelect && !manager.IsPlacementMode && !CargoPipePath.Connected(bend, GridDirection.South)
+                && CargoPipePath.Connected(bend, GridDirection.West), "Immediate demolition updates remaining pipe");
+            Click(bend);
+            PressX();
+            Check(manager.DemolitionCount == 1 && delete.interactable, "Stage pipe from direction buttons");
+            manager.ConfirmDemolition();
+            Check(!bend.CanSelect && !CargoPipePath.Connected(first, GridDirection.East), "Confirm pipe demolition");
+            PressX();
+            Click(first, MouseButton.Right);
+            Action("Demolish").onClick.Invoke();
+            Check(!CargoPipePath.Connected(elevator, GridDirection.East), "Release elevator connection");
+            Check(a.CanMove && !ui.HasSelection, "Normal selection restored");
             Click(a);
             Click(b, MouseButton.Left, Key.LeftCtrl);
             Check(Marked(a) && Marked(b) && !ui.IsOpen, "Ctrl add");
@@ -171,8 +254,9 @@ public static class BuildingSelectionVerification
             Area(p - new Vector2(160, 150), new Vector2((q.x + beltPoint.x) / 2, q.y + 150));
             Check(Marked(a) && Marked(b) && !Marked(c) && !Marked(belt), "Rightward full");
             Click(b, MouseButton.Right);
-            Check(menu.gameObject.activeSelf && !Action("Details").interactable &&
+            Check(menu.gameObject.activeSelf && Action("Move").interactable && !Action("Details").interactable &&
                 Action("Details").GetComponentInChildren<TMP_Text>().color == Color.gray, "Disable details");
+            CheckMenuTitle(b);
             Action("Details").onClick.Invoke();
             Check(!ui.IsOpen && Marked(a) && Marked(b), "Ignore multi details");
             Click(c, MouseButton.Right);
@@ -212,7 +296,8 @@ public static class BuildingSelectionVerification
             Check(!manager.IsPlacementMode && manager.DemolitionCount == 0 && grid.HasBuilding(a.gameObject) &&
                 grid.HasBuilding(b.gameObject) && grid.HasBuilding(belt.gameObject), "Cancel staged group with X");
 
-            var single = Place(1, 3);
+            // Keep the click ray clear of the elevator in the initial camera view.
+            var single = Place(-10, 3);
             var group = Place(17, 3);
             var groupBelt = Place(19, 2);
             Physics.SyncTransforms();
@@ -246,10 +331,13 @@ public static class BuildingSelectionVerification
             Click(a, MouseButton.Right);
             Action("Move").onClick.Invoke();
             Check(manager.IsPlacementMode && !ui.HasSelection, "Enter move mode");
+            CheckMovePorts(0, a, b);
             Check(Hidden(a) && Hidden(b) && !Hidden(c) && !Hidden(belt) && HasGhost(), "Only moving originals hidden");
             Frame(ScreenPoint(c), MouseButton.Left);
             Check(manager.IsPlacementMode && a.Origin.x == 4 && b.Origin.x == 9, "Reject collision");
             Check(Hidden(a) && Hidden(b) && HasGhost(), "Blocked site still shows holograms");
+            Check(manager.GetComponentInChildren<PlacementDirectionIndicators>().GetComponentsInChildren<MeshRenderer>()
+                .All(r => r.sharedMaterial.color.r > .9f && r.sharedMaterial.color.g < .3f), "Blocked ports turn red");
             Frame(p);
             Frame(p, MouseButton.Right);
             Frame(p);
@@ -259,6 +347,7 @@ public static class BuildingSelectionVerification
             Action("Move").onClick.Invoke();
             Check(transport.TryReceive(item, 1, belt.GetInputPort(0).AdjacentCell) == 1, "Load moving belt");
             Check(Hidden(belt) && HasGhost(), "New cargo stays hidden while moving");
+            CheckMovePorts(0, belt);
             Frame(p, null, Key.Escape);
             Check(belt.GetComponentsInChildren<Renderer>().All(r => !r.forceRenderingOff) && !HasGhost(), "Restore cargo on Escape");
             Click(a);
@@ -270,6 +359,7 @@ public static class BuildingSelectionVerification
             Frame(Camera.main.WorldToScreenPoint(dest));
             var ghost = manager.GetComponentInChildren<ConveyorGeometry>();
             Check(Hidden(a) && Hidden(b) && Hidden(belt) && !Hidden(c), "Hide group and existing cargo");
+            CheckMovePorts(1, a, b, belt);
             Check(ghost != null && ghost.transform.Find("ConveyorSurface").GetComponent<MeshFilter>().sharedMesh.vertices
                 .SequenceEqual(belt.transform.Find("ConveyorSurface").GetComponent<MeshFilter>().sharedMesh.vertices), "Preview curved belt");
             Frame(Camera.main.WorldToScreenPoint(dest), MouseButton.Left);

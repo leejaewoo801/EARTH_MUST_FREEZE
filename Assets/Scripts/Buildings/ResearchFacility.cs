@@ -19,9 +19,15 @@ public abstract class ResearchFacility : ItemReceiver
         if (!Placed || Time.timeScale == 0f || item == null || amount <= 0 ||
             !Building.AcceptsFrom(sourceCell)) return 0;
 
-        int accepted = CurrentOrder?.Deliver(item, amount) ?? 0;
-        if (accepted < amount && CargoConnected)
-            accepted += Building.GridSystem.Warehouse.Add(item, amount - accepted);
+        return Deliver(CurrentOrder, Building.GridSystem.Warehouse, CargoConnected, item, amount);
+    }
+
+    // 다른 지역에서 계속 가동되는 납품 벨트도 동일한 주문과 잉여품 규칙을 사용한다.
+    internal static int Deliver(DeliveryOrder order, WarehouseInventory warehouse, bool connected, ItemDefinition item, int amount)
+    {
+        int accepted = order?.Deliver(item, amount) ?? 0;
+        if (accepted < amount && connected)
+            accepted += warehouse.Add(item, amount - accepted);
         return accepted;
     }
 }

@@ -3,6 +3,8 @@ import type { Project, Ref } from './schema';
 import { entities } from './editor';
 import { slotViolation } from './entityOptions';
 import { researchIssues, usedEffects } from './research';
+import { chapterIssues } from './mainGoals';
+import { goalIssues } from './subGoals';
 
 export type ReferenceIssue = { ref?: Ref; location: string; message: string; duplicate?: boolean };
 
@@ -10,7 +12,7 @@ export function referenceIssues(project: Project): ReferenceIssue[] {
   const issues: ReferenceIssue[] = [];
   const index = {
     item: new Set<string>(), recipe: new Set<string>(), building: new Set<string>(), milestone: new Set<string>(), research: new Set<string>(),
-    node: new Set<string>(), edge: new Set<string>(), group: new Set<string>(),
+    mainGoal: new Set<string>(), subGoal: new Set<string>(), node: new Set<string>(), edge: new Set<string>(), group: new Set<string>(),
   };
   for (const type of entityTypes) {
     const codes = new Set<string>();
@@ -35,7 +37,9 @@ export function referenceIssues(project: Project): ReferenceIssue[] {
   for (const type of entityTypes) {
     for (const row of entities(project, type)) {
       const ref = { type, id: row.id };
-      if ('levels' in row) for (const message of researchIssues(row, index, project.catalog.researchEffects)) issues.push({ ref, location: row.name, message });
+      if ('researchBuildingId' in row) for (const message of researchIssues(row, index, project.catalog.researchEffects)) issues.push({ ref, location: row.name, message });
+      if ('objectives' in row) for (const message of chapterIssues(project, row)) issues.push({ ref, location: row.name, message });
+      if ('rewardId' in row) for (const message of goalIssues(project, row)) issues.push({ ref, location: row.name, message });
       if ('unlockTierId' in row) check('milestone', row.unlockTierId, row.name, '해금 마일스톤', ref);
       if ('defaultRecipeId' in row) check('recipe', row.defaultRecipeId, row.name, '기본 제작법', ref);
       if ('buildingId' in row) {
@@ -67,10 +71,12 @@ const columns = {
   buildings: ['id', 'name', 'description', 'unlockTierId', 'supportedRecipeIds', 'code', 'inputSlots', 'outputSlots', 'category', 'requirements', 'sizeX', 'sizeZ'],
   milestones: ['id', 'name', 'description', 'tier', 'requirements', 'prerequisites', 'parentId', 'subTier'],
   research: ['id', 'name', 'description', 'code', 'category', 'researchBuildingId', 'targetBuildingIds', 'levels', 'effectDefinitions'],
+  mainGoals: ['id', 'name', 'description', 'code', 'chapterNumber', 'tutorial', 'objectives'],
+  subGoals: ['id', 'name', 'description', 'code', 'facilityId', 'rewardId', 'rewardName', 'levels'],
 } as const;
 export type SheetKey = keyof typeof columns;
 export const csvTables = Object.keys(columns) as SheetKey[];
-const jsonFields = new Set(['tags', 'inputs', 'outputs', 'supportedRecipeIds', 'requirements', 'prerequisites', 'raw', 'isDefault', 'tier', 'subTier', 'productionTime', 'inputSlots', 'outputSlots', 'sizeX', 'sizeZ', 'targetBuildingIds', 'levels', 'effectDefinitions']);
+const jsonFields = new Set(['chapterNumber', 'tutorial', 'objectives', 'tags', 'inputs', 'outputs', 'supportedRecipeIds', 'requirements', 'prerequisites', 'raw', 'isDefault', 'tier', 'subTier', 'productionTime', 'inputSlots', 'outputSlots', 'sizeX', 'sizeZ', 'targetBuildingIds', 'levels', 'effectDefinitions']);
 const addedFields = new Set(['code', 'inputSlots', 'outputSlots']);
 const quote = (value: string) => /[",\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 
@@ -78,7 +84,8 @@ export function exportCsv(project: Project, key: SheetKey): string {
   return '\uFEFF' + [columns[key].join(','), ...project[key].map(row => {
     const values: Record<string, unknown> = row;
     return columns[key].map(field => {
-      const value = field === 'effectDefinitions' && 'levels' in row ? usedEffects(row, project.catalog.researchEffects) : values[field];
+      const value = field === 'effectDefinitions' && 'researchBuildingId' in row ? usedEffects(row, project.catalog.researchEffects)
+        : field === 'rewardName' && 'rewardId' in row ? project.catalog.subGoalRewards.find(entry => entry.id === row.rewardId)?.name : values[field];
       return quote(value == null ? '' : jsonFields.has(field) ? JSON.stringify(value) : String(value));
     }).join(',');
   })].join('\r\n');
@@ -120,13 +127,17 @@ export function importCsv(project: Project, files: readonly string[]): Project {
   const definitions = new Map(project.catalog.researchEffects.map(effect => [effect.id, effect]));
   const defaults = defaultResearchEffects();
   const imported = new Set<string>();
+  const rewards = new Map(project.catalog.subGoalRewards.map(row => [row.id, row]));
+  const importedRewards = new Set<string>();
   const draft: Record<SheetKey, unknown[]> = {
+    mainGoals: [...project.mainGoals], subGoals: [...project.subGoals],
     items: [...project.items], recipes: [...project.recipes], buildings: [...project.buildings], milestones: [...project.milestones], research: [...project.research],
   };
   for (const contents of files) {
     const [header, ...rows] = parseDelimited(contents);
     const key = csvTables.find(table => {
       const fields = columns[table];
+      if (table === 'mainGoals' || table === 'subGoals') return fields.join(',') === header?.join(',');
       if (table === 'research') return [fields.join(','), fields.slice(0, -1).join(','), 'id,name,description,code,category,unlockTierId,requirements']
         .includes(header?.join(',') ?? '');
       const beforeSize = fields.filter(field => field !== 'sizeX' && field !== 'sizeZ');
@@ -147,7 +158,7 @@ export function importCsv(project: Project, files: readonly string[]): Project {
           catch { throw new Error(`${key} CSV ${index + 2}행의 ${field} 값이 올바르지 않습니다.`); }
         }
         if (!value && field === 'icon') return [field, undefined];
-        if (!value && ['unlockTierId', 'defaultRecipeId', 'buildingId', 'researchBuildingId'].includes(field)) return [field, null];
+        if (!value && ['unlockTierId', 'defaultRecipeId', 'buildingId', 'researchBuildingId', 'facilityId'].includes(field)) return [field, null];
         return [field, value];
       }));
       if ((key === 'buildings' || key === 'recipes' || key === 'research') && !record.category?.trim()) {
@@ -167,10 +178,24 @@ export function importCsv(project: Project, files: readonly string[]): Project {
         }
         delete record.effectDefinitions;
       }
+      if (key === 'subGoals') {
+        const id = record.rewardId.trim();
+        const name = record.rewardName.trim();
+        if (!id || !name) throw new Error(`서브 목표 CSV ${index + 2}행의 보상 종류를 확인하세요.`);
+        const existing = rewards.get(id);
+        if (existing && existing.name !== name && (importedRewards.has(id) || project.subGoals.length)) {
+          throw new Error(`“${name}” 보상이 기존 보상 종류와 충돌합니다.`);
+        }
+        rewards.set(id, { id, name });
+        importedRewards.add(id);
+        delete record.rewardName;
+      }
       draft[key].push(record);
     }
   }
-  const parsed = deserialize(JSON.stringify({ ...project, ...draft, catalog: { ...project.catalog, researchEffects: [...definitions.values()] } }));
+  const parsed = deserialize(JSON.stringify({ ...project, ...draft, catalog: {
+    ...project.catalog, researchEffects: [...definitions.values()], subGoalRewards: [...rewards.values()],
+  } }));
   const issues = referenceIssues(parsed);
   if (issues.length) throw new Error(`${issues.length}건의 중복 또는 참조 오류가 있습니다.\n${issues.slice(0, 8).map(issue => `${issue.location} — ${issue.message}`).join('\n')}`);
   const buildings = new Map(parsed.buildings.map(building => [building.id, building]));

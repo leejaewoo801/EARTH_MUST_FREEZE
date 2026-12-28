@@ -104,6 +104,24 @@ public class FactoryCameraController : MonoBehaviour
     }
 
 
+    internal void SaveCamera(RegionState state)
+    {
+        state.CameraPosition = transform.position;
+        state.CameraAngles = new Vector2(pitch, yaw);
+        state.Zoom = distance;
+    }
+
+    internal void RestoreCamera(RegionState state)
+    {
+        focusProgress = 1;
+        rightDragging = WasShortRightClickThisFrame = false;
+        transform.position = state.CameraPosition;
+        pitch = Mathf.Clamp(state.CameraAngles.x, minPitch, maxPitch);
+        yaw = state.CameraAngles.y;
+        distance = Mathf.Clamp(state.Zoom, minDistance, maxDistance);
+        ApplyCameraTransform();
+    }
+
     public void FocusOn(Vector3 worldPosition)
     {
         focusStart = transform.position;

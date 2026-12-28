@@ -22,6 +22,9 @@ import { Diagram } from './Diagram';
 import type { DiagramRequest } from './Diagram';
 import { Inspector } from './Inspector';
 import { Sheet } from './Sheet';
+import { MainGoalDialog } from './MainGoalDialog';
+import { SubGoalDialog } from './SubGoalDialog';
+import { updateRewards } from '../model/subGoals';
 import { ResearchDialog } from './ResearchDialog';
 import { CatalogView } from './CatalogView';
 import { InventoryEntityList, InventoryList } from './InventoryList';
@@ -35,7 +38,7 @@ const viewLabels = { diagram: tabs.diagram[0], sheet: tabs.sheet[0], catalog: ta
 type SortItems = 'id' | 'name' | 'tier' | 'kind';
 const inventoryTypes = ['item', 'recipe', 'building'] as const;
 type InventoryType = typeof inventoryTypes[number];
-const csvNames: Record<SheetKey, string> = { items: '아이템', recipes: '제작법', buildings: '건물', milestones: '마일스톤', research: '연구' };
+const csvNames: Record<SheetKey, string> = { items: '아이템', recipes: '제작법', buildings: '건물', milestones: '마일스톤', research: '연구', mainGoals: '메인 목표', subGoals: '서브 목표' };
 
 export function App() {
   const project = useEditor(state => state.project);
@@ -54,8 +57,10 @@ export function App() {
     [`--theme-${area}`, themeSurface(theme[area])])), [theme]);
   const closeSettings = () => { setPreviewTheme(undefined); setSettingsOpen(false); };
   const [creating, setCreating] = useState(false);
-  const [researchId, editResearch] = useState<string>();
-  const editingResearch = researchId && project.research.find(row => row.id === researchId);
+  const [levelRef, editLevels] = useState<Ref>();
+  const editingResearch = levelRef?.type === 'research' && project.research.find(row => row.id === levelRef.id);
+  const editingChapter = levelRef?.type === 'mainGoal' && project.mainGoals.find(row => row.id === levelRef.id);
+  const editingGoal = levelRef?.type === 'subGoal' && project.subGoals.find(row => row.id === levelRef.id);
   const [sheet, setSheet] = useState<SheetType>('item');
   const [selected, setSelected] = useState<{ ref: Ref | null; nodeId: string | null }>({ ref: { type: 'item', id: 'iron' }, nodeId: null });
   const selectedNode = view === 'diagram' && selected.nodeId ? project.nodes.find(node => node.id === selected.nodeId) : undefined;
@@ -218,7 +223,7 @@ export function App() {
     setMode('all');
     setPath(filename);
     setCreating(false);
-    editResearch(undefined);
+    editLevels(undefined);
     setView('diagram');
   }, [select]);
   const loadProject = useCallback((file: LocalFile, format: 'project' | 'json') => {
@@ -442,7 +447,7 @@ export function App() {
             catch (error) { report(errorText(error), true); }
           }} /></ReactFlowProvider>}
         {view === 'sheet' && <Sheet key={sheet} type={sheet} setType={setSheet} select={select} selection={selection} tier={tier} mode={mode} globalQuery={query} report={report}
-          creating={creating} setCreating={setCreating} templates={preferences.codeTemplates} onCreated={showEntity} editResearch={editResearch} />}
+          creating={creating} setCreating={setCreating} templates={preferences.codeTemplates} onCreated={showEntity} editLevels={editLevels} />}
         {view === 'catalog' && <CatalogView key={session} project={project} report={report} selectedTier={selectedTier}
           selectTier={id => { select({ type: 'milestone', id }); setRightOpen(true); }}
           onCategoryRenamed={(type, previous, next) => setCategoryFilters(current =>
@@ -450,7 +455,7 @@ export function App() {
         {view === 'analysis' && <AnalysisView project={project} issues={issues} navigate={showEntity} />}
       </div>
       {rightOpen && <aside className="properties"><div className="resize-handle right" role="separator" aria-label="속성 패널 너비" onPointerDown={event => resize(event, 'right')} />
-        <Inspector selection={selection?.type === 'milestone' && !selectedTier && !selectedNode ? null : selection} node={selectedNode} select={select} editResearch={editResearch} locate={(ref, nodeId) => focus(ref, 'locate', nodeId)} place={ref => focus(ref, 'place')} report={report} snapNodes={snapNodes} /></aside>}
+        <Inspector selection={selection?.type === 'milestone' && !selectedTier && !selectedNode ? null : selection} node={selectedNode} select={select} editLevels={editLevels} locate={(ref, nodeId) => focus(ref, 'locate', nodeId)} place={ref => focus(ref, 'place')} report={report} snapNodes={snapNodes} /></aside>}
     </main>
     <footer className="statusbar">
       <span><HardDrive size={13} /> {path ? basename(path) : '로컬 프로젝트'}</span>
@@ -460,14 +465,20 @@ export function App() {
       <span>{busy ? <Activity size={13} /> : dirty ? <span className="dirty-dot" /> : <Check size={13} className="success" />}
         {busy ? '파일 처리 중' : dirty ? '저장하지 않은 변경 사항' : path ? '저장됨' : '편집 준비'}</span>
     </footer>
-    {editingResearch && <ResearchDialog project={project} editing={editingResearch} close={() => editResearch(undefined)}
+    {editingResearch && <ResearchDialog project={project} editing={editingResearch} close={() => editLevels(undefined)}
       save={row => update(current => saveEntity(current, 'research', row))} />}
-    {settingsOpen && <PreferencesDialog preferences={preferences} viewLabels={viewLabels} projectSnap={project.settings.snap}
-      preview={setPreviewTheme} close={closeSettings} save={next => {
-      savePreferences(next);
-      closeSettings();
-      report('설정을 저장했습니다.');
-    }} />}
+    {editingChapter && <MainGoalDialog project={project} editing={editingChapter} close={() => editLevels(undefined)}
+      save={row => update(current => saveEntity(current, 'mainGoal', row))} />}
+    {editingGoal && <SubGoalDialog project={project} editing={editingGoal} close={() => editLevels(undefined)}
+      save={row => update(current => saveEntity(current, 'subGoal', row))} />}
+    {settingsOpen && <PreferencesDialog preferences={preferences} rewards={project.catalog.subGoalRewards} viewLabels={viewLabels} projectSnap={project.settings.snap}
+      preview={setPreviewTheme} close={closeSettings} save={(next, rewards) => {
+        const updated = updateRewards(project, rewards);
+        savePreferences(next);
+        if (updated !== project) update(() => updated);
+        closeSettings();
+        report('설정을 저장했습니다.');
+      }} />}
     {notice && <div className={`notice${notice.error ? ' error-notice' : ''}`} role={notice.error ? 'alert' : 'status'}>
       {notice.error ? <CircleAlert size={17} /> : <Check size={17} />}<span>{notice.message}</span>
       <IconButton label="알림 닫기" onClick={() => { clearTimeout(timer.current); setNotice(undefined); }}><X size={15} /></IconButton>

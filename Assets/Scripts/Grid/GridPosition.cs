@@ -14,6 +14,17 @@ public struct GridPosition : IEquatable<GridPosition>
         this.z = z;
     }
 
+    // 직전 구간을 거슬러 가는 성분만 제거하고, 꺾을 수 있는 축은 그대로 둔다.
+    public GridPosition ClampToWaypoint(GridPosition previous, GridPosition waypoint)
+    {
+        var result = this;
+        if (previous.x < waypoint.x) result.x = Math.Max(x, waypoint.x);
+        if (previous.x > waypoint.x) result.x = Math.Min(x, waypoint.x);
+        if (previous.z < waypoint.z) result.z = Math.Max(z, waypoint.z);
+        if (previous.z > waypoint.z) result.z = Math.Min(z, waypoint.z);
+        return result;
+    }
+
     // 두 그리드 좌표가 같은지 비교 후 bool값 반환
     public bool Equals(GridPosition other)
     {

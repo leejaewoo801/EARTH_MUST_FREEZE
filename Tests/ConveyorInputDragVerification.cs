@@ -34,7 +34,6 @@ public static class ConveyorInputDragVerification
         var originalMouse = Mouse.current; var originalKeyboard = Keyboard.current;
         ui = Object.FindAnyObjectByType<BuildingDetailsUI>();
         bool managerEnabled = original.enabled, uiEnabled = ui.enabled, eventsEnabled = events.enabled;
-        Vector2 uiPosition = Get<RectTransform>(ui, "panel").anchoredPosition;
         try
         {
             original.enabled = false; ui.enabled = false; events.enabled = false;
@@ -56,6 +55,9 @@ public static class ConveyorInputDragVerification
             Set(manager, "validMaterial", Get<Material>(original, "validMaterial"));
             Set(manager, "invalidMaterial", Get<Material>(original, "invalidMaterial"));
             Physics.SyncTransforms();
+            CheckDragDirections();
+            CheckFixedDestinations();
+            await CheckReverseDelivery();
             foreach (string kind in new[] { "Container", "MetalSeparatorMk1", "ConveyorBelt" })
             for (int rotation = 0; rotation < 4; rotation++)
             foreach (int turn in new[] { -1, 1 }) await CheckEndConnection(kind, rotation, turn);
@@ -66,7 +68,7 @@ public static class ConveyorInputDragVerification
         catch (Exception error) { failures.Add(error.ToString()); }
         finally
         {
-            ui.ClearSelection(); Get<RectTransform>(ui, "panel").anchoredPosition = uiPosition;
+            ui.ClearSelection();
             if (manager != null) manager.ExitCurrentMode();
             if (root != null) Object.DestroyImmediate(root);
             if (mouse != null) InputSystem.RemoveDevice(mouse); if (keyboard != null) InputSystem.RemoveDevice(keyboard);
@@ -75,6 +77,121 @@ public static class ConveyorInputDragVerification
             original.enabled = managerEnabled; ui.enabled = uiEnabled; events.enabled = eventsEnabled;
         }
         return new { passed = failures.Count == 0, checks, failures = failures.ToArray() };
+    }
+
+    private static void CheckDragDirections()
+    {
+        var anchor = new GridPosition(9, 9);
+        for (int rotation = 0; rotation < 4; rotation++)
+        for (int turn = 0; turn < 4; turn++)
+        {
+            var forward = (GridDirection)rotation;
+            var drag = GridDirectionUtility.Rotate(forward, turn);
+            var step = GridDirectionUtility.ToOffset(drag);
+            var pointer = new GridPosition(anchor.x + 2 * step.x, anchor.z + 2 * step.z);
+            bool reverse = turn == 2;
+            var flow = reverse ? forward : drag;
+            manager.EnterBuildMode(conveyor);
+            Set(manager, "rotationSteps", rotation);
+            Tick(anchor); Tick(anchor, true); Tick(pointer, true);
+            var cells = manager.ConveyorPreviewCells;
+            Check(cells.Count == 3 && cells[0] == (reverse ? pointer : anchor) &&
+                cells[2] == (reverse ? anchor : pointer) && Output() == flow, $"Preview {forward} / {drag}");
+            Tick(pointer); Tick(pointer, true);
+            var retreat = new GridPosition(anchor.x + step.x, anchor.z + step.z);
+            Tick(retreat); Tick(retreat, true); Tick(retreat); Tick(retreat, true);
+            Check(!manager.IsDrawingConveyor, $"Double-click after straight retreat {forward} / {drag}");
+            for (int i = 0; i < 3; i++)
+            {
+                var cell = new GridPosition(anchor.x + i * step.x, anchor.z + i * step.z);
+                Check(grid.TryGetBuildingAt(cell, out var go) && go.TryGetComponent(out Conveyor belt) &&
+                    belt.InputSide == GridDirectionUtility.Opposite(flow) && belt.OutputDirection == flow,
+                    $"Built {forward} / {drag} at {cell}");
+            }
+            ResetBuildings();
+        }
+    }
+
+    private static void CheckFixedDestinations()
+    {
+        var end = new GridPosition(9, 9);
+        for (int rotation = 0; rotation < 4; rotation++)
+        foreach (int turn in new[] { -1, 0, 1 })
+        {
+            var output = (GridDirection)rotation;
+            var incoming = GridDirectionUtility.Rotate(output, turn);
+            var offset = GridDirectionUtility.ToOffset(incoming);
+            var start = new GridPosition(end.x - 2 * offset.x, end.z - 2 * offset.z);
+            PlaceReceiver(storage, end, output);
+            manager.EnterBuildMode(conveyor);
+            Tick(end); Tick(end, true); Tick(start, true);
+            var cells = manager.ConveyorPreviewCells;
+            Check(manager.IsConveyorEndSnapped && cells.Count == 3 && cells[0] == start &&
+                cells[2] == end && Output() == output, $"Locked destination {output} from {incoming}");
+            Tick(start, false, Key.R);
+            Check(manager.IsConveyorEndSnapped && Output() == output, "R cannot detach a fixed destination");
+            Tick(start, true);
+            var retreat = new GridPosition(end.x - offset.x, end.z - offset.z);
+            Tick(retreat); Tick(retreat, false, Key.Space);
+            Check(grid.TryGetBuildingAt(start, out _), "Straight retreat preserves the pinned inlet");
+            Check(grid.TryGetBuildingAt(end, out var go) && go.TryGetComponent(out Conveyor belt) &&
+                belt.InputSide == GridDirectionUtility.Opposite(incoming) && belt.OutputDirection == output,
+                $"Built destination {output} from {incoming}");
+            ResetBuildings();
+        }
+
+        // 두 입력부가 한 칸을 공유하더라도 드래그 후 더 곧은 다른 포트로 바뀌면 안 된다.
+        PlaceReceiver(storage, end, GridDirection.East);
+        PlaceReceiver(storage, end, GridDirection.North);
+        manager.EnterBuildMode(conveyor);
+        Tick(end); Tick(end, true); Tick(new GridPosition(9, 7));
+        Check(Output() == GridDirection.East, "Keep first target when another input becomes straight");
+        Tick(end); Tick(end, false, Key.Space);
+        Check(grid.TryGetBuildingAt(end, out var single) && single.GetComponent<Conveyor>().OutputDirection == GridDirection.East,
+            "Returning to the first cell preserves the chosen destination");
+        ResetBuildings();
+
+        PlaceReceiver(storage, end, GridDirection.West);
+        manager.EnterBuildMode(conveyor);
+        Tick(end); Tick(end, true); Tick(end, false, Key.Space);
+        Check(grid.TryGetBuildingAt(end, out var reversed) && reversed.GetComponent<Conveyor>().InputSide == GridDirection.East &&
+            reversed.GetComponent<Conveyor>().OutputDirection == GridDirection.West, "Single belt can face opposite the manual rotation");
+        ResetBuildings();
+    }
+
+    private static async Task CheckReverseDelivery()
+    {
+        GridPosition end = new(9, 9), bend = new(7, 9), start = new(7, 6);
+        var receiver = PlaceReceiver(storage, end, GridDirection.North);
+        var source = Place(conveyor, new GridPosition(6, 6), 0).GetComponent<Conveyor>();
+        source.Configure(GridDirection.West, GridDirection.East);
+        manager.EnterBuildMode(conveyor);
+        Tick(end); Tick(end, true); Tick(bend);
+        Check(manager.IsConveyorEndSnapped && Output() == GridDirection.North, "Reverse output snaps at first click");
+        Tick(bend, false, Key.R); Tick(new GridPosition(6, 9));
+        Check(manager.IsConveyorEndSnapped && Output() == GridDirection.North, "R preserves the locked receiver while extending backwards");
+        Tick(new GridPosition(9, 7));
+        Check(manager.ConveyorPreviewCells[2] == end && Output() == GridDirection.North, "Side drag preserves the locked receiver");
+        Tick(bend); Tick(bend, true);
+        Tick(new GridPosition(8, 9));
+        Check(manager.ConveyorPreviewCells.Count == 3 && manager.ConveyorPreviewCells[0] == bend &&
+            Output() == GridDirection.North, "Straight retreat preserves the pin and fixed receiver");
+        var overshoot = new GridPosition(11, 6);
+        Tick(overshoot);
+        Check(manager.ConveyorPreviewCells.Count == 6 && manager.ConveyorPreviewCells[0] == start &&
+            manager.ConveyorPreviewCells[3] == bend && manager.ConveyorPreviewCells[5] == end, "Reverse clamp keeps the receiver and bend");
+        var ports = Get<GameObject>(manager, "previewRoot").GetComponentInChildren<PlacementDirectionIndicators>();
+        Check(Vector3.Dot(ports.transform.GetChild(0).right, Vector3.right) > 0.99f &&
+            Vector3.Dot(ports.transform.GetChild(1).right, Vector3.forward) > 0.99f, "Reverse port indicators follow both connections");
+        Tick(overshoot, true); Tick(overshoot); Tick(overshoot, true);
+        Check(!manager.IsDrawingConveyor, "Double click completes a reversed route");
+        foreach (var building in BuildingInstance.ActiveInstances.Where(b => b.GridSystem == grid))
+            if (building.TryGetComponent(out Conveyor belt)) Set(Get<object>(belt, "state"), "interval", 0.025f);
+        Check(source.TryReceive(trasher, 1, new GridPosition(5, 6)) == 1, "Feed reversed route from pointer end");
+        float deadline = Time.realtimeSinceStartup + 2f;
+        while (Count(receiver) == 0 && Time.realtimeSinceStartup < deadline) await Task.Delay(10);
+        Check(Count(receiver) == 1, "Reversed route delivers through first clicked cell");
+        ResetBuildings();
     }
 
     private static async Task CheckEndConnection(string kind, int rotation, int turn)
@@ -106,7 +223,7 @@ public static class ConveyorInputDragVerification
         grid.TryGetBuildingAt(start, out GameObject startObject);
         var first = startObject.GetComponent<Conveyor>();
         foreach (var building in BuildingInstance.ActiveInstances.Where(b => b.GridSystem == grid))
-            if (building.TryGetComponent(out Conveyor belt)) Set(belt, "transferInterval", 0.025f);
+            if (building.TryGetComponent(out Conveyor belt)) Set(Get<object>(belt, "state"), "interval", 0.025f);
         Check(first.TryReceive(trasher, 1, first.GetComponent<BuildingInstance>().GetAdjacentCell(first.InputSide)) == 1, "Route accepts item");
         float deadline = Time.realtimeSinceStartup + 2f;
         while (Count(receiver) == 0 && Time.realtimeSinceStartup < deadline) await Task.Delay(10);
@@ -128,7 +245,7 @@ public static class ConveyorInputDragVerification
         PlaceReceiver(storage, end, GridDirection.North);
         manager.EnterBuildMode(conveyor); Tick(end);
         Check(manager.IsConveyorEndSnapped && !manager.IsDrawingConveyor && !grid.TryGetBuildingAt(end, out _), "Hover preview snaps before route starts");
-        Tick(end, false, Key.R); Check(!manager.IsConveyorEndSnapped && Output() == GridDirection.East, "R restores hover preview to original straight orientation");
+        Tick(end, false, Key.R); Check(manager.IsConveyorEndSnapped && Output() == GridDirection.North, "Hover rotation retains the available input");
         ResetBuildings();
         Place(storage, new GridPosition(9, 10), 0);
         manager.EnterBuildMode(conveyor); Tick(end);
@@ -155,7 +272,8 @@ public static class ConveyorInputDragVerification
             Quaternion initial = Quaternion.identity;
             foreach (float t in new[] { 0f, 0.25f, 0.5f, 0.75f, 1f })
             {
-                Set(belt, "transferTimer", t * Get<float>(belt, "transferInterval")); Invoke(belt, "UpdateItemVisualPosition");
+                var state = Get<object>(belt, "state");
+                Set(state, "elapsed", t * Get<float>(state, "interval")); Invoke(belt, "UpdateItemVisualPosition");
                 Vector3 before = ConveyorGeometry.Evaluate(input, output, Mathf.Max(0, t - 0.001f), 1, 0);
                 Vector3 after = ConveyorGeometry.Evaluate(input, output, Mathf.Min(1, t + 0.001f), 1, 0);
                 Check(Vector3.Dot(visual.transform.right, (after - before).normalized) > 0.999f, $"Item orientation follows path tangent at {t}, {rotation}/{localInput}");
@@ -176,7 +294,7 @@ public static class ConveyorInputDragVerification
         var assetUI = prefab.GetComponent<BuildingDetailsUI>();
         Check(assetUI.StorageSlots.Length == 10 && assetUI.GetComponentInChildren<ContainerDetailsUI>(true).GetComponentInChildren<DraggableUIPanel>(true) != null, "Prefab includes slots and drag header");
         Check(Get<GridMouseSelector>(assetUI, "mouseSelector") == null && Get<GridMouseSelector>(ui, "mouseSelector") != null, "Scene references live in instance overrides");
-        Check(Get<RectTransform>(assetUI, "panel").gameObject.activeSelf, "Prefab has visible design preview");
+        Check(Get<FacilityDetailsUI>(assetUI, "conveyorPrefab").gameObject.activeSelf, "Conveyor prefab has visible design preview");
         var building = Place(storage, new GridPosition(10, 10), 0);
         ui.SelectBuilding(building); await Task.Delay(30); Canvas.ForceUpdateCanvases();
         var container = Get<ContainerDetailsUI>(ui, "containerPanel");
@@ -225,7 +343,7 @@ public static class ConveyorInputDragVerification
         if (Application.isPlaying) return new { error = "Edit Mode required for prefab connection metadata" };
         var instance = Object.FindAnyObjectByType<BuildingDetailsUI>(FindObjectsInactive.Include);
         var asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/PF_BuildingDetails.prefab");
-        var panel = Get<RectTransform>(instance, "panel");
+        var panel = Get<RectTransform>(Get<ContainerDetailsUI>(instance, "containerPanel"), "panel");
         return new { connected = PrefabUtility.GetCorrespondingObjectFromSource(instance.gameObject) == asset,
             sceneSaved = !instance.gameObject.scene.isDirty,
             sceneReferences = Get<GridMouseSelector>(instance, "mouseSelector") != null && Get<BuildingPlacementManager>(instance, "placementManager") != null,

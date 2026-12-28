@@ -2,10 +2,10 @@ import { z } from 'zod';
 import type { EntityType } from './schema';
 
 export const appViews = ['diagram', 'sheet', 'catalog', 'analysis'] as const;
-export const codedTypes = ['item', 'building', 'recipe', 'research'] as const satisfies readonly EntityType[];
+export const codedTypes = ['item', 'building', 'recipe', 'research', 'mainGoal', 'subGoal'] as const satisfies readonly EntityType[];
 export type CodeTemplates = Record<typeof codedTypes[number], string>;
 
-export const defaultCodeTemplates: CodeTemplates = { item: 'item-{n}', building: 'building-{n}', recipe: 'recipe-{n}', research: 'research-{n}' };
+export const defaultCodeTemplates: CodeTemplates = { item: 'item-{n}', building: 'building-{n}', recipe: 'recipe-{n}', research: 'research-{n}', mainGoal: 'MAIN-{n}', subGoal: 'SUB-{n}' };
 export const defaultTheme = { toolbar: '#151e28', left: '#161e28', right: '#161e28', workspace: '#272940' };
 export type Theme = typeof defaultTheme;
 export const themeAreas = [
@@ -35,6 +35,8 @@ const preferencesSchema = z.object({
     building: codeTemplateSchema.catch(defaultCodeTemplates.building),
     recipe: codeTemplateSchema.catch(defaultCodeTemplates.recipe),
     research: codeTemplateSchema.catch(defaultCodeTemplates.research),
+    mainGoal: codeTemplateSchema.catch(defaultCodeTemplates.mainGoal),
+    subGoal: codeTemplateSchema.catch(defaultCodeTemplates.subGoal),
   }).catch(defaultCodeTemplates),
 });
 

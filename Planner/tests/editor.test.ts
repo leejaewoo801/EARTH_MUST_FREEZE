@@ -166,7 +166,7 @@ describe('건물과 제작법 분류', () => {
     expect(loaded.recipes).toEqual(sample.recipes);
     expect(loaded.buildings).toEqual(sample.buildings);
     expect(loaded.edges).toEqual(sample.edges);
-    expect(loaded.catalog.buildingCategories).toEqual(['미지정', '생산 건물', '가공 건물', '저장 건물', '건설 구조물']);
+    expect(loaded.catalog.buildingCategories).toEqual(['미지정', '생산 건물', '가공 건물', '저장 건물', '건설 구조물', '문명 재건 시설']);
     expect(loaded.catalog.recipeCategories).toEqual(['미지정', '채굴', '금속 분리', '정밀 추출', '화학 추출', '금속 가공',
       '화학 가공', '화합물 배합', '합금 주조', '부품 조립', '반도체 가공', '전자 장치 제조', '정밀 조립', '종합 제조']);
     expect(emptyProject().catalog.recipeCategories).toEqual(loaded.catalog.recipeCategories);

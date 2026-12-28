@@ -2,6 +2,7 @@ import { collectionKeys, entities, makeEntity, newId, normalizeProject, saveEnti
 import { compareNames } from './entityOptions';
 import { nextSubTier } from './milestones';
 import { effectDisplayValue, effectStoredValue, effectValueError } from './research';
+import { clearGoalFacilities, facilityCategory } from './subGoals';
 import { categoryKeys, defaultCategory } from './schema';
 import type { BuildingRule, CategoryType, Project, Quantity } from './schema';
 
@@ -52,6 +53,9 @@ export function removeCategory(project: Project, label: string, type: CategoryTy
 function replaceCategory(project: Project, type: CategoryType, previous: string, next: string, categories: string[]): Project {
   const catalog = { ...project.catalog, [categoryKeys[type]]: categories };
   if (type === 'building') {
+    if (previous === facilityCategory) {
+      project = clearGoalFacilities(project, new Set(project.buildings.filter(row => row.category === previous).map(row => row.id)));
+    }
     // 이름 변경 시 설정을 옮기고 삭제 시에는 기본 분류의 설정을 유지한다.
     catalog.buildingCategoryRules = next === defaultCategory(project, type)
       ? catalog.buildingCategoryRules.filter(rule => rule.category !== previous)

@@ -1,13 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Box, Boxes, Factory, Flag, FlaskConical, GitFork, Layers3, X } from 'lucide-react';
+import { BookOpen, Box, Boxes, Factory, Flag, FlaskConical, GitFork, Layers3, Target, X } from 'lucide-react';
 import { createEditor } from '../model/editor';
 import { sample } from '../model/sample';
 import type { Entities, EntityType, Project } from '../model/schema';
 import { entityTierCode } from '../model/filters';
 
 export const useEditor = createEditor(sample);
-export const entityIcon = { item: Box, recipe: GitFork, building: Factory, milestone: Flag, research: FlaskConical };
+export const entityIcon = { item: Box, recipe: GitFork, building: Factory, milestone: Flag, research: FlaskConical, mainGoal: BookOpen, subGoal: Target };
 export const colors: Record<string, string> = {
   '원재료': 'amber', '정제 재료': 'teal', '부품': 'blue', '조립품': 'violet', '부산물': 'rose',
 };

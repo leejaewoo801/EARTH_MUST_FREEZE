@@ -75,6 +75,15 @@ public sealed class CargoPipe : MonoBehaviour
             bounds.size, shape == EastWest ? 1 : 0, null);
     }
 
+    internal void Restore(GridSystem grid, BuildingState state)
+    {
+        Center = state.PipeCenter;
+        Connections = state.PipeLinks;
+        grid.SetFootprint(gameObject, state.Cells);
+        transform.position = grid.GetCellCenterWorldPosition(Center);
+        ShowShape(state.PipeShape, grid.CellSize);
+    }
+
     internal void Disconnect(GridSystem grid)
     {
         for (int i = 0; i < 4; i++)

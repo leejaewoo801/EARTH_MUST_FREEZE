@@ -17,8 +17,7 @@ public class Conveyor : ItemReceiver
     [SerializeField] private Transform visualParent;
 
     private BuildingInstance buildingInstance;
-    private float transferTimer;
-    private int receivedFrame = -1;
+    private BeltState state;
     private GameObject itemVisual;
     private ItemDefinition visualizedItem;
     private GridDirection localInput = GridDirection.West;
@@ -32,10 +31,14 @@ public class Conveyor : ItemReceiver
     public GridDirection OutputDirection => GridDirectionUtility.Rotate(localOutput, buildingInstance != null ? buildingInstance.RotationSteps : 0);
     public ConveyorFlowType FlowType => flowType;
     public float TransportRate => 1f / Mathf.Max(0.01f, transferInterval);
-    public float TransferProgress => itemBuffer.IsEmpty ? 0f : Mathf.Clamp01(transferTimer / Mathf.Max(0.01f, transferInterval));
+    public float TransferProgress => state?.Progress ?? 0;
 
-    // 연구 효과가 없는 기본 운송량을 초 단위로 바꾼다.
-    internal void InitializeRate(int itemsPerMinute) => transferInterval = 60f / Mathf.Max(1, itemsPerMinute);
+    internal void Bind(BuildingState building, int itemsPerMinute)
+    {
+        transferInterval = 60f / Mathf.Max(1, itemsPerMinute);
+        state = building.Belt ??= new BeltState(itemBuffer, transferInterval);
+        itemBuffer = state.Buffer;
+    }
 
     private void Awake()
     {
@@ -46,6 +49,12 @@ public class Conveyor : ItemReceiver
 
     public void Configure(GridDirection inputSide, GridDirection outputDirection)
     {
+        var state = buildingInstance.State;
+        if (state != null && state.Definition.UsesConveyorPath)
+        {
+            state.Inputs[0] = new PlacedBuildingPort(state.Origin, inputSide);
+            state.Outputs[0] = new PlacedBuildingPort(state.Origin, outputDirection);
+        }
         int rotation = buildingInstance.RotationSteps;
         localInput = GridDirectionUtility.Rotate(inputSide, -rotation);
         localOutput = GridDirectionUtility.Rotate(outputDirection, -rotation);
@@ -61,40 +70,28 @@ public class Conveyor : ItemReceiver
         geometry.Configure(localInput, localOutput, cellSize);
     }
 
-    private void Update()
+    // GameCore에서 한 번 이동한 결과만 그린다.
+    private void LateUpdate()
     {
-        if (itemBuffer.IsEmpty || buildingInstance == null || !buildingInstance.IsInitialized)
-            return;
-        // Never charge an item for a frame it spent in the preceding belt.
-        if (receivedFrame == Time.frameCount)
-            return;
-        float interval = Mathf.Max(0.01f, transferInterval);
-        transferTimer = Mathf.Min(transferTimer + Time.deltaTime, interval);
-        UpdateItemVisualPosition();
-        // 경로에서 결정된 실제 포트를 일반 건물과 같은 방식으로 조회한다.
-        if (transferTimer >= interval && buildingInstance.TryPushOne(itemBuffer))
+        if (state == null || itemBuffer.IsEmpty)
         {
-            transferTimer = 0f;
-            if (itemVisual != null) itemVisual.SetActive(false);
+            if (itemVisual != null && itemVisual.activeSelf) itemVisual.SetActive(false);
+            return;
         }
+        EnsureItemVisual();
+        UpdateItemVisualPosition();
     }
 
     public override int TryReceive(ItemDefinition item, int amount, GridPosition sourceCell)
     {
-        if (!isActiveAndEnabled || buildingInstance == null || !buildingInstance.IsInitialized ||
-            item == null || amount <= 0 || !itemBuffer.IsEmpty)
-            return 0;
-        if (!buildingInstance.AcceptsFrom(sourceCell))
-            return 0;
-        int accepted = itemBuffer.Add(item, 1);
-        if (accepted > 0)
+        if (!isActiveAndEnabled || state == null) return 0;
+        int received = buildingInstance.State.Receive(item, amount, sourceCell, false);
+        if (received > 0)
         {
-            transferTimer = 0f;
-            receivedFrame = Time.frameCount;
             EnsureItemVisual();
             UpdateItemVisualPosition();
         }
-        return accepted;
+        return received;
     }
 
     private GridDirection DirectionOf(Transform point, GridDirection fallback)

@@ -3,8 +3,11 @@ import { migrateRecipeNodes } from './diagramMigration';
 import { buildingSizeSchema, slotCountSchema } from './entityOptions';
 import { checkTierHierarchy } from './milestones';
 import { migrateResearch, researchStructureError } from './research';
+import { goalStructureError } from './subGoals';
+import { chapterSchema } from './mainGoals';
+import type { Chapter } from './mainGoals';
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 11;
 export const categoryTypes = ['item', 'building', 'recipe', 'research'] as const;
 export type CategoryType = typeof categoryTypes[number];
 export const categoryKeys = { item: 'categories', building: 'buildingCategories', recipe: 'recipeCategories', research: 'researchCategories' } as const;
@@ -48,8 +51,18 @@ export const researchSchema = z.preprocess(migrateResearch, z.object({
   ...coded, category, researchBuildingId: unlock.default(null), targetBuildingIds: z.array(id).default([]),
   levels: z.array(researchLevelSchema),
 }).transform(withCode));
+// 서브 목표는 메인 마일스톤의 진행 조건과 별도로 저장한다. 보상은 해당 단계까지의 누적 퍼센트다.
+export const subGoalSchema = z.object({
+  ...base, code: id, facilityId: unlock, rewardId: id,
+  levels: z.array(z.object({
+    level: z.int().nonnegative(), name, description: z.string(), unlockTierId: unlock,
+    requirements: z.array(z.object({ itemId: id, amount: z.int().positive() })), rewardPercent: z.number().nonnegative(),
+  })).min(1),
+});
+export type SubGoal = z.infer<typeof subGoalSchema>;
+export type SubGoalLevel = SubGoal['levels'][number];
 const nodeTypes = ['item', 'recipe', 'building', 'milestone'] as const;
-export const entityTypes = [...nodeTypes, 'research'] as const;
+export const entityTypes = [...nodeTypes, 'research', 'mainGoal', 'subGoal'] as const;
 export const sheetTypes = entityTypes.filter(type => type !== 'milestone');
 export type SheetType = typeof sheetTypes[number];
 const point = z.object({ x: z.number(), y: z.number() });
@@ -88,7 +101,17 @@ const buildingRuleSchema = z.object({
   category: name, limitNewConstruction: z.boolean().default(false), penalizeExistingFacilities: z.boolean().default(false),
 });
 export type BuildingRule = z.infer<typeof buildingRuleSchema>;
+export const rewardSchema = z.object({ id, name });
+export type Reward = z.infer<typeof rewardSchema>;
 const catalogSchema = z.object({
+  subGoalRewards: z.array(rewardSchema).min(1)
+    .refine(rows => new Set(rows.map(row => row.id)).size === rows.length, '서브 목표 보상 아이디가 중복됩니다.')
+    .refine(rows => new Set(rows.map(row => row.name)).size === rows.length, '서브 목표 보상 이름이 중복됩니다.')
+    .default(() => [
+      { id: 'researchDeliveryReduction', name: '연구 납품 요구량 감소(%)' },
+      { id: 'extraExtractionChance', name: '자원 추가 추출 확률 증가(%)' },
+      { id: 'inventoryCapacity', name: '인벤토리 용량 증가(%)' },
+    ]),
   categories: z.array(name).default([]), excludedDefaultRecipeIds: z.array(id).default([]),
   initialTierName: name.default('초기 해금'),
   researchCategories: z.array(name).min(1).default(() => [unassigned]),
@@ -99,7 +122,7 @@ const catalogSchema = z.object({
   buildingCategoryRules: z.array(buildingRuleSchema)
     .refine(rows => new Set(rows.map(row => row.category)).size === rows.length, '건물 분류별 설정이 중복됩니다.').default([]),
   // 건물과 제작법은 첫 항목을 기본 분류로 사용한다. 기본 분류의 이름도 프로젝트별로 바꿀 수 있다.
-  buildingCategories: z.array(name).min(1).default(() => [unassigned, '생산 건물', '가공 건물', '저장 건물', '건설 구조물']),
+  buildingCategories: z.array(name).min(1).default(() => [unassigned, '생산 건물', '가공 건물', '저장 건물', '건설 구조물', '문명 재건 시설']),
   recipeCategories: z.array(name).min(1).default(() => [
     unassigned, '채굴', '금속 분리', '정밀 추출', '화학 추출', '금속 가공', '화학 가공', '화합물 배합',
     '합금 주조', '부품 조립', '반도체 가공', '전자 장치 제조', '정밀 조립', '종합 제조',
@@ -109,10 +132,17 @@ export const defaultCatalog = () => catalogSchema.parse({});
 export const projectSchema = z.object({
   schemaVersion: z.literal(SCHEMA_VERSION), name, items: z.array(itemSchema), recipes: z.array(recipeSchema),
   buildings: z.array(buildingSchema), milestones: z.array(milestoneSchema), research: z.array(researchSchema).default([]),
+  mainGoals: z.array(chapterSchema).refine(rows => new Set(rows.map(row => row.chapterNumber)).size === rows.length,
+    '챕터 번호가 중복됩니다.').default([]),
+  subGoals: z.array(subGoalSchema).default([]),
   nodes: z.array(nodeSchema), edges: z.array(edgeSchema), groups: z.array(groupSchema).default([]),
   settings: settingsSchema, catalog: catalogSchema.default(defaultCatalog),
 }).superRefine((project, ctx) => {
   // 단계 값의 유효 범위는 해당 파일에 저장된 효과 단위로 검사한다.
+  project.subGoals.forEach((row, index) => {
+    const message = goalStructureError(row);
+    if (message) ctx.addIssue({ code: 'custom', path: ['subGoals', index], message });
+  });
   project.research.forEach((row, index) => {
     const message = researchStructureError(row, project.catalog.researchEffects);
     if (message) ctx.addIssue({ code: 'custom', path: ['research', index], message });
@@ -128,9 +158,9 @@ export type DiagramNode = z.infer<typeof nodeSchema>;
 export type DiagramEdge = z.infer<typeof edgeSchema>;
 export type Quantity = z.infer<typeof quantitySchema>;
 export type EntityType = typeof entityTypes[number];
-export interface Entities { item: Item; recipe: Recipe; building: Building; milestone: Milestone; research: Research }
+export interface Entities { item: Item; recipe: Recipe; building: Building; milestone: Milestone; research: Research; mainGoal: Chapter; subGoal: SubGoal }
 export type Ref = { type: EntityType; id: string };
-export const labels: Record<EntityType, string> = { item: '아이템', recipe: '제작법', building: '건물', milestone: '마일스톤', research: '연구' };
+export const labels: Record<EntityType, string> = { item: '아이템', recipe: '제작법', building: '건물', milestone: '마일스톤', research: '연구', mainGoal: '메인 목표', subGoal: '서브 목표' };
 
 export function defaultCategory(project: Project, type: CategoryType) {
   return type === 'item' ? '' : project.catalog[categoryKeys[type]][0]!;
@@ -138,7 +168,7 @@ export function defaultCategory(project: Project, type: CategoryType) {
 
 export function emptyProject(name = '새 프로젝트'): Project {
   return {
-    schemaVersion: SCHEMA_VERSION, name, items: [], recipes: [], buildings: [], milestones: [], research: [],
+    schemaVersion: SCHEMA_VERSION, name, items: [], recipes: [], buildings: [], milestones: [], research: [], mainGoals: [], subGoals: [],
     nodes: [], edges: [], groups: [], settings: { ...defaultSettings }, catalog: defaultCatalog(),
   };
 }
@@ -162,7 +192,9 @@ export function deserialize(contents: string): Project {
       case 5:
       case 6:
       case 7:
-      case 8: data = { ...data, schemaVersion: SCHEMA_VERSION }; break;
+      case 8:
+      case 9:
+      case 10: data = { ...data, schemaVersion: SCHEMA_VERSION }; break;
       case SCHEMA_VERSION: break;
       default: throw new Error(`지원하지 않는 파일 버전입니다 (${String(data.schemaVersion)}).`);
     }

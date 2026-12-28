@@ -97,8 +97,8 @@ public static class BuildingDefinitionVerification
         var placed = (BuildingInstance)args[3];
         Check(!placed.HasInput && !placed.HasOutput && !placed.AcceptsFrom(new GridPosition(0, 1)), "무포트 구조물");
         details.SelectBuilding(placed);
-        Check(details.IsOpen && !Field<GameObject>(details, "productionGroup").activeSelf &&
-            Field<TMPro.TMP_Text>(details, "ports").text == "", "구조물 세부정보");
+        Check(details.IsOpen && details.GetComponentInChildren<ProductionDetailsUI>() == null &&
+            Field<TMPro.TMP_Text>(details.GetComponentInChildren<FacilityDetailsUI>(), "ports").text == "", "구조물 세부정보");
         details.ClearSelection();
         Check(grid.TryRemoveBuilding(new GridPosition(1, 2), out var removed) && grid.CanPlace(placed.Origin, placed.Size), "구조물 철거");
         Object.DestroyImmediate(removed);
@@ -204,8 +204,7 @@ public static class BuildingDefinitionVerification
             Check(grid.CanPlaceBuilding(origin, d.Size, d, out var found) && found == node, vein + " 광맥 배치");
             var miner = Place(d, origin, 0, node).GetComponent<Miner>();
             Check(miner.Recipe == recipes[code] && miner.OutputItem == node.Definition.ExtractedItem, vein + " 자동 선택");
-            Set(miner, "elapsed", miner.Recipe.ProcessingTime);
-            Call(miner, "Update");
+            Call(miner.GetComponent<BuildingInstance>().State, "Tick", miner.Recipe.ProcessingTime);
             Check(miner.StoredAmount == miner.Recipe.OutputAmount, vein + " 채굴");
             Object.DestroyImmediate(miner.gameObject);
             Object.DestroyImmediate(node.gameObject);
@@ -225,7 +224,7 @@ public static class BuildingDefinitionVerification
                     Check(d.ID == "BLD-9999" && building.InputPortCount == 16 && !building.HasOutput &&
                         machine.SlotCount == 1, "종합 제조 플랫폼 16입력, 내부 보관");
                     details.SelectBuilding(building);
-                    Check(!Field<TMPro.TMP_Text>(details, "ports").text.Contains("출력"), "가상 출력 포트 없음");
+                    Check(!Field<TMPro.TMP_Text>(details.GetComponentInChildren<FacilityDetailsUI>(), "ports").text.Contains("출력"), "가상 출력 포트 없음");
                     void Select(string name) => details.GetComponentsInChildren<UnityEngine.UI.Button>()
                         .Single(b => b.name == name).onClick.Invoke();
                     Select("RecipeSlot1");
@@ -242,13 +241,13 @@ public static class BuildingDefinitionVerification
                     Check(machine.TryReceive(input.Item, input.Amount, cell) == input.Amount, recipe.ID + " 재료 입고");
                 }
                 // 실제 제작 시간과 에셋을 바꾸지 않고 해당 시간만큼 한 번 진행한다.
-                Call(machine, "Advance", Field<Array>(machine, "slots").GetValue(0), recipe.ProcessingTime);
+                Call(building.State, "Tick", recipe.ProcessingTime);
                 Check(machine.Inputs.All(b => b.IsEmpty) && machine.GetOutput(0).Item == recipe.OutputItem &&
                     machine.OutputAmount == recipe.OutputAmount, recipe.ID + " 재료 소모 및 생산");
                 if (platform)
                 {
-                    Call(machine, "Update");
-                    Check(machine.OutputAmount == 1 && Field<TMPro.TMP_Text>(details, "outputCaption").text.Contains("내부 보관"),
+                    Call(building.State, "Tick", Time.deltaTime);
+                    Check(machine.OutputAmount == 1 && Field<TMPro.TMP_Text>(details.GetComponentInChildren<ProductionDetailsUI>(), "outputCaption").text.Contains("내부 보관"),
                         "완성품 내부 보관");
                     details.ClearSelection();
                 }
@@ -333,7 +332,7 @@ public static class BuildingDefinitionVerification
             Check(details.StorageSlots.Count(s => s.gameObject.activeSelf) == 2, "소형 창고 UI");
             Check(Field<TMPro.TMP_Text>(Field<ContainerDetailsUI>(details, "containerPanel"), "title").text == d.BuildingName, "같은 창고 프리팹의 개별 건물명");
             details.ClearSelection();
-            Call(storage, "Update");
+            Call(building.State, "Tick", Time.deltaTime);
             Check(storage.StoredAmount == 4, "연결 전 보존");
             // 출력 하나씩만 연결하여 순번에 관계없이 각 포트가 독립적으로 운송하는지 검사한다.
             var sequence = new[] { trasher, trasher, trasher, ingot };
@@ -342,9 +341,9 @@ public static class BuildingDefinitionVerification
                 var port = building.GetOutputPort(3 - i);
                 Conveyor receiver = Place(belt, port.AdjacentCell, (int)port.Direction).GetComponent<Conveyor>();
                 receiver.Configure(GridDirectionUtility.Opposite(port.Direction), port.Direction);
-                Call(storage, "Update");
+                Call(building.State, "Tick", Time.deltaTime);
                 Check(receiver.CurrentItem == sequence[i] && storage.StoredAmount == 3 - i, "슬롯 번호 순서와 철거 후 재연결");
-                Call(storage, "Update");
+                Call(building.State, "Tick", Time.deltaTime);
                 Check(storage.StoredAmount == 3 - i, "막힌 출력은 수량 불변");
                 Object.DestroyImmediate(receiver.gameObject);
             }
@@ -406,7 +405,7 @@ public static class BuildingDefinitionVerification
 
         // 주괴 한 개에는 트래셔 두 개가 필요하므로 한 개만으로 진행할 수 없다.
         var processor = sink.GetComponent<RecipeProcessor>();
-        Call(processor, "Update");
+        Call(sink.State, "Tick", Time.deltaTime);
         Check(processor.ProcessingProgress == 0 && processor.Inputs[0].Amount == 1 &&
             processor.OutputAmount == 0, "투입량이 부족하면 대기");
         Object.DestroyImmediate(sink.gameObject);

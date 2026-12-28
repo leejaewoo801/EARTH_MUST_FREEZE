@@ -40,6 +40,7 @@ export function pasteItems(project: Project, { items: captured, source }: ItemCl
   };
   const previousRecipes = new Map(source.recipes.map(recipe => [recipe.id, recipe]));
   const previousResearch = new Map(source.research.map(row => [row.id, row]));
+  const previousGoals = new Map(source.subGoals.map(row => [row.id, row]));
   const restoreRequirements = <T extends { id: string; requirements: Quantity[] }>(rows: T[], originals: T[]) => {
     const previous = new Map(originals.map(row => [row.id, row.requirements]));
     return rows.map(row => {
@@ -85,6 +86,14 @@ export function pasteItems(project: Project, { items: captured, source }: ItemCl
     }),
     buildings: restoreRequirements(project.buildings, source.buildings),
     milestones: restoreRequirements(project.milestones, source.milestones),
+    subGoals: project.subGoals.map(row => {
+      const before = previousGoals.get(row.id);
+      if (!before) return row;
+      return { ...row, levels: row.levels.map(level => {
+        const previous = before.levels[level.level];
+        return previous ? { ...level, requirements: restoreQuantity(level.requirements, previous.requirements) } : level;
+      }) };
+    }),
     research: project.research.map(row => {
       const before = previousResearch.get(row.id);
       if (!before) return row;

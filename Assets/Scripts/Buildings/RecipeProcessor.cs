@@ -6,6 +6,30 @@ using UnityEngine;
 [RequireComponent(typeof(BuildingInstance))]
 public sealed class RecipeProcessor : ItemReceiver
 {
+    private ProcessorState state = new();
+    internal void Bind(ProcessorState value) => state = value;
+    public ProcessingBuildingDefinition Definition => state.Definition;
+    public int SlotCount => state.SlotCount;
+    public int ActiveSlot => state.ActiveSlot;
+    public ProcessingRecipeDefinition Recipe => state.Recipe;
+    public IReadOnlyList<ItemBuffer> Inputs => state.Inputs;
+    public int OutputAmount => state.OutputAmount;
+    public int OutputCapacity => state.OutputCapacity;
+    public float ProcessingRate => state.ProcessingRate;
+    public float ProcessingProgress => state.ProcessingProgress;
+    public float GetProgress(int index) => state.GetProgress(index);
+    public ProcessingRecipeDefinition GetRecipe(int index) => state.GetRecipe(index);
+    public ItemBuffer GetOutput(int index) => state.GetOutput(index);
+    public int GetStoredOutput(int index, ItemDefinition item) => state.GetStoredOutput(index, item);
+    public int GetStoredInput(ItemDefinition item) => state.GetStoredInput(item);
+    public bool TrySelectRecipe(int index, ProcessingRecipeDefinition recipe) => state.TrySelectRecipe(index, recipe);
+    public override int TryReceive(ItemDefinition item, int amount, GridPosition sourceCell) =>
+        isActiveAndEnabled && state.AcceptsFrom(sourceCell) ? state.Receive(item, amount) : 0;
+}
+
+// 슬롯, 공유 재료, 예약 수량과 경과 시간을 하나의 객체로 보관한다.
+internal sealed class ProcessorState
+{
     private sealed class Slot
     {
         public ProcessingRecipeDefinition recipe;
@@ -16,7 +40,7 @@ public sealed class RecipeProcessor : ItemReceiver
         public readonly Dictionary<ItemDefinition, ItemBuffer> products = new();
     }
 
-    private BuildingInstance building;
+    private BuildingState building;
     private Slot[] slots = Array.Empty<Slot>();
     private readonly Dictionary<ItemDefinition, ItemBuffer> materials = new();
     private readonly Dictionary<ItemBuffer, int> reserved = new();
@@ -42,13 +66,13 @@ public sealed class RecipeProcessor : ItemReceiver
         slots[index].products.TryGetValue(item, out var buffer) ? buffer.Amount : 0;
     public int GetStoredInput(ItemDefinition item) => materials.TryGetValue(item, out var buffer) ? buffer.Amount : 0;
 
-    internal void InitializeRecipe(BuildingInstance instance, ProcessingBuildingDefinition definition)
+    internal void InitializeRecipe(BuildingState instance, ProcessingBuildingDefinition definition)
     {
         building = instance;
         Definition = definition;
         materials.Clear();
         reserved.Clear();
-        slots = new Slot[definition.RecipePerOutput ? instance.OutputPortCount : 1];
+        slots = new Slot[definition.RecipePerOutput ? instance.Outputs.Length : 1];
         for (int i = 0; i < slots.Length; i++) slots[i] = new Slot();
         // 추천 제작법은 자동으로 지정하지 않는다. 미선택 상태에서는 입고와 출고가 모두 정지한다.
         ActiveSlot = -1;
@@ -59,7 +83,7 @@ public sealed class RecipeProcessor : ItemReceiver
     {
         if (index < 0 || index >= slots.Length) return false;
         if (recipe != null && (!recipe.CanProcess || !Definition.SupportsRecipe(recipe) ||
-            !building.GridSystem.IsUnlocked(recipe))) return false;
+            building.Region.Progress?.IsUnlocked(recipe) == false)) return false;
         Slot slot = slots[index];
         if (slot.recipe == recipe) return true;
         if (slot.elapsed > 0f) ReleaseInputs(slot, consume: false);
@@ -86,11 +110,11 @@ public sealed class RecipeProcessor : ItemReceiver
         return true;
     }
 
-    public override int TryReceive(ItemDefinition item, int amount, GridPosition sourceCell)
-    {
-        if (ActiveSlot < 0 || !isActiveAndEnabled || building == null || item == null ||
-            amount <= 0 || !building.AcceptsFrom(sourceCell)) return 0;
+    internal bool AcceptsFrom(GridPosition source) => building != null && building.AcceptsFrom(source);
 
+    internal int Receive(ItemDefinition item, int amount)
+    {
+        if (ActiveSlot < 0 || item == null || amount <= 0) return 0;
         foreach (var slot in slots)
         {
             if (slot.recipe == null) continue;
@@ -139,7 +163,7 @@ public sealed class RecipeProcessor : ItemReceiver
         slot.elapsed = 0f;
     }
 
-    private void Update()
+    internal void Tick(float deltaTime)
     {
         if (building == null || ActiveSlot < 0) return;
         // 같은 프레임의 신규 요청은 출력 번호순으로 처리한다. 기존 예약은 유지한다.
@@ -147,9 +171,9 @@ public sealed class RecipeProcessor : ItemReceiver
         {
             Slot slot = slots[i];
             if (slot.recipe == null) continue;
-            if (building.HasOutput && !slot.output.IsEmpty)
+            if (building.Outputs.Length > 0 && !slot.output.IsEmpty)
                 building.TryPushOne(slot.output, outputIndex: Definition.RecipePerOutput ? i : -1);
-            Advance(slot, Time.deltaTime);
+            Advance(slot, deltaTime);
         }
         RefreshActiveSlot();
     }
@@ -169,7 +193,7 @@ public sealed class RecipeProcessor : ItemReceiver
             remaining -= needed;
             ReleaseInputs(slot, consume: true);
             int produced = slot.output.Add(recipe.OutputItem, recipe.OutputAmount);
-            building.GridSystem.Progress?.RecordProduction(recipe.OutputItem, produced);
+            building.Region.Progress?.RecordProduction(recipe.OutputItem, produced);
         }
     }
 }

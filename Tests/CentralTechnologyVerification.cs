@@ -60,6 +60,8 @@ public static class CentralTechnologyVerification
         var processor = AssetDatabase.LoadAssetAtPath<BuildingDefinition>("Assets/ScriptableObjects/Buildings/BD_MetalProcessor.asset");
         var plate = AssetDatabase.LoadAssetAtPath<ProcessingRecipeDefinition>("Assets/ScriptableObjects/Recipes/PR_IronPlate.asset");
         Check(!grid.IsUnlocked(processor) && !grid.IsUnlocked(plate), "T0-2 이전 잠금");
+        var buildingList = Object.FindAnyObjectByType<BuildingCatalogUI>();
+        Check(!buildingList.Entries.Any(e => e.Building == processor), "미해금 금속 가공기 목록 제외");
         var manager = Object.FindAnyObjectByType<BuildingPlacementManager>();
         manager.EnterBuildMode(processor);
         Check(!manager.IsBuildMode && !grid.CanPlaceBuilding(new GridPosition(25, 25), processor.Size, processor, out _),
@@ -95,6 +97,8 @@ public static class CentralTechnologyVerification
         Check(!GameObject.Find("MilestoneDelivery/Approve").GetComponent<Button>().interactable, "다음 단계 승인 비활성화");
         Check(progress.IsComplete(first) && !station.TryApprove(first) && grid.IsUnlocked(processor) &&
             grid.IsUnlocked(plate) && progress.Selected.IsTierEntry, "승인 후 해금 및 중복 승인 거절");
+        Check(buildingList.Entries.Count(e => e.Building == processor) == 1 &&
+            buildingList.Entries.All(e => grid.IsUnlocked(e.Building)), "승인 직후 해금한 건물만 목록에 반영");
         Check(Place(processor, new GridPosition(25, 25)).GetComponent<RecipeProcessor>().TrySelectRecipe(0, plate),
             "해금 후 제작법 선택");
         var order = new DeliveryOrder(catalog.Research[0].Levels[1].Requirements);
@@ -134,8 +138,7 @@ public static class CentralTechnologyVerification
                     Check(machine.TryReceive(input.Item, input.Amount, platform.GetInputPort(0).AdjacentCell) == input.Amount,
                         "최종 재료 " + input.Item.name);
                 const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
-                var slots = (Array)typeof(RecipeProcessor).GetField("slots", flags).GetValue(machine);
-                typeof(RecipeProcessor).GetMethod("Advance", flags).Invoke(machine, new object[] { slots.GetValue(0), recipe.ProcessingTime });
+                typeof(BuildingState).GetMethod("Tick", flags).Invoke(platform.State, new object[] { recipe.ProcessingTime });
                 Check(machine.OutputAmount == 1 && progress.IsComplete(m), "최종 생산품 유지 및 자동 완료");
             }
             else

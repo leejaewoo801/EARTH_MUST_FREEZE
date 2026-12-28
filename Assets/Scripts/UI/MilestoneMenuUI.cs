@@ -12,6 +12,14 @@ public sealed class MilestoneMenuUI : MonoBehaviour
     [SerializeField] private RectTransform list;
     [SerializeField] private ScrollRect details;
     [SerializeField] private Button dismiss;
+    [SerializeField] private Sprite iconFrame;
+    [SerializeField] private ItemDefinition[] items;
+    [SerializeField] private ProcessingRecipeDefinition[] recipes;
+    [SerializeField] private BuildingCatalog buildings;
+
+    private readonly Dictionary<string, ItemDefinition> itemByName = new();
+    private readonly Dictionary<string, ProcessingRecipeDefinition> recipeByName = new();
+    private readonly Dictionary<string, BuildingDefinition> buildingByName = new();
 
     private ProgressionCatalog catalog;
     private TechnologyTier[] tiers;
@@ -39,6 +47,13 @@ public sealed class MilestoneMenuUI : MonoBehaviour
     {
         dismiss.onClick.AddListener(HideDetails);
         listGroup = list.gameObject.AddComponent<CanvasGroup>();
+        // 해금 목록에는 아직 구현되지 않은 항목도 있어 이름으로 보관한다.
+        foreach (var item in items)
+            if (item != null) itemByName[item.DisplayName] = item;
+        foreach (var recipe in recipes)
+            if (recipe != null) recipeByName[recipe.DisplayName] = recipe;
+        foreach (var entry in buildings.Entries)
+            if (entry.building != null) buildingByName[entry.building.DisplayName] = entry.building;
     }
 
     public void Show(ProgressionCatalog source, TechnologyTier tier, int subTier = 0, MilestoneProgress state = null)
@@ -179,15 +194,18 @@ public sealed class MilestoneMenuUI : MonoBehaviour
         var unlocks = catalog.GetUnlocks(m);
         if (unlocks != null)
         {
-            y = AddGroup("신규 아이템", unlocks.Items, y);
-            y = AddGroup("신규 건물", unlocks.Buildings, y);
+            y = AddGroup("신규 아이템", unlocks.Items.Select(name =>
+                (name, itemByName.GetValueOrDefault(name)?.Icon)), y);
+            y = AddGroup("신규 건물", unlocks.Buildings.Select(name =>
+                (name, buildings.Preview(buildingByName.GetValueOrDefault(name)))), y);
         }
-        var research = new List<string>();
+        var research = new List<(string, Sprite)>();
         foreach (var r in catalog.Research)
             foreach (var level in r.Levels)
-                if (level.UnlockMilestone == m) research.Add($"{r.DisplayName} Lv.{level.Level}");
+                if (level.UnlockMilestone == m) research.Add(($"{r.DisplayName} Lv.{level.Level}", r.Icon));
         y = AddGroup("신규 연구", research, y);
-        if (unlocks != null) y = AddGroup("신규 제작법", unlocks.Recipes, y);
+        if (unlocks != null) y = AddGroup("신규 제작법", unlocks.Recipes.Select(name =>
+            (name, recipeByName.GetValueOrDefault(name)?.OutputItem?.Icon)), y);
         MenuElements.ResetScroll(details, y + 10);
     }
 
@@ -204,36 +222,46 @@ public sealed class MilestoneMenuUI : MonoBehaviour
                 _ => "해금에 필요한 납품 재료"
             };
         MenuElements.Label(content, Font, description, 30, 64, 606, 32, 21).color = new Color32(174, 212, 220, 255);
+        const float rowHeight = 66;
+        bool tracking = progress != null && progress.Available.Contains(m);
         for (int i = 0; i < m.Requirements.Count; i++)
         {
             var q = m.Requirements[i];
             float x = 30 + i % 2 * 314;
-            float top = 110 + i / 2 * 35;
-            bool tracking = progress != null && progress.Available.Contains(m);
+            float top = 110 + i / 2 * rowHeight;
             string amount = tracking ? $"{Mathf.Min(q.Amount, progress.Count(m, q)):N0} / {q.Amount:N0}" : $"{q.Amount:N0}개";
-            MenuElements.Label(content, Font, q.Item.DisplayName, x, top, 190, 33, 19);
-            MenuElements.Label(content, Font, amount, x + 190, top, 102, 33, 19, TextAlignmentOptions.Right);
+            MenuElements.FramedIcon(content, $"Requirement{i + 1}", x, top, 54, iconFrame, q.Item.Icon);
+            var label = MenuElements.Label(content, Font, q.Item.DisplayName, x + 66, top, 226, 28, 20);
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 14;
+            label.fontSizeMax = 20;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            MenuElements.Label(content, Font, amount, x + 66, top + 28, 226, 26, 18).color = new Color32(174, 212, 220, 255);
         }
-        return 120 + ((m.Requirements.Count + 1) / 2) * 35;
+        return 120 + ((m.Requirements.Count + 1) / 2) * rowHeight;
     }
 
-    private float AddGroup(string title, IReadOnlyList<string> names, float y)
+    private float AddGroup(string title, IEnumerable<(string name, Sprite icon)> entries, float y)
     {
-        if (names.Count == 0) return y;
         var content = details.content;
-        MenuElements.Box(content, "Divider", 18, y, 632, 1, new Color(1, 1, 1, 0.7f));
-        MenuElements.Label(content, Font, title, 30, y + 18, 600, 38, 25);
-        y += 78;
-        for (int i = 0; i < names.Count; i++)
+        int i = 0;
+        foreach (var (name, icon) in entries)
         {
+            if (i == 0)
+            {
+                MenuElements.Box(content, "Divider", 18, y, 632, 1, new Color(1, 1, 1, 0.7f));
+                MenuElements.Label(content, Font, title, 30, y + 18, 600, 38, 25);
+                y += 78;
+            }
             float x = 36 + (i % 5) * 119;
             float top = y + i / 5 * 150;
-            MenuElements.Box(content, names[i], x + 20, top, 78, 78, MenuElements.IconColor);
-            var label = MenuElements.Label(content, Font, names[i], x + 5, top + 85, 108, 48, 18, TextAlignmentOptions.Top);
+            MenuElements.FramedIcon(content, name, x + 20, top, 78, iconFrame, icon);
+            var label = MenuElements.Label(content, Font, name, x + 5, top + 85, 108, 48, 18, TextAlignmentOptions.Top);
             label.enableAutoSizing = true;
             label.fontSizeMin = 15;
             label.fontSizeMax = 18;
+            i++;
         }
-        return y + ((names.Count + 4) / 5) * 150;
+        return y + ((i + 4) / 5) * 150;
     }
 }

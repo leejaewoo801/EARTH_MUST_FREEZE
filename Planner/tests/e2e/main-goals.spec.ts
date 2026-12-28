@@ -1,0 +1,155 @@
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { sample } from '../../src/model/sample';
+import type { Project } from '../../src/model/schema';
+
+test('챕터와 세부 목표의 순서, 분기, 조건 및 편집 이력을 보존한다', async ({ page }) => {
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const dialog = page.getByRole('dialog');
+  const field = (name: string) => dialog.getByLabel(name, { exact: true });
+  const table = page.locator('.data-table');
+  const rows = table.locator('tbody tr');
+  const open = async (data: unknown) => {
+    const chooser = page.waitForEvent('filechooser');
+    await button('프로젝트 열기').click();
+    await (await chooser).setFiles({ name: 'test.craftplan', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+    await expect(page.locator('.notice')).toContainText('열었습니다');
+    await button('시트').click();
+    await page.locator('.content-tabs').getByRole('button', { name: /^메인 목표/ }).click();
+  };
+  await open({ ...sample, schemaVersion: 10, mainGoals: undefined });
+  await button('챕터 추가').click();
+  await expect(field('메인 목표 ID')).toHaveValue('MAIN-0001');
+  await field('챕터 이름').fill('제련 시작');
+  await field('챕터 튜토리얼').check();
+  await button('세부 목표 추가').click();
+  await field('목표 이름').fill('주괴 생산');
+  await field('플레이어 안내 문구').fill('광석을 넣으세요');
+  await field('소급 인정').check();
+  await button('조건 추가').click();
+  await field('아이템').selectOption('iron');
+  await field('생산 방식').selectOption('manual');
+  await field('요구 수량').fill('0');
+  await button('챕터 만들기').click();
+  await expect(dialog.getByRole('alert')).toContainText('양의 정수');
+  await field('요구 수량').fill('3');
+  await field('조건 충족 방식').selectOption('OR');
+  await button('조건 추가').click();
+  await field('달성 조건').last().selectOption('event');
+  await field('사용자 지정 이벤트 ID').fill('smelt');
+  await field('이벤트 설명').fill('수동 제련');
+  await button('세부 목표 추가').click();
+  await field('목표 이름').fill('건설');
+  await field('필수 목표').uncheck();
+  await button('조건 추가').click();
+  await field('달성 조건').selectOption('build');
+  await field('건물').selectOption('press');
+  await button('세부 목표 추가').click();
+  await field('목표 이름').fill('연결');
+  await dialog.getByLabel(/OBJ-0001 · 주괴 생산/).check();
+  await dialog.getByLabel(/OBJ-0002 · 건설/).check();
+  await button('조건 추가').click();
+  await field('달성 조건').selectOption('connect');
+  await field('출발 건물').selectOption('smelter');
+  await field('도착 건물').selectOption('press');
+  await button('세부 목표 위로').click();
+  await button('OBJ-0001').click();
+  await expect(dialog.getByLabel(/OBJ-0003 · 연결/)).toBeDisabled();
+  await button('챕터 만들기').click();
+  await expect(rows).toHaveCount(1);
+  await button('챕터 추가').click();
+  await expect(field('메인 목표 ID')).toHaveValue('MAIN-0002');
+  await field('챕터 이름').fill('가공');
+  await button('챕터 만들기').click();
+  await button('가공 챕터 위로').click();
+  const first = rows.first().getByLabel('메인 목표 챕터 이름');
+  await expect(first).toHaveValue('가공');
+  await button('실행 취소').click();
+  await expect(first).toHaveValue('제련 시작');
+  await button('다시 실행').click();
+  await expect(first).toHaveValue('가공');
+  await table.getByRole('button', { name: '아이디', exact: true }).click();
+  await expect(first).toHaveValue('제련 시작');
+  await button('기본 순서 보기').click();
+  for (const query of ['광석을 넣으세요', '철 주괴', 'smelt', '건물 연결', 'OBJ-0002']) {
+    await page.getByLabel('시트 검색').fill(query);
+    await expect(rows).toHaveCount(1);
+    await expect(first).toHaveValue('제련 시작');
+  }
+  await page.getByLabel('시트 검색').clear();
+  const download = page.waitForEvent('download');
+  await page.locator('.topbar').getByRole('button', { name: '저장', exact: true }).click();
+  const data: Project = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  const chapter = data.mainGoals[1]!;
+  expect(chapter).toMatchObject({ chapterNumber: 1, tutorial: true, code: 'MAIN-0001' });
+  expect(chapter.objectives.map(row => row.code)).toEqual(['OBJ-0001', 'OBJ-0003', 'OBJ-0002']);
+  expect(chapter.objectives[0]).toMatchObject({ mode: 'OR', retroactive: true, conditions: [
+    { type: 'produce', amount: 3, method: 'manual' }, { type: 'event', eventId: 'smelt' },
+  ] });
+  expect(chapter.objectives[1]?.prerequisites).toEqual([chapter.objectives[0]?.id, chapter.objectives[2]?.id]);
+  expect(data.milestones).toEqual(sample.milestones);
+  expect(data.subGoals).toEqual([]);
+  await open(data);
+  await button('제련 시작 세부 목표 설정').click();
+  await button('세부 목표 삭제').click();
+  await expect(field('목표 이름')).toHaveValue('연결');
+  await expect(dialog.getByLabel(/OBJ-0002 · 건설/)).toBeChecked();
+  await button('챕터 저장').click();
+  await expect(rows.last()).toContainText('2개');
+  await button('실행 취소').click();
+  await expect(rows.last()).toContainText('3개');
+  await table.getByLabel('가공 행 선택').check();
+  await page.locator('.delete-rows').click();
+  await expect(rows).toHaveCount(1);
+  await button('실행 취소').click();
+  await expect(rows).toHaveCount(2);
+});
+
+test('기존 데이터 선택 및 직접 입력으로 나머지 조건을 설정하고 취소한다', async ({ page }) => {
+  await page.goto('/');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const chooser = page.waitForEvent('filechooser');
+  await button('프로젝트 열기').click();
+  const data = { ...sample, research: [{ id: 'tech', name: '기술', description: '', requirements: [] }] };
+  await (await chooser).setFiles({ name: 'test.craftplan', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+  await expect(page.locator('.notice')).toContainText('열었습니다');
+  await button('시트').click();
+  await button('메인 목표 0').click();
+  await button('챕터 추가').click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('챕터 이름').fill('조건 검사');
+  await button('세부 목표 추가').click();
+  await dialog.getByLabel('목표 이름', { exact: true }).fill('시험');
+  const fields = dialog.locator('.condition-row').last();
+  const add = async (type: string) => {
+    await button('조건 추가').click();
+    await fields.getByLabel('달성 조건').selectOption(type);
+  };
+  for (const type of ['deliver', 'receive']) {
+    await add(type);
+    await fields.getByLabel('아이템').selectOption('iron');
+  }
+  await add('operate');
+  await fields.getByLabel('건물').selectOption('press');
+  await add('recipe');
+  await fields.getByLabel('건물').selectOption('smelter');
+  await expect(fields.getByLabel('제작법').locator('option[value="roll"]')).toHaveCount(0);
+  await fields.getByLabel('제작법').selectOption('smelt-iron');
+  await add('milestone');
+  await fields.getByLabel('마일스톤').selectOption('m1');
+  await add('research');
+  await fields.getByLabel('연구 분야').selectOption('tech');
+  await fields.getByLabel('요구 레벨').selectOption('1');
+  for (const type of ['unlockRegion', 'visitRegion']) {
+    await add(type);
+    await fields.getByLabel('지역 ID').fill('ice');
+  }
+  await button('챕터 만들기').click();
+  await button('조건 검사 세부 목표 설정').click();
+  await expect(dialog.locator('.condition-row')).toHaveCount(8);
+  await button('1번째 조건 삭제').click();
+  await button('취소').click();
+  await button('조건 검사 세부 목표 설정').click();
+  await expect(dialog.locator('.condition-row')).toHaveCount(8);
+});

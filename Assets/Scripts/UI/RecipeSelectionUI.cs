@@ -43,8 +43,8 @@ public sealed class RecipeSelectionUI : MonoBehaviour
 
     private void Awake()
     {
-        details = GetComponent<BuildingDetailsUI>();
-        outline = GetComponent<BuildingSelectionOutline>();
+        details = GetComponentInParent<BuildingDetailsUI>();
+        outline = GetComponentInParent<BuildingSelectionOutline>();
         back.onClick.AddListener(ClosePicker);
         clear.onClick.AddListener(() => Apply(null));
         previous.onClick.AddListener(() => ShowPage(page - 1));
@@ -163,7 +163,7 @@ public sealed class RecipeSelectionUI : MonoBehaviour
         outline.HighlightOutput(null);
         picker.gameObject.SetActive(false);
         slots.gameObject.SetActive(true);
-        details.UpdateLayout();
+        GetComponent<ProductionDetailsUI>().UpdateLayout();
         details.RefreshView();
     }
 

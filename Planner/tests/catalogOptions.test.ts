@@ -24,7 +24,7 @@ describe('선택 목록의 연구 효과', () => {
     const old = deserialize(JSON.stringify({ ...sample, schemaVersion: 8, research: [row], catalog: {
       ...sample.catalog, researchCategories: ['미지정', '자원'], researchEffects: undefined, buildingCategoryRules: undefined,
     } }));
-    expect(old.schemaVersion).toBe(9);
+    expect(old.schemaVersion).toBe(11);
     expect(old.catalog.researchEffects.map(def => def.label)).toEqual(['생산 속도', '생산 수율', '운송량']);
     expect(old.research[0]).toEqual(row);
     expect(old.catalog.researchCategories).toEqual(['미지정', '자원']);

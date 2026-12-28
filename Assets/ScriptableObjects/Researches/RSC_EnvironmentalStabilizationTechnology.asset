@@ -14,12 +14,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ResearchDefinition
   m_ID: RSC-0007
   craftPlanUuid: b8b8174c-0135-4c87-b8c4-4ead70d98a01
-  description: "\uC7A5\uCE58\uC758 \uCD5C\uB300 \uC791\uB3D9 \uB808\uBCA8\uC744 \uD574\uAE08\uD55C\uB2E4.
-    \uD654\uBB3C \uC5D8\uB9AC\uBCA0\uC774\uD130\uB294 \uACE0\uC815 Lv.6\uC73C\uB85C
-    \uC5F0\uAD6C \uC801\uC6A9 \uB300\uC0C1\uC5D0\uC11C \uC81C\uC678. \uBE44\uC6A9\uC740
-    1\uCC28 \uBC38\uB7F0\uC2F1\uC548."
+  description: "\uC7A5\uCE58\uC758 \uCD5C\uB300 \uC791\uB3D9 \uB808\uBCA8\uC744 \uD574\uAE08\uD55C\uB2E4. \uD654\uBB3C \uC5D8\uB9AC\uBCA0\uC774\uD130\uB294 \uACE0\uC815 Lv.6\uC73C\uB85C \uC5F0\uAD6C \uC801\uC6A9 \uB300\uC0C1\uC5D0\uC11C \uC81C\uC678. \uBE44\uC6A9\uC740 1\uCC28 \uBC38\uB7F0\uC2F1\uC548."
   researchName: "\uD658\uACBD \uC548\uC815\uD654 \uAE30\uC220"
-  icon: {fileID: 0}
+  icon: {fileID: 21300000, guid: 9eabae6787530254896939b3de50f6c2, type: 3}
   category: 6
   researchBuilding: {fileID: 11400000, guid: d84d87fb0066620458887ebc1486c5d4, type: 2}
   targetBuildings:

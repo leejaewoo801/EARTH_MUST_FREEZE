@@ -14,9 +14,10 @@ public class ResourceNode : MonoBehaviour
     private bool isRegistered;
 
     public ResourceDefinition Definition => definition;
-    public bool HasResources => infinite || remainingAmount > 0;
+    public ResourceState State { get; private set; }
+    public bool HasResources => State?.HasResources ?? (infinite || remainingAmount > 0);
 
-    // ResourcePatch°¡ »ı¼º Á÷ÈÄ È£Ãâ
+    // ResourcePatchê°€ ìƒì„± ì§í›„ í˜¸ì¶œ
     public void Initialize(GridSystem grid, GridPosition position)
     {
         gridSystem = grid;
@@ -25,8 +26,12 @@ public class ResourceNode : MonoBehaviour
         hasGridPosition = true;
     }
 
-    private void Start()
+    private void Start() => EnsureRegistered();
+
+    // ê°™ì€ í”„ë ˆì„ì— ìƒì„±ëœ ì±„êµ´ê¸°ê°€ Start ì´ì „ì— ê´‘ë§¥ì„ ìš”ì²­í•  ìˆ˜ë„ ìˆë‹¤.
+    internal void EnsureRegistered()
     {
+        if (isRegistered) return;
         if (gridSystem == null)
         {
             gridSystem = FindAnyObjectByType<GridSystem>();
@@ -34,44 +39,36 @@ public class ResourceNode : MonoBehaviour
     
         if (gridSystem == null || definition == null || definition.ExtractedItem == null)
         {
-            Debug.LogError("ResourceNode ¼³Á¤ÀÌ ´©¶ôµÇ¾ú½À´Ï´Ù.", this);
+            Debug.LogError("ResourceNode ì„¤ì •ì´ ëˆ„ë½ë˜ì—ˆìŠµë‹ˆë‹¤.", this);
 
             enabled = false;
             return;
         }
 
-        // Á÷Á¢ ¹èÄ¡ÇÑ °æ¿ì Transform¿¡¼­ ±×¸®µå À§Ä¡ °è»ê
+        // ì§ì ‘ ë°°ì¹˜í•œ ê²½ìš° Transformì—ì„œ ê·¸ë¦¬ë“œ ìœ„ì¹˜ ê³„ì‚°
         if (!hasGridPosition)
             gridPosition = gridSystem.GetGridPosition(transform.position);
     
         if (!gridSystem.TryRegisterResourceNode(this, gridPosition))
         {
-            Debug.LogError($"±¤¸Æ µî·Ï ½ÇÆĞ: {gridPosition}", this);
+            Debug.LogError($"ê´‘ë§¥ ë“±ë¡ ì‹¤íŒ¨: {gridPosition}", this);
 
             enabled = false;
             return;
         }
 
+        var resources = gridSystem.Region.Resources;
+        if (!resources.TryGetValue(gridPosition, out var state))
+            resources.Add(gridPosition, state = new ResourceState(definition, infinite, remainingAmount));
+        State = state;
         isRegistered = true;
 
-        // ¼¿ Áß¾ÓÀ¸·Î ½º³À
+        // ì…€ ì¤‘ì•™ìœ¼ë¡œ ìŠ¤ëƒ…
         transform.position = gridSystem.GetCellCenterWorldPosition(gridPosition);
     }
 
-    // ±¤¸Æ¿¡¼­ ÀÚ¿ø ÃßÃâ
-    public bool TryExtract(int amount)
-    {
-        if (!isRegistered || amount <= 0)
-            return false;
-
-        if (!infinite && remainingAmount < amount)
-            return false;
-
-        if (!infinite)
-            remainingAmount -= amount;
-
-        return true;
-    }
+    // ê´‘ë§¥ì—ì„œ ìì› ì¶”ì¶œ
+    public bool TryExtract(int amount) => isRegistered && State.TryExtract(amount);
 
     private void OnValidate()
     {
@@ -81,6 +78,9 @@ public class ResourceNode : MonoBehaviour
     private void OnDestroy()
     {
         if (isRegistered && gridSystem != null)
+        {
+            if (gridSystem.Region.World == null) gridSystem.Region.Resources.Remove(gridPosition);
             gridSystem.UnregisterResourceNode(this);
+        }
     }
 }

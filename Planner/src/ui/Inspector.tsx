@@ -3,6 +3,7 @@ import { defaultRecipe, editNode, findEntity, saveEntity } from '../model/editor
 import { categoryOptions } from '../model/catalog';
 import { tierCode } from '../model/milestones';
 import { effectSummary } from '../model/research';
+import { FacilitySelect, RewardSelect } from './SubGoalDialog';
 import { ResearchBuildingSelect } from './ResearchDialog';
 import { inspectBuildingGraph } from '../model/buildingGraph';
 import { snapCoordinate } from '../model/diagramGrid';
@@ -44,9 +45,9 @@ function QuantityEditor({ project, label, rows, change, report, limit }: {
   </div>;
 }
 
-export function Inspector({ selection, node, select, locate, place, report, snapNodes, editResearch }: {
+export function Inspector({ selection, node, select, locate, place, report, snapNodes, editLevels }: {
   selection: Ref | null; node?: DiagramNode; select: (ref: Ref) => void; locate: (ref: Ref, nodeId?: string) => void; place: (ref: Ref) => void; report: Report;
-  snapNodes: boolean; editResearch: (id: string) => void;
+  snapNodes: boolean; editLevels: (ref: Ref) => void;
 }) {
   const project = useEditor(state => state.project);
   const update = useEditor(state => state.update);
@@ -57,7 +58,7 @@ export function Inspector({ selection, node, select, locate, place, report, snap
   </section>;
 
   const { type, id } = selection;
-  const patch = (values: Partial<Entities[EntityType]>) => {
+  const patch = (values: { [K in EntityType]: Partial<Omit<Entities[K], 'levels'>> }[EntityType]) => {
     try {
       update(current => {
         const row = findEntity(current, type, id);
@@ -118,7 +119,7 @@ export function Inspector({ selection, node, select, locate, place, report, snap
       <div className="entity-hero">
         <KindIcon type={type} category={'category' in entity ? entity.category : undefined} icon={'icon' in entity ? entity.icon : undefined} />
         <div><h2>{entity.name}</h2><span>{labels[type]} <span className="middot">·</span> {'levels' in entity
-          ? <span className="tier-badge">최대 Lv.{entity.levels.length - 1}</span> : <TierBadge project={project} entity={entity} />}</span></div>
+          ? <span className="tier-badge">최대 Lv.{entity.levels.length - 1}</span> : 'objectives' in entity ? <span className="tier-badge">챕터 {entity.chapterNumber}</span> : <TierBadge project={project} entity={entity} />}</span></div>
         {hasPlacement && <IconButton label="노드로 이동" onClick={() => locate(selection, node?.id)}><LocateFixed size={16} /></IconButton>}
       </div>
       {nodeFields}
@@ -127,7 +128,7 @@ export function Inspector({ selection, node, select, locate, place, report, snap
         {'code' in entity && <Field label="아이디"><TextEdit label={`${labels[type]} 아이디`} value={entity.code}
           commit={value => validate(() => patch({ code: safeName(value) }))} /></Field>}
         <Field label="이름"><TextEdit label="속성 이름" value={entity.name} commit={name => validate(() => patch({ name: safeName(name) }))} /></Field>
-        {type !== 'milestone' && 'category' in entity && <Field label="분류">
+        {type !== 'milestone' && type !== 'subGoal' && type !== 'mainGoal' && 'category' in entity && <Field label="분류">
           <CategorySelect type={type} options={categoryOptions(project, type)} value={entity.category} change={category => patch({ category })} />
         </Field>}
         {'tags' in entity && <>
@@ -136,7 +137,11 @@ export function Inspector({ selection, node, select, locate, place, report, snap
           <label className="check-field"><input type="checkbox" checked={entity.raw} onChange={event => patch({ raw: event.target.checked })} /> 직접 획득 가능</label>
         </>}
         {'unlockTierId' in entity && <Field label="해금 티어"><UnlockSelect project={project} value={entity.unlockTierId} change={unlockTierId => patch({ unlockTierId })} /></Field>}
-        {'levels' in entity && <Field label="담당 연구 건물"><ResearchBuildingSelect buildings={byName(project.buildings)}
+        {'rewardId' in entity && <>
+          <Field label="담당 건물"><FacilitySelect project={project} value={entity.facilityId} change={facilityId => patch({ facilityId })} /></Field>
+          <Field label="보상 종류"><RewardSelect project={project} value={entity.rewardId} change={rewardId => patch({ rewardId })} /></Field>
+        </>}
+        {'researchBuildingId' in entity && <Field label="담당 연구 건물"><ResearchBuildingSelect buildings={byName(project.buildings)}
           value={entity.researchBuildingId} change={researchBuildingId => patch({ researchBuildingId })} /></Field>}
         {'tier' in entity && <Field label="티어">{entity.subTier ? <input readOnly value={tierCode(entity)} />
           : <TextEdit numeric label="티어" value={entity.tier} commit={value => validate(() => patch({ tier: safeNumber(value, true) }))} />}</Field>}
@@ -180,13 +185,22 @@ export function Inspector({ selection, node, select, locate, place, report, snap
           limit={recipeBuilding?.inputSlots} />
         <QuantityEditor project={project} label="출력 결과물" rows={entity.outputs} change={outputs => patch({ outputs })} report={report} limit={recipeBuilding?.outputSlots} />
       </div>}
-      {'levels' in entity && <section className="inspector-section">
+      {'objectives' in entity && <section className="inspector-section">
+        <h3>세부 목표 <span>{entity.objectives.length}개</span></h3>
+        <div className="research-summary">{entity.objectives.map(row => <span key={row.id}>{row.required ? '필수' : '선택'} · {row.name}</span>)}</div>
+        <button className="secondary full" onClick={() => editLevels(selection)}><Settings2 size={15} />세부 목표 설정</button>
+      </section>}
+      {'rewardId' in entity && <section className="inspector-section">
+        <h3>누적 보상 <span>{entity.levels.at(-1)!.rewardPercent}%</span></h3>
+        <button className="secondary full" onClick={() => editLevels(selection)}><Settings2 size={15} />레벨별 설정</button>
+      </section>}
+      {'researchBuildingId' in entity && <section className="inspector-section">
         <h3>연구 효과</h3>
         <div className="research-summary">
           <strong>{effectSummary(entity, project.catalog.researchEffects) || '등록된 효과 없음'}</strong>
           <span>적용 대상 · {entity.targetBuildingIds.map(target => findEntity(project, 'building', target)?.name ?? '누락').join(', ') || '미지정'}</span>
         </div>
-        <button className="secondary full" onClick={() => editResearch(entity.id)}><Settings2 size={15} />레벨별 설정</button>
+        <button className="secondary full" onClick={() => editLevels(selection)}><Settings2 size={15} />레벨별 설정</button>
       </section>}
       {isBuilding(entity) && <div className="inspector-section">
         <h3>건물 크기 <span>{buildingArea(entity.sizeX, entity.sizeZ).toString()}칸</span></h3>
@@ -235,7 +249,7 @@ export function Inspector({ selection, node, select, locate, place, report, snap
           <KindIcon type={row.type} /><span>{row.name}</span><ChevronRight size={14} />
         </button>)}
       </div>}
-      {type !== 'recipe' && type !== 'research' && <div className="inspector-section"><button className="secondary full" onClick={() => place(selection)}><Plus size={15} /> 다이어그램에 배치</button></div>}
+      {type !== 'recipe' && type !== 'research' && type !== 'subGoal' && type !== 'mainGoal' && <div className="inspector-section"><button className="secondary full" onClick={() => place(selection)}><Plus size={15} /> 다이어그램에 배치</button></div>}
     </div>
   </section>;
 }

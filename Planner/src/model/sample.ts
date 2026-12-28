@@ -43,6 +43,8 @@ export const sample = migrateRecipeNodes({
     { id: 'assembler', code: 'assembler', name: '조립기', category: unassigned, description: '부품을 완제품으로 조립하는 설비', unlockTierId: 'm1', supportedRecipeIds: ['assemble', 'wind'], sizeX: 1, sizeZ: 1, inputSlots: 3, outputSlots: 3, requirements: [] },
   ],
   research: [],
+  mainGoals: [],
+  subGoals: [],
   milestones: [
     { id: 'm1', name: '기초 자동화', tier: 1, description: '기초 금속 부품을 생산해 조립기를 해금합니다.', requirements: units(['plate', 12], ['wire', 20]), prerequisites: [] },
     { id: 'm2', name: '극지 전력망', tier: 2, description: '전초기지 전력 공급에 필요한 설비를 구축합니다.', requirements: units(['frame', 5], ['coil', 12]), prerequisites: ['m1'] },

@@ -5,8 +5,8 @@ public class GridSystem : MonoBehaviour
 {
     [SerializeField] private ProgressionCatalog progressionCatalog;
     private MilestoneProgress progress;
-    public MilestoneProgress Progress => progressionCatalog == null ? null :
-        progress ??= new MilestoneProgress(progressionCatalog);
+    public MilestoneProgress Progress => region?.World != null ? region.Progress :
+        progressionCatalog == null ? null : progress ??= new MilestoneProgress(progressionCatalog);
     public bool IsUnlocked(UnlockableDefinition entry) => Progress == null || Progress.IsUnlocked(entry);
 
     [Header("Grid Settings (inclusive cell coordinates)")]
@@ -30,7 +30,61 @@ public class GridSystem : MonoBehaviour
     internal CargoNetwork CargoNetwork { get; } = new();
     public WarehouseInventory Warehouse => CargoNetwork.Warehouse;
 
-    private void LateUpdate() => CargoNetwork.Refresh();
+    private RegionState region;
+    private int syncedRevision = -1;
+    internal RegionState Region => region ??= new RegionState(Progress, Warehouse);
+    internal RegionScene SceneView { get; private set; }
+
+    // View의 셀 인덱스는 현재 씬에서만 사용한다. 영구 점유 정보는 RegionState에 있다.
+    internal void Bind(RegionScene view, RegionState state)
+    {
+        SceneView = view;
+        region = state;
+        CargoNetwork.Bind(state);
+        var definition = state.Definition;
+        minX = definition.gridOrigin.x;
+        minZ = definition.gridOrigin.y;
+        maxX = minX + definition.gridSize.x - 1;
+        maxZ = minZ + definition.gridSize.y - 1;
+        cellSize = definition.cellSize;
+    }
+
+    internal void Track(BuildingInstance view)
+    {
+        var state = view.State;
+        if (!footprints.TryGetValue(view.gameObject, out var bounds)) return;
+        state.Cells.Clear();
+        foreach (var p in bounds.allPositionsWithin)
+        {
+            var cell = new GridPosition(p.x, p.y);
+            if (occupiedCells.TryGetValue(cell, out var owner) && owner == view.gameObject)
+                state.Cells.Add(cell);
+        }
+        Region.Add(state);
+    }
+
+    // 배치 변경 때만 기존 화물망 탐색을 실행하고 씬이 없어도 쓸 수 있는 연결 결과를 남긴다.
+    internal void SyncCargo()
+    {
+        if (syncedRevision == OccupancyVersion) return;
+        CargoNetwork.Refresh();
+        foreach (var owner in footprints.Keys)
+        {
+            if (!owner.TryGetComponent(out BuildingInstance view) || view.State == null) continue;
+            if (owner.TryGetComponent(out CargoNode node))
+                view.State.CargoConnected = node.HasCargoSupport;
+            else if (view.Definition is ResearchBuildingDefinition { SendSurplusToCargoNetwork: true })
+                view.State.CargoConnected = CargoNetwork.IsConnected(view);
+        }
+        syncedRevision = OccupancyVersion;
+    }
+
+    private void Update()
+    {
+        if (region?.World != null) return;
+        SyncCargo();
+        if (Time.deltaTime > 0) Region.Tick(Time.deltaTime);
+    }
 
     public GridPosition GetGridPosition(Vector3 worldPosition)
     {
@@ -119,6 +173,7 @@ public class GridSystem : MonoBehaviour
                 if (occupiedCells.TryGetValue(cell, out var owner) && owner == building)
                     occupiedCells.Remove(cell);
             }
+        if (building.TryGetComponent(out BuildingInstance view)) Region.Remove(view.State);
         footprints.Remove(building);
         OccupancyVersion++;
         return true;
@@ -214,7 +269,11 @@ public class GridSystem : MonoBehaviour
         if (definition == null || !IsUnlocked(definition) || definition is LogisticsBuildingDefinition { Type: LogisticsType.CargoPipe } ||
             !CanPlace(origin, size))
             return false;
-        if (definition.LimitWorldCount)
+        if (definition.LimitWorldCount && region?.World != null)
+        {
+            if (region.World.Count(definition) >= definition.MaxWorldCount) return false;
+        }
+        else if (definition.LimitWorldCount)
         {
             int count = 0;
             foreach (var placed in BuildingInstance.ActiveInstances)
@@ -229,7 +288,7 @@ public class GridSystem : MonoBehaviour
         out ResourceNode node)
     {
         node = null;
-        if (building == null || !building.CanSelect || building.GridSystem != this ||
+        if (building == null || !building.CanMove || building.GridSystem != this ||
             !CanPlace(origin, building.Size, moving) ||
             !CheckSite(origin, building.Size, building.Definition, out node, building.RotationSteps)) return false;
         // 다른 광종으로 옮길 때 기존 출력과 새 생산품이 섞이지 않도록 한다.

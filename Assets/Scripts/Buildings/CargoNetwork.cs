@@ -4,7 +4,14 @@ using System.Collections.Generic;
 internal sealed class CargoNetwork
 {
     private BuildingInstance elevator;
-    public WarehouseInventory Warehouse { get; } = new();
+    private RegionState region;
+    public WarehouseInventory Warehouse { get; private set; } = new();
+
+    internal void Bind(RegionState state)
+    {
+        region = state;
+        Warehouse = state.Warehouse;
+    }
     private readonly Queue<BuildingInstance> pending = new();
     private readonly HashSet<BuildingInstance> visited = new();
     private readonly List<GridPosition> cells = new(65);
@@ -14,7 +21,7 @@ internal sealed class CargoNetwork
     {
         elevator = source;
         revision = -1;
-        Refresh();
+        if (region == null) Refresh();
     }
 
     public bool IsConnected(BuildingInstance source)
@@ -29,7 +36,7 @@ internal sealed class CargoNetwork
         if (elevator == null || !elevator.IsInitialized)
         {
             visited.Clear();
-            Warehouse.SetCapacity(0);
+            if (region == null) Warehouse.SetCapacity(0);
             return;
         }
         var grid = elevator.GridSystem;
@@ -38,7 +45,7 @@ internal sealed class CargoNetwork
         visited.Clear();
         if (!grid.HasBuilding(elevator.gameObject))
         {
-            Warehouse.SetCapacity(0);
+            if (region == null) Warehouse.SetCapacity(0);
             return;
         }
         visited.Add(elevator);
@@ -88,7 +95,8 @@ internal sealed class CargoNetwork
                 }
             }
         }
-        Warehouse.SetCapacity(total);
+        if (region == null) Warehouse.SetCapacity(total);
+        else region.SetCapacity(total);
     }
 
     private void VisitStorage(GridSystem grid, GridPosition cell, UnityEngine.GameObject self = null)

@@ -41,6 +41,7 @@ public class BuildingPlacementManager : MonoBehaviour
     private bool selectedConveyor;
     private int routeRotationSteps;
     private int effectiveRotationSteps;
+    private GridDirection? snappedStartInput;
     private GridDirection? snappedEndOutput;
     private bool suppressEndSnap;
     private GridPosition suppressedEndCell;
@@ -72,11 +73,26 @@ public class BuildingPlacementManager : MonoBehaviour
     private GridPosition lastClickCell;
 
     public HotbarSlot[] Hotbar => hotbar;
-    public WarehouseInventory Warehouse => gridSystem.Warehouse;
-    public MilestoneProgress Progress => gridSystem != null ? gridSystem.Progress : null;
-    public bool IsUnlocked(BuildingDefinition definition) => gridSystem != null && gridSystem.IsUnlocked(definition);
+    internal WorldState World { get; set; }
+    internal bool TravelBlocked { get; set; }
+    internal LogisticsBuildingDefinition ElevatorDefinition => cargoElevatorDefinition;
+    public WarehouseInventory Warehouse => World?.Warehouse ?? gridSystem.Warehouse;
+    public MilestoneProgress Progress => World != null ? World.Progress : gridSystem != null ? gridSystem.Progress : null;
+    public bool IsUnlocked(BuildingDefinition definition) => World != null
+        ? Progress == null || Progress.IsUnlocked(definition) : gridSystem != null && gridSystem.IsUnlocked(definition);
     public const int HotbarSize = 10;
-    public bool UIBlocksInput { get; set; }
+    private bool menuBlocksInput;
+    public bool UIBlocksInput { get => TravelBlocked || menuBlocksInput; set => menuBlocksInput = value; }
+
+    // 공통 단축키와 패널은 유지하고 씬에 속한 참조만 교체한다.
+    internal void BindRegion(RegionScene view)
+    {
+        gridSystem = view != null ? view.grid : null;
+        runtimeGrid = view != null ? view.runtimeGrid : null;
+        cargoElevator = view != null ? view.elevator : null;
+        mouseSelector.Bind(gridSystem);
+        if (runtimeGrid != null) runtimeGrid.SetActive(false);
+    }
     public event Action HotbarChanged;
     internal event Action DemolitionStarted;
     public event Action DemolitionChanged;
@@ -87,9 +103,12 @@ public class BuildingPlacementManager : MonoBehaviour
     public bool IsDemolitionMode => currentMode == PlacementMode.Demolish;
     public int DemolitionCount => demolitionSelection.Count;
     public bool IsPlacementMode => currentMode != PlacementMode.None;
+    // 기존 파이프를 클릭했을 때만 방향 버튼과 일반 선택을 함께 표시한다.
+    internal bool BlocksBuildingSelection => IsPlacementMode &&
+        (currentMode != PlacementMode.PipeDirection || pipeButtons.Source == cargoElevator);
     public GridDirection ConveyorPreviewDirection => GridDirectionUtility.FromRotationSteps(effectiveRotationSteps);
     public bool IsConveyorSnapped { get; private set; }
-    public bool IsConveyorEndSnapped => snappedEndOutput.HasValue;
+    public bool IsConveyorEndSnapped => conveyorPath.FixedOutput.HasValue || snappedEndOutput.HasValue;
     public bool IsDrawingConveyor => selectedConveyor && conveyorPath.IsDrawing;
     public IReadOnlyList<GridPosition> ConveyorPreviewCells => conveyorPath.Cells;
 
@@ -243,10 +262,10 @@ public class BuildingPlacementManager : MonoBehaviour
 
     private void RotatePlacement()
     {
-        if (selectedConveyor && IsConveyorEndSnapped)
+        if (IsDrawingConveyor && !conveyorPath.FixedOutput.HasValue && snappedEndOutput.HasValue)
         {
             suppressEndSnap = true;
-            suppressedEndCell = lastPreviewCell;
+            suppressedEndCell = conveyorPath.Cells[conveyorPath.Cells.Count - 1];
             snappedEndOutput = null;
         }
         else if (IsDrawingConveyor) routeRotationSteps = (routeRotationSteps + 1) % 4;
@@ -256,6 +275,7 @@ public class BuildingPlacementManager : MonoBehaviour
 
     public void EnterBuildMode(BuildingDefinition definition)
     {
+        if (TravelBlocked) return;
         ExitCurrentMode();
         if (definition == null || !definition.PlayerBuildable || definition.BuildingPrefab == null || !IsUnlocked(definition) || mouseSelector == null)
             return;
@@ -281,12 +301,17 @@ public class BuildingPlacementManager : MonoBehaviour
         currentMode = PlacementMode.Build;
         if (runtimeGrid != null) runtimeGrid.SetActive(true);
         CreatePreviewRoot();
+        // 긴 벨트는 양 끝만, 일반 건물은 실제 포트 수만큼 표시한다.
+        CreateIndicators(selectedConveyor ? 2 : definition.InputPorts.Count + definition.OutputPorts.Count);
+        previewDirty = true;
+    }
+
+    private void CreateIndicators(int count)
+    {
         GameObject ports = new GameObject("Hologram Ports");
         ports.transform.SetParent(previewRoot.transform, false);
         indicators = ports.AddComponent<PlacementDirectionIndicators>();
-        // 긴 벨트는 양 끝만, 일반 건물은 실제 포트 수만큼 표시한다.
-        indicators.Initialize(validMaterial, selectedConveyor ? 2 : definition.InputPorts.Count + definition.OutputPorts.Count);
-        previewDirty = true;
+        indicators.Initialize(validMaterial, count);
     }
 
     private void CreatePreviewRoot()
@@ -313,8 +338,12 @@ public class BuildingPlacementManager : MonoBehaviour
     {
         var mouse = Mouse.current;
         if (mouse == null || PointerOverUI()) return;
-        if (currentMode == PlacementMode.None && Keyboard.current != null && Keyboard.current.ctrlKey.isPressed) return;
         bool pressed = mouse.leftButton.wasPressedThisFrame;
+        if (Keyboard.current != null && Keyboard.current.ctrlKey.isPressed)
+        {
+            if (pressed && currentMode == PlacementMode.PipeDirection) ExitCurrentMode();
+            return;
+        }
         if (currentMode == PlacementMode.PipeDirection)
         {
             var source = pipeButtons.Source;
@@ -387,9 +416,9 @@ public class BuildingPlacementManager : MonoBehaviour
 
     public void BeginMove(IReadOnlyList<BuildingInstance> selection, BuildingInstance anchor)
     {
-        if (UIBlocksInput || IsPlacementMode || anchor == null || selection.Count == 0) return;
+        if (UIBlocksInput || IsPlacementMode || anchor == null || !anchor.CanMove || selection.Count == 0) return;
         foreach (var b in selection)
-            if (b == null || !b.CanSelect || b.GridSystem != gridSystem) return;
+            if (b == null || !b.CanMove || b.GridSystem != gridSystem) return;
         foreach (var b in selection)
             if (movingObjects.Add(b.gameObject)) moving.Add(b);
         moveAnchor = anchor;
@@ -397,20 +426,40 @@ public class BuildingPlacementManager : MonoBehaviour
         currentMode = PlacementMode.Move;
         if (runtimeGrid != null) runtimeGrid.SetActive(true);
         CreatePreviewRoot();
+        int portCount = 0;
         for (int i = 0; i < moving.Count; i++)
         {
             var building = moving[i];
+            portCount += building.InputPortCount + building.OutputPortCount;
             var preview = GetPreview(i);
             preview.Object.transform.SetPositionAndRotation(building.transform.position, building.transform.rotation);
             preview.SetMaterial(validMaterial);
             building.SetMovePreview(true);
         }
+        CreateIndicators(portCount);
+        ShowMovePorts(0, 0, true);
         previewRoot.SetActive(true);
+    }
+
+    private void ShowMovePorts(int dx, int dz, bool valid)
+    {
+        // 회전과 컨베이어의 꺾임이 반영된 실제 포트에 그룹 이동량만 더한다.
+        int index = 0;
+        void Show(PlacedBuildingPort port, bool input)
+        {
+            var cell = new GridPosition(port.Cell.x + dx, port.Cell.z + dz);
+            indicators.Show(index++, gridSystem, new PlacedBuildingPort(cell, port.Direction), input, valid);
+        }
+        foreach (var building in moving)
+        {
+            for (int i = 0; i < building.InputPortCount; i++) Show(building.GetInputPort(i), true);
+            for (int i = 0; i < building.OutputPortCount; i++) Show(building.GetOutputPort(i), false);
+        }
     }
 
     private void UpdateMove()
     {
-        if (moveAnchor == null || moving.Exists(b => b == null || !b.CanSelect))
+        if (moveAnchor == null || moving.Exists(b => b == null || !b.CanMove))
         {
             ExitCurrentMode();
             return;
@@ -430,6 +479,7 @@ public class BuildingPlacementManager : MonoBehaviour
                 gridSystem.GetBuildingCenterWorldPosition(origin, b.Size), b.transform.rotation);
         }
         foreach (var preview in previews) preview.SetMaterial(valid ? validMaterial : invalidMaterial);
+        ShowMovePorts(dx, dz, valid);
         if (!valid || !Mouse.current.leftButton.wasPressedThisFrame) return;
 
         // 모든 건물이 같은 거리만큼 이동하므로 서로의 원래 칸을 사용할 수 있다.
@@ -484,6 +534,7 @@ public class BuildingPlacementManager : MonoBehaviour
         routeRotationSteps = 0;
         effectiveRotationSteps = 0;
         IsConveyorSnapped = false;
+        snappedStartInput = null;
         snappedEndOutput = null;
         suppressEndSnap = false;
         conveyorPath.Clear();
@@ -549,7 +600,6 @@ public class BuildingPlacementManager : MonoBehaviour
 
     private void UpdateConveyorPlacement(GridPosition cursor)
     {
-        if (suppressEndSnap && cursor != suppressedEndCell) suppressEndSnap = false;
         int rotation = conveyorPath.IsDrawing ? routeRotationSteps : rotationSteps;
         GridDirection snapped = default;
         IsConveyorSnapped = !conveyorPath.IsDrawing && TryGetAdjacentOutput(cursor, out snapped);
@@ -561,15 +611,26 @@ public class BuildingPlacementManager : MonoBehaviour
             conveyorPath.BuildPreview(cursor, effectiveRotationSteps % 2 == 0);
             GridDirection fallback = ConveyorPreviewDirection;
             int last = conveyorPath.Cells.Count - 1;
+            // 역방향은 마우스 쪽이 입구이고 첫 클릭 위치가 출구다.
+            snappedStartInput = null;
+            if (conveyorPath.IsReversed && TryGetAdjacentOutput(conveyorPath.Cells[0], out var source))
+                snappedStartInput = GridDirectionUtility.Opposite(source);
+            GridPosition end = conveyorPath.Cells[last];
+            if (suppressEndSnap && end != suppressedEndCell) suppressEndSnap = false;
             GridDirection naturalOutput = conveyorPath.OutputDirection(last, fallback);
+            // 첫 클릭 전에는 아직 자유로운 입구 쪽까지 네 방향의 수신 포트를 검사한다.
+            GridDirection? inputSide = conveyorPath.IsDrawing || IsConveyorSnapped
+                ? conveyorPath.InputSide(last, fallback) : null;
             snappedEndOutput = null;
-            if (!suppressEndSnap && TryGetAdjacentInput(cursor, conveyorPath.InputSide(last, fallback), naturalOutput, out GridDirection endOutput) && endOutput != naturalOutput)
+            if (!conveyorPath.FixedOutput.HasValue && !suppressEndSnap &&
+                TryGetAdjacentInput(end, inputSide, naturalOutput, out GridDirection endOutput) &&
+                (!conveyorPath.IsDrawing || endOutput != naturalOutput))
                 snappedEndOutput = endOutput;
             canCompleteConveyor = ValidateConveyorPath();
             for (int i = 0; i < conveyorPath.Cells.Count; i++)
             {
                 GridDirection output = GetConveyorOutput(i, fallback);
-                GridDirection input = conveyorPath.InputSide(i, fallback);
+                GridDirection input = GetConveyorInput(i, fallback);
                 // A rejected backtracking route can have a U-turn. Keep its red preview finite.
                 if (input == output) input = GridDirectionUtility.Opposite(output);
                 Preview preview = GetPreview(i);
@@ -580,7 +641,7 @@ public class BuildingPlacementManager : MonoBehaviour
             }
             for (int i = conveyorPath.Cells.Count; i < previews.Count; i++) previews[i].Object.SetActive(false);
             indicators.Hide();
-            indicators.Show(0, gridSystem, new PlacedBuildingPort(conveyorPath.Cells[0], conveyorPath.InputSide(0, fallback)), true, canCompleteConveyor);
+            indicators.Show(0, gridSystem, new PlacedBuildingPort(conveyorPath.Cells[0], GetConveyorInput(0, fallback)), true, canCompleteConveyor);
             indicators.Show(1, gridSystem, new PlacedBuildingPort(conveyorPath.Cells[last], GetConveyorOutput(last, fallback)), false, canCompleteConveyor);
             RememberPreview(cursor);
         }
@@ -592,11 +653,14 @@ public class BuildingPlacementManager : MonoBehaviour
         }
         if (Mouse.current == null || !Mouse.current.leftButton.wasPressedThisFrame) return;
         if (!conveyorPath.IsDrawing && !canCompleteConveyor) return;
-        bool doubleClick = RegisterRouteClick(cursor);
+        var cells = conveyorPath.Cells;
+        bool doubleClick = RegisterRouteClick(conveyorPath.IsReversed ? cells[0] : cells[cells.Count - 1]);
         if (!conveyorPath.IsDrawing)
         {
             routeRotationSteps = effectiveRotationSteps;
-            conveyorPath.Begin(cursor, IsConveyorSnapped ? GridDirectionUtility.Opposite(ConveyorPreviewDirection) : (GridDirection?)null);
+            conveyorPath.Begin(cursor, IsConveyorSnapped ? GridDirectionUtility.Opposite(ConveyorPreviewDirection) : (GridDirection?)null,
+                ConveyorPreviewDirection, snappedEndOutput);
+            previewDirty = true;
         }
         else if (doubleClick)
         {
@@ -604,9 +668,9 @@ public class BuildingPlacementManager : MonoBehaviour
             hasPreviousClick = false;
             return;
         }
+        // 고정 직후에는 마우스가 움직일 때까지 보정된 끝점을 그대로 유지한다.
         else if (canCompleteConveyor)
             conveyorPath.PinWaypoint();
-        previewDirty = true;
     }
 
     private bool RegisterRouteClick(GridPosition cursor)
@@ -631,10 +695,12 @@ public class BuildingPlacementManager : MonoBehaviour
 
     private bool TryGetAdjacentOutput(GridPosition cursor, out GridDirection direction)
     {
-        // Prefer the manually chosen direction when two buildings face the same cell.
+        // 수동 방향 또는 역방향 경로의 직선 연결을 우선한다.
+        GridDirection preferred = conveyorPath.IsReversed
+            ? conveyorPath.OutputDirection(0, ConveyorPreviewDirection) : (GridDirection)rotationSteps;
         for (int i = 0; i < 4; i++)
         {
-            direction = GridDirectionUtility.FromRotationSteps(rotationSteps + i);
+            direction = GridDirectionUtility.Rotate(preferred, i);
             GridPosition offset = GridDirectionUtility.ToOffset(direction);
             GridPosition neighbour = new GridPosition(cursor.x - offset.x, cursor.z - offset.z);
             if (gridSystem.TryGetBuildingAt(neighbour, out GameObject target) && target != null &&
@@ -651,17 +717,27 @@ public class BuildingPlacementManager : MonoBehaviour
         // R can rotate a single snapped segment back into its fixed input port.
         GridDirection fallback = ConveyorPreviewDirection;
         for (int i = 0; i < conveyorPath.Cells.Count; i++)
-            if (conveyorPath.InputSide(i, fallback) == GetConveyorOutput(i, fallback)) return false;
+            if (GetConveyorInput(i, fallback) == GetConveyorOutput(i, fallback)) return false;
         foreach (GridPosition cell in conveyorPath.Cells)
             if (!gridSystem.CanPlaceBuilding(cell, Vector2Int.one, selectedBuilding, out _)) return false;
         return true;
+    }
+
+    private GridDirection GetConveyorInput(int index, GridDirection fallback)
+    {
+        if (index == 0 && snappedStartInput.HasValue) return snappedStartInput.Value;
+        GridDirection input = conveyorPath.InputSide(index, fallback);
+        // 한 칸 미리보기에서 수신 포트가 원래 입구 쪽이면 벨트를 뒤집는다.
+        if (conveyorPath.Cells.Count == 1 && (conveyorPath.FixedOutput ?? snappedEndOutput) == input)
+            return GridDirectionUtility.Opposite(input);
+        return input;
     }
 
     private GridDirection GetConveyorOutput(int index, GridDirection fallback) =>
         index == conveyorPath.Cells.Count - 1 && snappedEndOutput.HasValue
             ? snappedEndOutput.Value : conveyorPath.OutputDirection(index, fallback);
 
-    private bool TryGetAdjacentInput(GridPosition cursor, GridDirection inputSide, GridDirection naturalOutput, out GridDirection direction)
+    private bool TryGetAdjacentInput(GridPosition cursor, GridDirection? inputSide, GridDirection naturalOutput, out GridDirection direction)
     {
         // Prefer a straight connection, then a corner; never turn back into our own input.
         for (int i = 0; i < 4; i++)
@@ -699,10 +775,11 @@ public class BuildingPlacementManager : MonoBehaviour
                 return false;
             }
             constructionBatch.Add(instance.gameObject);
-            instance.GetComponent<Conveyor>().Configure(conveyorPath.InputSide(i, fallback), output);
+            instance.GetComponent<Conveyor>().Configure(GetConveyorInput(i, fallback), output);
         }
         constructionBatch.Clear();
         conveyorPath.Clear();
+        snappedStartInput = null;
         snappedEndOutput = null;
         suppressEndSnap = false;
         hasPreviousClick = false;
@@ -715,7 +792,7 @@ public class BuildingPlacementManager : MonoBehaviour
     private bool TryPlaceBuilding(GridPosition origin, Vector2Int size, int rotation, out BuildingInstance instance)
     {
         instance = null;
-        if (!gridSystem.CanPlaceBuilding(origin, size, selectedBuilding, out ResourceNode resource, rotation)) return false;
+        if (TravelBlocked || !gridSystem.CanPlaceBuilding(origin, size, selectedBuilding, out ResourceNode resource, rotation)) return false;
         GameObject building = Instantiate(selectedBuilding.BuildingPrefab,
             gridSystem.GetBuildingCenterWorldPosition(origin, size), Quaternion.Euler(0f, rotation * 90f, 0f));
         if (!building.TryGetComponent(out instance) || !gridSystem.TryOccupy(origin, size, building))
@@ -787,27 +864,33 @@ public class BuildingPlacementManager : MonoBehaviour
         return true;
     }
 
-    private void RemoveBuilding(BuildingInstance building)
+    private void RemoveBuildings(IEnumerable<BuildingInstance> buildings)
     {
-        if (building == null || building == cargoElevator || !gridSystem.ReleaseBuilding(building.gameObject)) return;
-        building.gameObject.SetActive(false);
-        Destroy(building.gameObject);
+        List<CargoPipe> removedPipes = null;
+        foreach (var building in buildings)
+        {
+            if (building == null || building == cargoElevator || !building.CanSelect || building.GridSystem != gridSystem ||
+                !gridSystem.ReleaseBuilding(building.gameObject)) continue;
+            if (building.TryGetComponent(out CargoPipe pipe)) (removedPipes ??= new()).Add(pipe);
+            building.gameObject.SetActive(false);
+            Destroy(building.gameObject);
+        }
+        // 함께 철거되는 구간을 모두 비운 뒤 남은 이웃의 연결과 점유 칸을 갱신한다.
+        if (removedPipes != null)
+            foreach (var pipe in removedPipes) pipe.Disconnect(gridSystem);
     }
 
     internal void DemolishImmediately(IReadOnlyList<BuildingInstance> selection)
     {
-        if (IsPlacementMode || UIBlocksInput || gridSystem == null) return;
-        foreach (var building in selection)
-            if (building != null && building.CanSelect && building.GridSystem == gridSystem)
-                RemoveBuilding(building);
+        if (BlocksBuildingSelection || UIBlocksInput || gridSystem == null) return;
+        if (currentMode == PlacementMode.PipeDirection) ExitCurrentMode();
+        RemoveBuildings(selection);
     }
 
     public void ConfirmDemolition()
     {
         if (!IsDemolitionMode || UIBlocksInput || gridSystem == null || DemolitionCount == 0) return;
-        foreach (var building in demolitionSelection.Keys) RemoveBuilding(building);
-        foreach (var building in demolitionSelection.Keys)
-            if (building != null && building.TryGetComponent(out CargoPipe pipe)) pipe.Disconnect(gridSystem);
+        RemoveBuildings(demolitionSelection.Keys);
         ClearDemolitionSelection();
     }
 

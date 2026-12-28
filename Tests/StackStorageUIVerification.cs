@@ -63,7 +63,7 @@ public static class StackStorageUIVerification
         catch (Exception error) { failures.Add(error.ToString()); }
         finally
         {
-            ui.ClearSelection(); Set(ui, "mouseSelector", originalSelector); ui.enabled = uiEnabled;
+            ui.ClearSelection(); Set(Get<object>(ui, "selection"), "selector", originalSelector); ui.enabled = uiEnabled;
             if (manager != null) manager.ExitCurrentMode();
             if (root != null) Object.DestroyImmediate(root);
             if (trasher != null) Object.DestroyImmediate(trasher); if (ingot != null) Object.DestroyImmediate(ingot);
@@ -167,12 +167,13 @@ public static class StackStorageUIVerification
         int accepted = separator.TryReceive(actualTrasher, int.MaxValue, new GridPosition(4, 5));
         Check(separator.Inputs[0].Amount == actualTrasher.MaxStack && output.Amount == actualIngot.MaxStack, "Both processor buffers use item limits");
         int before = separator.Inputs[0].Amount;
-        Invoke(separator, "Update");
+        Tick(separator, Time.deltaTime);
         Check(separator.GetProgress(0) == 0f && separator.Inputs[0].Amount == before && output.Amount == actualIngot.MaxStack, "Full output blocks processing without consuming input");
         Check(Mathf.Approximately(separator.ProcessingRate, separator.Recipe.OutputAmount / separator.Recipe.ProcessingTime), "UI rate uses output quantity per second");
         ui.SelectBuilding(separator.GetComponent<BuildingInstance>());
-        Check(Get<TMP_Text>(ui, "inputName").text == actualTrasher.ItemName && Get<TMP_Text>(ui, "outputName").text == actualIngot.ItemName, "RecipeProcessor displays both recipe item types");
-        Check(Get<TMP_Text>(ui, "inputCount").text == "100 / 100" && Get<TMP_Text>(ui, "outputCount").text == "100 / 100", "RecipeProcessor displays both real buffers");
+        var production = ui.GetComponentInChildren<ProductionDetailsUI>();
+        Check(Get<TMP_Text>(production, "inputName").text == actualTrasher.ItemName && Get<TMP_Text>(production, "outputName").text == actualIngot.ItemName, "RecipeProcessor displays both recipe item types");
+        Check(Get<TMP_Text>(production, "inputCount").text == "100 / 100" && Get<TMP_Text>(production, "outputCount").text == "100 / 100", "RecipeProcessor displays both real buffers");
         ui.ClearSelection();
         Object.DestroyImmediate(warehouse.gameObject); Object.DestroyImmediate(separator.gameObject);
 
@@ -180,11 +181,12 @@ public static class StackStorageUIVerification
         node.Initialize(grid, new GridPosition(3, 3)); Set(node, "infinite", false); Set(node, "remainingAmount", 1000);
         var miner = Place(Asset<BuildingDefinition>("Buildings/BD_Miner"), new GridPosition(3, 3), 0, node).GetComponent<Miner>();
         await Task.Delay(60);
-        Set(miner, "elapsed", 500f); Invoke(miner, "Update");
+        Tick(miner, 500f);
         Check(miner.StoredAmount == actualTrasher.MaxStack && miner.OutputCapacity == actualTrasher.MaxStack, "Miner holds exactly one item stack");
-        Check(Get<int>(node, "remainingAmount") == 1000 - actualTrasher.MaxStack, "Full miner does not consume excess resource");
+        Check(node.State.Remaining == 1000 - actualTrasher.MaxStack, "Full miner does not consume excess resource");
         ui.SelectBuilding(miner.GetComponent<BuildingInstance>()); ui.RefreshView();
-        Check(Get<TMP_Text>(ui, "outputName").text == actualTrasher.ItemName && Get<TMP_Text>(ui, "outputCount").text.Contains("100 / 100"), "Miner detail contains actual mineral and buffer count");
+        production = ui.GetComponentInChildren<ProductionDetailsUI>();
+        Check(Get<TMP_Text>(production, "outputName").text == actualTrasher.ItemName && Get<TMP_Text>(production, "outputCount").text.Contains("100 / 100"), "Miner detail contains actual mineral and buffer count");
         ui.ClearSelection(); Object.DestroyImmediate(miner.gameObject); Object.DestroyImmediate(node.gameObject);
     }
 
@@ -254,10 +256,12 @@ public static class StackStorageUIVerification
         ground.transform.localPosition = new Vector3(10, -0.05f, 10); ground.transform.localScale = new Vector3(20, 0.1f, 20);
         var selector = cameraObject.GetComponent<GridMouseSelector>(); Set(selector, "mainCamera", camera); Set(selector, "gridSystem", grid); Set(selector, "groundLayerMask", (LayerMask)1);
         Set(selector, "maxRayDistance", 40f);
-        Set(ui, "mouseSelector", selector); Physics.SyncTransforms();
+        Set(Get<object>(ui, "selection"), "selector", selector); Physics.SyncTransforms();
         Vector2 point = camera.WorldToScreenPoint(warehouse.transform.position);
         Input(new MouseState { position = point }); Input(new MouseState { position = point }.WithButton(MouseButton.Left)); Invoke(ui, "Update");
-        Check(ui.SelectedBuilding == warehouse && ui.IsOpen, "World left-click selects building");
+        Check(ui.SelectedBuilding == warehouse && !ui.IsOpen, "World left-click selects building");
+        Input(new MouseState { position = point }); Input(new MouseState { position = point }.WithButton(MouseButton.Left)); Invoke(ui, "Update");
+        Check(ui.SelectedBuilding == warehouse && ui.IsOpen, "Double-click opens container details");
         Input(new MouseState { position = camera.WorldToScreenPoint(grid.GetCellCenterWorldPosition(new GridPosition(1, 1))) });
         Check(selector.TryGetMouseGridPosition(out var empty) && empty.x == 1 && empty.z == 1 &&
             !selector.TryGetMouseBuilding(out _), "Pointer hits empty test ground");
@@ -288,6 +292,9 @@ public static class StackStorageUIVerification
         typeof(InputSystem).GetMethod("Update", BindingFlags.Static | BindingFlags.NonPublic, null, new[] { typeof(InputUpdateType) }, null).Invoke(null, new object[] { InputUpdateType.Dynamic });
         InputState.Change(mouse, state, InputUpdateType.Dynamic); InputState.Change(keyboard, new KeyboardState(), InputUpdateType.Dynamic);
     }
+    private static void Tick(Component view, float seconds) =>
+        typeof(BuildingState).GetMethod("Tick", BindingFlags.NonPublic | BindingFlags.Instance)
+            .Invoke(view.GetComponent<BuildingInstance>().State, new object[] { seconds });
     private static void Invoke(object target, string name) => target.GetType().GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance).Invoke(target, null);
     private static void Set(object target, string name, object value) => target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).SetValue(target, value);
     private static T Get<T>(object target, string name) => (T)target.GetType().GetField(name, BindingFlags.NonPublic | BindingFlags.Instance).GetValue(target);

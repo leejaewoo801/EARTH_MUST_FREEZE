@@ -18,14 +18,20 @@ public sealed class CargoNodeDetailsUI : MonoBehaviour
     [SerializeField] private Button back;
     [SerializeField] private Button clear;
     [SerializeField] private ScrollRect scroll;
+    [SerializeField] private Button itemTemplate;
+    [SerializeField, Min(1f)] private float pickerPanelHeight = 542f;
     private readonly List<(RectTransform rect, TMP_Text count)> choices = new();
     private CargoNode node;
     private BuildingDetailsUI details;
+    private RectTransform panel;
+    private float panelHeight;
     public bool IsPicking => picker.activeSelf;
 
     private void Awake()
     {
         details = GetComponentInParent<BuildingDetailsUI>();
+        panel = (RectTransform)transform.parent;
+        panelHeight = panel.sizeDelta.y;
         select.onClick.AddListener(OpenPicker);
         pause.onClick.AddListener(() =>
         {
@@ -84,10 +90,15 @@ public sealed class CargoNodeDetailsUI : MonoBehaviour
         details.RefreshView();
     }
 
-    public void ClosePicker() => picker.SetActive(false);
+    public void ClosePicker()
+    {
+        picker.SetActive(false);
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, panelHeight);
+    }
 
     private void OpenPicker()
     {
+        panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, pickerPanelHeight);
         picker.SetActive(true);
         clear.interactable = node.OutputItem != null;
         // 목록을 연 순간의 재고를 기준으로 배치하고, 선택 도중에는 수량만 갱신한다.
@@ -100,17 +111,14 @@ public sealed class CargoNodeDetailsUI : MonoBehaviour
             var item = items[i];
             if (i == choices.Count)
             {
-                var label = MenuElements.Choice(scroll.content, itemName.font, item.ID, item.ItemName,
-                    0, 0, 302, 66, 20, () => Apply(item));
-                var rect = (RectTransform)label.transform.parent;
-                label.rectTransform.anchoredPosition = new Vector2(66, -6);
-                label.rectTransform.sizeDelta = new Vector2(228, 28);
-                label.fontSizeMin = 10;
-                var image = MenuElements.Box(rect, "Icon", 8, 9, 48, 48, Color.white);
-                image.sprite = item.Icon;
-                image.preserveAspect = true;
-                var amount = MenuElements.Label(rect, itemName.font, "", 66, 34, 225, 25, 17);
-                choices.Add((rect, amount));
+                var button = Instantiate(itemTemplate, scroll.content);
+                button.name = item.ID;
+                button.onClick.AddListener(() => Apply(item));
+                var rect = (RectTransform)button.transform;
+                rect.Find("Name").GetComponent<TMP_Text>().text = item.ItemName;
+                rect.Find("Icon").GetComponent<Image>().sprite = item.Icon;
+                choices.Add((rect, rect.Find("Quantity").GetComponent<TMP_Text>()));
+                button.gameObject.SetActive(true);
             }
             int index = node.Warehouse.GetAmount(item) > 0 ? availableIndex++ : emptyIndex++;
             choices[i].rect.anchoredPosition = new Vector2(6 + index % 2 * 308, -6 - index / 2 * 68);

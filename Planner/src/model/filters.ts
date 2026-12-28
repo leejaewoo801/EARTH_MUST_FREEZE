@@ -8,6 +8,7 @@ export const tierModes: Record<TierMode, string> = {
 };
 
 function initialTier(project: Project, entity: Entities[EntityType]) {
+  if ('objectives' in entity) return undefined;
   if ('tier' in entity) return entity;
   const id = 'levels' in entity ? entity.levels[1]?.unlockTierId : entity.unlockTierId;
   return project.milestones.find(row => row.id === id);
@@ -22,8 +23,9 @@ export function entityTierCode(project: Project, entity: Entities[EntityType]) {
   return tier ? tierCode(tier) : 'T0';
 }
 
-// 여러 단계가 있는 연구는 필터에 해당하는 단계가 하나라도 있으면 표시한다.
+// 연구와 서브 목표는 필터에 해당하는 단계가 하나라도 있으면 표시한다.
 export function sheetTierDisplay(project: Project, row: Entities[EntityType], tier: number, mode: TierMode) {
+  if ('objectives' in row) return 'normal';
   if (!('levels' in row) || row.levels.length < 2 || mode === 'all') return tierDisplay(getTier(project, row), tier, mode);
   const choices = row.levels.slice(1).map(level => project.milestones.find(m => m.id === level.unlockTierId)?.tier ?? 0);
   const match = choices.find(value => value === tier);

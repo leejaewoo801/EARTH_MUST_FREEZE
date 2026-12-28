@@ -36,14 +36,16 @@ public static class BuildingCatalogVerification
         {
             ui.Close(); ui.enabled = false; manager.enabled = false; details.enabled = false; camera.enabled = false; events.enabled = false;
             mouse = InputSystem.AddDevice<Mouse>("CatalogTestMouse"); keyboard = InputSystem.AddDevice<Keyboard>("CatalogTestKeyboard");
-            var buildings = originalCatalog.Entries.Select(e => e.building).ToArray();
+            var buildings = originalCatalog.Entries.Select(e => e.building)
+                .Where(b => b.PlayerBuildable && manager.IsUnlocked(b)).OrderBy(b => b.Kind).ThenBy(b => b.ID).ToArray();
             Check(manager.Hotbar.Length == 10 && bar.Slots.Count == 10, "Ten quickslots exist in both model and HUD");
             for (int i = 0; i < 10; i++)
             {
                 Check(manager.Hotbar[i].key == BuildingPlacementManager.HotbarKey(i), "Quickslot key mapping " + i);
                 Check(Get<TMPro.TMP_Text>(bar.Slots[i], "keyText").text == (i == 9 ? "0" : (i + 1).ToString()), "Quickslot number label " + i);
             }
-            Check(ui.Entries.Count == buildings.Length && buildings.All(b => originalCatalog.Preview(b) != null), "Every building has a real prefab thumbnail");
+            Check(ui.Entries.Select(e => e.Building).SequenceEqual(buildings) && buildings.All(b => originalCatalog.Preview(b) != null),
+                "Only unlocked buildings appear in category order with thumbnails");
             Input(Key.B); Invoke(ui, "Update");
             Check(ui.IsOpen && manager.UIBlocksInput, "B opens catalog and blocks world controls");
             Input(); Input(Key.Digit1); Invoke(manager, "Update"); Check(!manager.IsBuildMode, "Catalog prevents number keys from starting unintended construction");
@@ -68,6 +70,8 @@ public static class BuildingCatalogVerification
             Check(Vector2.Distance(start, window.anchoredPosition) < 0.01f, "Reopening restores the initial catalog position");
 
             var list = Get<ScrollRect>(ui, "scroll");
+            Check(list.content.Cast<Transform>().Count(t => t.gameObject.activeSelf && t.name.EndsWith("Group")) ==
+                buildings.Select(b => b.Kind).Distinct().Count(), "Only groups with unlocked entries are visible");
             var group = list.content.Find("ProcessingGroup").GetComponent<UnityEngine.UI.Button>();
             var processing = ui.Entries.First(e => e.Building.Kind == BuildingKind.Processing);
             var arrow = group.transform.Find("Arrow");
@@ -87,6 +91,9 @@ public static class BuildingCatalogVerification
             var pointer = new PointerEventData(events) { pointerId = -1, button = PointerEventData.InputButton.Right, position = Center(ui.Entries[0].transform) };
             ExecuteEvents.Execute(ui.Entries[0].gameObject, pointer, ExecuteEvents.pointerClickHandler);
             Check(ui.IsContextOpen, "Right click opens building actions");
+            var title = Get<RectTransform>(ui, "contextMenu").GetChild(0).GetComponent<TMPro.TMP_Text>();
+            Check(title != null && title.text == originalCatalog.DisplayName(ui.Entries[0].Building) &&
+                !title.raycastTarget && title.GetComponentInParent<Button>() == null, "Read-only catalog action title");
             var hits = new List<RaycastResult>(); pointer.position = Center(bar.Slots[9].transform); pointer.button = PointerEventData.InputButton.Left;
             await Task.Delay(30); Canvas.ForceUpdateCanvases(); events.RaycastAll(pointer, hits);
             Check(hits.Count > 0 && hits[0].gameObject.GetComponent<CatalogContextDismiss>() != null, "Outside-click shield covers even the quickbar");
@@ -103,11 +110,12 @@ public static class BuildingCatalogVerification
             ui.ShowContext(buildings[3], Vector2.one * 300); ui.BeginAssignment();
             Input(); Input(Key.Digit0); Invoke(ui, "Update"); Invoke(manager, "Update");
             Check(manager.Hotbar[9].building == buildings[3] && !manager.IsBuildMode && ui.PendingAssignment == null, "0 assigns the tenth slot while world keys stay blocked");
+            var direct = buildings.Where(b => b is not LogisticsBuildingDefinition { Type: LogisticsType.CargoPipe }).ToArray();
             for (int i = 0; i < 10; i++)
             {
-                ui.Close(); manager.AssignHotbar(i, buildings[i % buildings.Length]);
+                ui.Close(); manager.AssignHotbar(i, direct[i % direct.Length]);
                 Input(); Input(BuildingPlacementManager.HotbarKey(i)); Invoke(manager, "Update");
-                Check(manager.IsBuildMode && manager.SelectedBuilding == buildings[i % buildings.Length], "Assigned hotkey activates correct building " + i);
+                Check(manager.IsBuildMode && manager.SelectedBuilding == direct[i % direct.Length], "Assigned hotkey activates correct building " + i);
                 manager.ExitCurrentMode();
             }
             ui.Open(); Input();
@@ -145,10 +153,12 @@ public static class BuildingCatalogVerification
             var grid = fixture.AddComponent<GridSystem>(); var definition = buildings[2]; var origin = new GridPosition(3, 3);
             var go = Object.Instantiate(definition.BuildingPrefab, grid.GetBuildingCenterWorldPosition(origin, definition.Size), Quaternion.identity, fixture.transform);
             var building = go.GetComponent<BuildingInstance>(); grid.TryOccupy(origin, definition.Size, go); building.Initialize(grid, definition, origin, definition.Size, 0, null);
-            details.SelectBuilding(building); var panel = Get<RectTransform>(details, "panel"); var initial = Get<Vector2>(details, "initialPanelPosition");
+            details.SelectBuilding(building);
+            var panel = (RectTransform)details.GetComponentInChildren<FacilityDetailsUI>().transform;
+            var initial = Get<Vector2>(details, "initialPanelPosition");
             panel.anchoredPosition += new Vector2(240, 100); details.ClearSelection(); details.SelectBuilding(building);
             Check(Vector2.Distance(panel.anchoredPosition, initial) < 0.01f, "Closing and reopening details restores authored initial position");
-            Get<UnityEngine.UI.Button>(details, "closeButton").onClick.Invoke(); details.SelectBuilding(building);
+            panel.Find("Close").GetComponent<UnityEngine.UI.Button>().onClick.Invoke(); details.SelectBuilding(building);
             Check(Vector2.Distance(panel.anchoredPosition, initial) < 0.01f, "Close button also resets position on next open");
             details.ClearSelection();
         }

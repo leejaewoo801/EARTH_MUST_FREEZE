@@ -403,6 +403,36 @@ kbd { font: 10px "Consolas", monospace; padding: 3px 5px; border: 1px solid #435
 .level-table button[aria-pressed=true] { color: var(--accent); }
 .level-table td span { display: block; max-width: clamp(145px, 28vw, 310px); overflow: hidden; text-overflow: ellipsis; }
 .level-table :is(td, th):nth-child(n+4) { text-align: right; }
+.goal-form .level-table :is(td, th):nth-child(4) { text-align: left; }
+.goal-form .level-table td:nth-child(2) span { max-width: 190px; }
+.chapter-order, .objective-flags { display: flex; align-items: center; gap: 8px; }
+.chapter-order span { margin-right: auto; font-variant-numeric: tabular-nums; }
+.chapter-order button { color: var(--accent); padding: 4px; border-radius: 4px; }
+.chapter-order button:hover:not(:disabled) { background: #29474a; }
+.chapter-form .level-scroll { max-height: min(19vh, 174px); }
+.chapter-form .level-table td span, .chapter-form .level-table button { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chapter-form .level-table button { display: block; }
+.chapter-form .check-field { align-self: center; overflow-wrap: anywhere; }
+.chapter-form .level-cost { min-width: 0; }
+.chapter-form small { line-height: 1.5; }
+.objective-flags { flex-wrap: wrap; gap: 14px; min-height: 32px; }
+.objective-priors { display: grid; gap: 7px; max-height: 96px; overflow: auto; }
+.objective-priors label:has(:disabled) { color: var(--muted); }
+.condition-list { margin-top: 14px; }
+.condition-list .level-actions h3 { margin: 0; }
+.condition-list .level-actions select { width: auto; }
+.condition-row { display: grid; align-items: end; grid-template-columns: 152px repeat(2, minmax(0, 1fr)) 32px; gap: 10px; }
+.condition-produce { grid-template-columns: 152px minmax(0, 1fr) 115px 113px 32px; }
+.condition-milestone, .condition-visitRegion, .condition-unlockRegion { grid-template-columns: 152px minmax(0, 1fr) 32px; }
+.condition-row .field { min-width: 0; }
+.condition-row :is(input,select) { width: 100%; min-width: 0; scroll-margin-bottom: 90px; }
+.condition-row .icon-button { color: var(--danger); }
+@media (max-width: 740px) {
+  .condition-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.goal-form input[readonly] { color: var(--muted); }
+.reward-option { display: flex; align-items: center; gap: 6px; }
+.reward-option input { flex: 1; }
 .level-detail h3 { color: var(--accent); margin-bottom: 10px; }
 .level-detail h3 span { color: var(--subtle); font-weight: 400; font-size: 12px; }
 .level-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }

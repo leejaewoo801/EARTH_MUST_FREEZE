@@ -17,8 +17,8 @@ internal sealed class BuildingSelectionUI
     private readonly RectTransform root, menu;
     private readonly Image marquee;
     private readonly Image[] edges;
-    private readonly TMP_Text detailsLabel;
-    private readonly Button detailsButton;
+    private readonly TMP_Text menuTitle, detailsLabel, moveLabel;
+    private readonly Button detailsButton, moveButton;
     private BuildingInstance contextTarget, previousClick;
     private Vector2 press, previousPoint;
     private float previousTime;
@@ -43,17 +43,21 @@ internal sealed class BuildingSelectionUI
         };
         marquee.gameObject.SetActive(false);
 
-        var background = MenuElements.Box(root, "BuildingContextMenu", 0, 0, 190, 156, new Color(0, 0, 0, .7f));
+        var background = MenuElements.Box(root, "BuildingContextMenu", 0, 0, 240, 156, new Color(0, 0, 0, .7f));
         background.raycastTarget = true;
         menu = background.rectTransform;
-        detailsLabel = MenuElements.Choice(menu, font, "Details", "상세", 6, 6, 178, 48, 23, OpenDetails, true);
+        float width = menu.rect.width - 12;
+        detailsLabel = MenuElements.Choice(menu, font, "Details", "상세", 6, 6, width, 48, 23, OpenDetails, true);
         detailsButton = detailsLabel.GetComponentInParent<Button>();
         var colors = detailsButton.colors;
         colors.disabledColor = Color.clear;
         detailsButton.colors = colors;
-        MenuElements.Choice(menu, font, "Move", "옮기기", 6, 54, 178, 48, 23, Move, true);
-        MenuElements.Choice(menu, font, "Demolish", "철거", 6, 102, 178, 48, 23, Demolish, true)
+        moveLabel = MenuElements.Choice(menu, font, "Move", "옮기기", 6, 54, width, 48, 23, Move, true);
+        moveButton = moveLabel.GetComponentInParent<Button>();
+        moveButton.colors = colors;
+        MenuElements.Choice(menu, font, "Demolish", "철거", 6, 102, width, 48, 23, Demolish, true)
             .color = new Color32(255, 82, 82, 255);
+        menuTitle = MenuElements.AddContextTitle(menu, font);
         menu.gameObject.SetActive(false);
     }
 
@@ -74,6 +78,7 @@ internal sealed class BuildingSelectionUI
 
     private void Move()
     {
+        if (!moveButton.interactable) return;
         placement.BeginMove(selected, contextTarget);
         owner.ClearSelection();
     }
@@ -94,8 +99,11 @@ internal sealed class BuildingSelectionUI
     {
         if (!selected.Contains(target)) SelectOnly(target);
         contextTarget = target;
+        menuTitle.text = owner.DisplayName(target);
         detailsButton.interactable = selected.Count == 1;
         detailsLabel.color = detailsButton.interactable ? Color.white : Color.gray;
+        moveButton.interactable = !selected.Exists(b => !b.CanMove);
+        moveLabel.color = moveButton.interactable ? Color.white : Color.gray;
         var local = Local(point);
         local.x += local.x + menu.rect.width + 10 <= root.rect.width ? 10 : -menu.rect.width - 10;
         menu.anchoredPosition = new Vector2(Mathf.Clamp(local.x, 0, Mathf.Max(0, root.rect.width - menu.rect.width)),
@@ -231,14 +239,29 @@ internal sealed class BuildingSelectionUI
         }
     }
 
-    // 선택 가능한 건물의 실제 점유 영역은 회전이 반영된 직사각형이다.
-    // 카메라 회전 시 화면에 투영된 네 변까지 검사해 빈 모서리의 오선택을 막는다.
     internal static bool MatchesArea(Camera camera, BuildingInstance building, Rect area, bool crossing)
     {
         var grid = building.GridSystem;
-        var corner = grid.GetWorldPosition(building.Origin);
-        var x = Vector3.right * (building.Size.x * grid.CellSize);
-        var z = Vector3.forward * (building.Size.y * grid.CellSize);
+        var cells = building.State.Cells;
+        if (cells.Count == building.Size.x * building.Size.y)
+            return MatchesFootprint(camera, grid, building.Origin, building.Size, area, crossing);
+
+        // 꺾이거나 갈라진 파이프의 빈 모서리는 제외한다. 교차는 한 칸, 포함은 모든 칸이 대상이다.
+        foreach (var cell in cells)
+        {
+            bool match = MatchesFootprint(camera, grid, cell, Vector2Int.one, area, crossing);
+            if (crossing && match) return true;
+            if (!crossing && !match) return false;
+        }
+        return !crossing && cells.Count > 0;
+    }
+
+    private static bool MatchesFootprint(Camera camera, GridSystem grid, GridPosition origin, Vector2Int size,
+        Rect area, bool crossing)
+    {
+        var corner = grid.GetWorldPosition(origin);
+        var x = Vector3.right * (size.x * grid.CellSize);
+        var z = Vector3.forward * (size.y * grid.CellSize);
         System.Span<Vector2> points = stackalloc Vector2[4];
         Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
         for (int i = 0; i < 4; i++)

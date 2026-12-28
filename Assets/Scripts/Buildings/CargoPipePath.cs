@@ -62,7 +62,9 @@ public sealed class CargoPipePath
     {
         centers.RemoveRange(pinned, centers.Count - pinned);
         var anchor = End;
-        int dx = cursor.x - anchor.x, dz = cursor.z - anchor.z;
+        // 주축을 고르기 전에 후진 거리를 제거해야 멀리 되짚어도 옆으로 꺾인다.
+        var target = pinned > 1 ? cursor.ClampToWaypoint(centers[pinned - 2], anchor) : cursor;
+        int dx = target.x - anchor.x, dz = target.z - anchor.z;
         var direction = startDirection;
         if (pinned > 1)
             direction = Mathf.Abs(dx) > Mathf.Abs(dz) ? (dx > 0 ? GridDirection.East : GridDirection.West)
@@ -80,6 +82,7 @@ public sealed class CargoPipePath
             distance -= CargoPipe.Length;
         }
         Validate();
+        if (target == anchor && cursor != anchor) Valid = false;
     }
 
     private static GridDirection Toward(GridPosition from, GridPosition to) =>
@@ -121,7 +124,7 @@ public sealed class CargoPipePath
 
     public bool Complete(LogisticsBuildingDefinition definition)
     {
-        if (centers.Count < 2 || definition == null || definition.Type != LogisticsType.CargoPipe || definition.BuildingPrefab == null ||
+        if (!Valid || centers.Count < 2 || definition == null || definition.Type != LogisticsType.CargoPipe || definition.BuildingPrefab == null ||
             !definition.BuildingPrefab.TryGetComponent(out CargoPipe prefab)) return false;
         Validate();
         if (!Valid) return false;
